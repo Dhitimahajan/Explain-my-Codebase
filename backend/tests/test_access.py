@@ -49,3 +49,12 @@ def test_public_config_rejects_secret_keys(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://fixture.supabase.co")
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_secret_fixture")
     assert TestClient(app).get("/api/auth/config").json()["key"] == ""
+
+
+def test_public_provider_list(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://fixture.supabase.co/")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture")
+    monkeypatch.setenv("SUPABASE_OAUTH_PROVIDERS", "Google, github, unknown")
+    config = TestClient(app).get("/api/auth/config").json()
+    assert config["providers"] == ["google", "github"]
+    assert config["url"] == "https://fixture.supabase.co"

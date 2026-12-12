@@ -10,7 +10,7 @@ def public_config():
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
     if not url.startswith("https://") or not key.startswith("sb_publishable_"):
         return {"url": "", "key": "", "providers": []}
-    providers = os.getenv("SUPABASE_OAUTH_PROVIDERS", "").lower().split(",")
+    providers = {name.strip().lower() for name in os.getenv("SUPABASE_OAUTH_PROVIDERS", "").split(",")}
     return {"url": url, "key": key, "providers": [p for p in ("google", "github") if p in providers]}
 
 
