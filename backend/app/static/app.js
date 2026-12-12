@@ -1,9 +1,25 @@
-﻿/**
+// The isolated analyzer frame asks its React parent to make authenticated requests.
+function analyzerFetch(path, options = {}) {
+  if (window.parent === window) return fetch(path, options);
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => { channel.port1.close(); reject(new Error('Request timed out')); }, 120000);
+    channel.port1.onmessage = ({data}) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(new Response(data.body, {status: data.status}));
+    };
+    window.parent.postMessage({kind: 'analyzer-api', path, method: options.method, body: options.body},
+      new URL(document.URL).origin, [channel.port2]);
+  });
+}
+
+/**
  * Explain My Codebase — Frontend Controller
  */
 
 // Initialize Mermaid with clean neutral theme
-mermaid.initialize({
+if (window.mermaid) mermaid.initialize({
   startOnLoad: false,
   theme: 'neutral',
   themeVariables: {
@@ -14,10 +30,20 @@ mermaid.initialize({
     secondaryColor: '#F5F4EE',
     tertiaryColor: '#FFFFFF',
     fontFamily: 'Inter, -apple-system, sans-serif',
-    fontSize: '12px',
+    fontSize: '16px',
   },
-  securityLevel: 'loose',
+  securityLevel: 'strict',
 });
+
+// Escape untrusted repository and user text before inserting into HTML.
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderMarkdown(value) {
+  // Fail closed when the sanitizer or markdown CDN is unavailable.
+  if (!window.DOMPurify || !window.marked) return escapeHTML(value).replace(/\n/g, '<br>');
+  return DOMPurify.sanitize(marked.parse(String(value ?? '')), {USE_PROFILES: {html: true}});
+}
 
 // App State
 const state = {
@@ -91,7 +117,7 @@ function showToast(message, type = 'info') {
   toast.className = `toast pointer-events-auto flex items-center space-x-2 px-3.5 py-2.5 rounded-xl border shadow-md text-xs font-medium ${bg}`;
   
   const iconName = type === 'error' ? 'alert-circle' : 'check-circle-2';
-  toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+  toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
   
   elements.toastContainer.appendChild(toast);
   if (window.lucide) lucide.createIcons();
@@ -118,7 +144,7 @@ function hideLoading() {
 // Check System Status on Load
 async function checkSystemStatus() {
   try {
-    const res = await fetch('/api/status');
+    const res = await analyzerFetch('/api/status');
     const data = await res.json();
     if (data.ai_provider && elements.aiProviderName) {
       elements.aiProviderName.textContent = data.ai_provider;
@@ -132,10 +158,10 @@ async function checkSystemStatus() {
 async function analyzeRepository(params) {
   if (state.isProcessing) return;
   state.isProcessing = true;
-  showLoading('Analyzing Repository...', 'Parsing AST, categorizing architectural layers, and indexing vectors...');
+  showLoading('Analyzing Repository...', 'Scanning files, categorizing modules, and indexing code...');
 
   try {
-    const res = await fetch('/api/repo/ingest', {
+    const res = await analyzerFetch('/api/repo/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
@@ -147,6 +173,16 @@ async function analyzeRepository(params) {
     }
 
     const data = await res.json();
+    if (state.repoId && state.repoId !== data.repo_id) {
+      state.chatHistory = [];
+      elements.chatMessages.replaceChildren();
+      elements.codeViewerBlock.textContent = '// Select a file from the explorer';
+      elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
+      elements.codeFileInfo.classList.add('hidden');
+      elements.codeTabLabel.textContent = 'Code Viewer';
+      state.activeFilePath = null;
+      fileRequest++;
+    }
     state.repoId = data.repo_id;
     state.repoName = data.repo_name;
     state.fileTree = data.file_tree;
@@ -155,6 +191,7 @@ async function analyzeRepository(params) {
     // Transition views
     elements.landingView.classList.add('hidden');
     elements.workspaceView.classList.remove('hidden');
+    document.getElementById('workspaceTools').classList.remove('hidden');
     elements.topSearchBar.classList.remove('hidden');
 
     if (data.source_url) {
@@ -174,11 +211,12 @@ async function analyzeRepository(params) {
     (data.languages || []).slice(0, 4).forEach((lang) => {
       const pill = document.createElement('span');
       pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-surface border border-border text-charcoal-muted flex items-center space-x-1';
-      pill.innerHTML = `<span>${lang.language}</span> <span class="text-sage font-semibold">${lang.percentage}%</span>`;
+      pill.innerHTML = `<span>${escapeHTML(lang.language)}</span> <span class="text-sage font-semibold">${escapeHTML(lang.percentage)}%</span>`;
       elements.statsLanguages.appendChild(pill);
     });
 
     // Render Components
+    switchTab('arch');
     renderFileTree();
     await renderArchitecture(data.architecture);
     renderSuggestedQuestions(data.suggested_questions);
@@ -186,7 +224,7 @@ async function analyzeRepository(params) {
 
     showToast(`Successfully analyzed ${data.repo_name}`);
   } catch (err) {
-    showToast(err.message, 'error');
+    showToast(err instanceof TypeError ? 'Cannot reach the backend. Start START_APP.bat and open http://127.0.0.1:8000.' : err.message, 'error');
   } finally {
     hideLoading();
     state.isProcessing = false;
@@ -199,7 +237,7 @@ async function renderArchitecture(arch) {
   if (!arch) return;
 
   elements.archTitle.textContent = arch.title || 'System Architecture Overview';
-  elements.archSummary.innerHTML = marked.parse(arch.summary || '');
+  elements.archSummary.innerHTML = renderMarkdown(arch.summary || '');
 
   if (arch.pattern) {
     elements.archPatternBadge.textContent = arch.pattern;
@@ -227,30 +265,38 @@ async function renderArchitecture(arch) {
     card.innerHTML = `
       <div class="flex items-center space-x-2">
         <span class="w-2 h-2 rounded-full bg-sage"></span>
-        <h4 class="text-xs font-semibold text-charcoal">${layer.layer}</h4>
+        <h4 class="text-xs font-semibold text-charcoal">${escapeHTML(layer.layer)}</h4>
       </div>
-      <p class="text-xs text-charcoal-muted leading-relaxed">${layer.description}</p>
+      <p class="text-xs text-charcoal-muted leading-relaxed">${escapeHTML(layer.description)}</p>
     `;
     elements.archLayersContainer.appendChild(card);
   });
 }
 
 // Render Active Diagram (Flow vs Seq)
+let diagramVersion = 0;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
-  let code = state.diagramMode === 'seq' && arch.sequence_diagram ? arch.sequence_diagram : arch.mermaid_diagram;
-  if (!code) return;
+  const code = state.diagramMode === 'seq' ? arch.sequence_diagram : arch.mermaid_diagram;
+  const renderVersion = ++diagramVersion;
+  if (!code) {
+    elements.mermaidContainer.textContent = 'No supported Python call site was found in the scanned files.';
+    return;
+  }
 
   let clean = code.trim().replace(/^```mermaid\s*/i, '').replace(/```$/i, '').trim();
 
   try {
     const renderId = 'mermaid-render-' + Math.floor(Math.random() * 100000);
     const { svg } = await mermaid.render(renderId, clean);
+    if (renderVersion !== diagramVersion) return;
     elements.mermaidContainer.innerHTML = svg;
+    diagramZoom = 1; applyDiagramZoom();
   } catch (err) {
+    if (renderVersion !== diagramVersion) return;
     console.warn('Mermaid render warning:', err);
-    elements.mermaidContainer.innerHTML = `<pre class="text-xs text-charcoal-muted font-mono bg-sidebar p-4 rounded-lg overflow-auto border border-border max-w-full">${clean}</pre>`;
+    elements.mermaidContainer.innerHTML = `<pre class="text-xs text-charcoal-muted font-mono bg-sidebar p-4 rounded-lg overflow-auto border border-border max-w-full">${escapeHTML(clean)}</pre>`;
   }
 }
 
@@ -289,8 +335,8 @@ function renderFileTree() {
 
       div.innerHTML = `
         <span class="mr-1.5 opacity-70">📄</span>
-        <span class="truncate flex-1">${node.name}</span>
-        <span class="text-[10px] text-charcoal-light ml-1 font-mono">${node.loc}L</span>
+        <span class="truncate flex-1">${escapeHTML(node.name)}</span>
+        <span class="text-[10px] text-charcoal-light ml-1 font-mono">${escapeHTML(node.loc)}L</span>
       `;
 
       div.addEventListener('click', () => openFileInViewer(node.path));
@@ -318,8 +364,8 @@ function renderFileTree() {
       header.innerHTML = `
         <i data-lucide="chevron-down" class="w-3.5 h-3.5 mr-1 text-charcoal-light transition-transform"></i>
         <span class="mr-1.5 opacity-70">📁</span>
-        <span class="truncate flex-1">${node.name}</span>
-        <span class="text-[10px] text-charcoal-light ml-1">${node.loc}L</span>
+        <span class="truncate flex-1">${escapeHTML(node.name)}</span>
+        <span class="text-[10px] text-charcoal-light ml-1">${escapeHTML(node.loc)}L</span>
       `;
 
       let isOpen = true;
@@ -368,9 +414,12 @@ elements.treeSearchInput.addEventListener('input', (e) => {
 });
 
 // Open File in Code Viewer
+let fileRequest = 0;
 async function openFileInViewer(filePath, startLine = null, endLine = null) {
   if (!state.repoId) return;
 
+  const request = ++fileRequest;
+  elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
   const normalizedPath = filePath.replace(/\\/g, '/');
   state.activeFilePath = normalizedPath;
   renderFileTree();
@@ -383,10 +432,11 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
   elements.codeViewerBlock.textContent = '// Loading file content...';
 
   try {
-    const res = await fetch(`/api/repo/${state.repoId}/file?path=${encodeURIComponent(normalizedPath)}`);
+    const res = await analyzerFetch(`/api/repo/${state.repoId}/file?path=${encodeURIComponent(normalizedPath)}`);
     if (!res.ok) throw new Error('File not found');
 
     const data = await res.json();
+    if (request !== fileRequest) return;
     elements.codeLangBadge.textContent = data.language;
     elements.codeLineCount.textContent = `${data.loc} lines`;
 
@@ -410,16 +460,24 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
     const prismClass = `language-${langMap[data.language] || 'clike'}`;
     elements.codeViewerBlock.className = prismClass;
     elements.codeViewerBlock.textContent = data.content;
-    Prism.highlightElement(elements.codeViewerBlock);
+    if (window.Prism) Prism.highlightElement(elements.codeViewerBlock);
 
-    if (startLine) {
-      setTimeout(() => {
-        const total = data.loc || 1;
-        const container = elements.codeViewerBlock.parentElement.parentElement;
-        container.scrollTop = Math.max(0, ((startLine - 2) / total) * container.scrollHeight);
-      }, 100);
+    if (startLine && endLine >= startLine && endLine <= data.loc) {
+      const code = elements.codeViewerBlock;
+      const marker = document.createElement('span');
+      marker.className = 'cited-lines';
+      marker.setAttribute('aria-hidden', 'true');
+      marker.dataset.start = String(startLine);
+      marker.dataset.end = String(endLine);
+      const height = parseFloat(getComputedStyle(code).lineHeight);
+      marker.style.top = `${code.offsetTop + (startLine - 1) * height}px`;
+      marker.style.height = `${(endLine - startLine + 1) * height}px`;
+      code.parentElement.appendChild(marker);
+      marker.scrollIntoView({block: 'center', inline: 'nearest'});
+      elements.activeFilePath.textContent = `${normalizedPath} · lines ${startLine}–${endLine}`;
     }
   } catch (err) {
+    if (request !== fileRequest) return;
     elements.codeViewerBlock.textContent = `// Error loading file: ${err.message}`;
   }
 }
@@ -463,7 +521,7 @@ function renderSuggestedQuestions(questions) {
   questions.forEach((q) => {
     const btn = document.createElement('button');
     btn.className = 'suggest-btn text-left text-xs bg-surface hover:bg-subtle text-charcoal p-1.5 rounded-lg border border-border transition flex items-center space-x-1.5';
-    btn.innerHTML = `<i data-lucide="help-circle" class="w-3.5 h-3.5 text-sage shrink-0"></i><span>${q}</span>`;
+    btn.innerHTML = `<i data-lucide="help-circle" class="w-3.5 h-3.5 text-sage shrink-0"></i><span>${escapeHTML(q)}</span>`;
     btn.addEventListener('click', () => {
       elements.chatInput.value = q;
       submitChatMessage();
@@ -479,7 +537,7 @@ function addUserMessage(text) {
   div.className = 'flex justify-end';
   div.innerHTML = `
     <div class="bg-sage text-white px-3 py-2 rounded-xl rounded-tr-none text-xs leading-relaxed max-w-[85%] shadow-sm">
-      ${text}
+      ${escapeHTML(text)}
     </div>
   `;
   elements.chatMessages.appendChild(div);
@@ -494,7 +552,7 @@ function addBotMessage(text) {
       <i data-lucide="bot" class="w-3.5 h-3.5"></i>
     </div>
     <div class="bg-surface border border-border rounded-xl rounded-tl-none p-3 text-charcoal leading-relaxed max-w-[88%] shadow-sm space-y-1">
-      <div class="markdown-body">${marked.parse(text)}</div>
+      <div class="markdown-body">${renderMarkdown(text)}</div>
     </div>
   `;
   elements.chatMessages.appendChild(div);
@@ -512,6 +570,7 @@ async function submitChatMessage() {
     return;
   }
 
+  const repoId = state.repoId;
   addUserMessage(query);
   elements.chatInput.value = '';
   elements.retrievalStatus.textContent = 'Searching vectors...';
@@ -519,7 +578,7 @@ async function submitChatMessage() {
   const botBubble = addBotMessage('Tracing codebase context...');
 
   try {
-    const res = await fetch('/api/chat/query', {
+    const res = await analyzerFetch('/api/chat/query', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -535,17 +594,26 @@ async function submitChatMessage() {
     }
 
     const data = await res.json();
+    if (repoId !== state.repoId || !botBubble.isConnected) return;
     state.chatHistory.push({ role: 'user', content: query });
     state.chatHistory.push({ role: 'assistant', content: data.answer });
 
-    // Format citations to clickable buttons
-    let formatted = data.answer;
-    formatted = formatted.replace(/\[([a-zA-Z0-9_\-./\\]+):(\d+)-(\d+)\]/g, (match, rawPath, start, end) => {
-      const cleanPath = rawPath.replace(/\\/g, '/');
-      return `<button class="citation-link" onclick="window.openFileInViewer('${cleanPath}', ${start}, ${end})"><i data-lucide="file-text" class="w-3 h-3"></i> ${cleanPath}:${start}-${end}</button>`;
-    });
+    // Sanitize model output, then add citation controls using DOM APIs.
+    const body = botBubble.querySelector('.markdown-body');
+    body.innerHTML = renderMarkdown(data.answer);
+    for (const citation of (data.citations || [])) {
+      if (!citation.file_path) continue;
+      const button = document.createElement('button');
+      button.className = 'citation-link';
+      button.textContent = `${citation.file_path}:${citation.start_line}-${citation.end_line}`;
+      button.addEventListener('click', () => openFileInViewer(citation.file_path, citation.start_line, citation.end_line));
+      body.appendChild(button);
+    }
 
-    botBubble.querySelector('.markdown-body').innerHTML = marked.parse(formatted);
+    const provider = document.createElement('small');
+    provider.className = 'answer-provider';
+    provider.textContent = data.provider;
+    body.after(provider);
 
     // Render nested diagrams in chat
     const mermaidNodes = botBubble.querySelectorAll('.language-mermaid');
@@ -558,12 +626,12 @@ async function submitChatMessage() {
         const { svg } = await mermaid.render(mId, code);
         mDiv.innerHTML = svg;
       } catch (e) {
-        mDiv.innerHTML = `<pre class="text-[11px] font-mono text-charcoal-muted">${code}</pre>`;
+        mDiv.innerHTML = `<pre class="text-[11px] font-mono text-charcoal-muted">${escapeHTML(code)}</pre>`;
       }
       node.parentElement.replaceWith(mDiv);
     }
   } catch (err) {
-    botBubble.querySelector('.markdown-body').innerHTML = `<p class="text-rose-600 font-medium">Error: ${err.message}</p>`;
+    botBubble.querySelector('.markdown-body').innerHTML = `<p class="text-rose-600 font-medium">Error: ${escapeHTML(err.message)}</p>`;
   } finally {
     elements.retrievalStatus.textContent = '';
     if (window.lucide) lucide.createIcons();
@@ -632,3 +700,31 @@ window.addEventListener('DOMContentLoaded', () => {
   checkSystemStatus();
   if (window.lucide) lucide.createIcons();
 });
+
+// Workspace controls: keep the architecture panel as the flexible centre.
+for (const [buttonId, panelId] of [['toggleExplorer','explorerPanel'],['toggleCopilot','copilotPanel']]) {
+  const button = document.getElementById(buttonId);
+  button.addEventListener('click', () => {
+    const hidden = document.getElementById(panelId).classList.toggle('hidden');
+    button.setAttribute('aria-expanded', String(!hidden));
+  });
+}
+document.getElementById('chatWidth').addEventListener('input', e => elements.workspaceView.style.setProperty('--chat-width', `${e.target.value}%`));
+let diagramZoom = 1;
+function applyDiagramZoom() {
+  const svg = elements.mermaidContainer.querySelector('svg');
+  if (!svg) return;
+  const base = Math.max(elements.mermaidContainer.clientWidth, svg.viewBox.baseVal.width || 640);
+  svg.style.width = `${Math.max(1, base * diagramZoom)}px`;
+}
+document.getElementById('zoomIn').onclick = () => { diagramZoom = Math.min(4, diagramZoom * 1.25); applyDiagramZoom(); };
+document.getElementById('zoomOut').onclick = () => { diagramZoom = Math.max(.15, diagramZoom / 1.25); applyDiagramZoom(); };
+document.getElementById('zoomReset').onclick = () => {
+  const panel = elements.mermaidContainer;
+  const svg = panel.querySelector('svg');
+  if (!svg) return;
+  diagramZoom = panel.clientWidth / Math.max(panel.clientWidth, svg.viewBox.baseVal.width || 640);
+  applyDiagramZoom();
+};
+new ResizeObserver(applyDiagramZoom).observe(elements.mermaidContainer);
+document.getElementById('diagramExpand').onclick = e => { const expanded = elements.mermaidContainer.classList.toggle('expanded'); e.target.textContent = expanded ? 'Close expanded view' : 'Expand'; };
