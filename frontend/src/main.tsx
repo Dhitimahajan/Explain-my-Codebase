@@ -8,6 +8,10 @@ import Workspace from "./Workspace";
 import "./style.css";
 function App() {
   const path = location.pathname;
+  const expiredLink = path === "/auth/callback" &&
+    [location.search, location.hash.slice(1)].some(
+      (params) => new URLSearchParams(params).get("error_code") === "otp_expired",
+    );
   const [ready, setReady] = useState(false),
     [session, setSession] = useState<Session | null>(null),
     [configured, configure] = useState(false),
@@ -92,11 +96,21 @@ function App() {
       <main>
         <section>
           <h2>Link unavailable.</h2>
-          <p>{error || "Open the recovery link from your email."}</p>
-          <a className="btn" href="/forgot-password">
-            Request a recovery link
-          </a>{" "}
-          <a href="/login">Sign in</a>
+          {expiredLink ? (
+            <>
+              <p>This email link has expired or was already used. If you confirmed your email, try signing in. For a password reset, request a fresh link.</p>
+              <a className="btn" href="/login">Sign in</a>{" "}
+              <a href="/forgot-password">Request a recovery link</a>
+            </>
+          ) : (
+            <>
+              <p>{error || "Open the recovery link from your email."}</p>
+              <a className="btn" href="/forgot-password">
+                Request a recovery link
+              </a>{" "}
+              <a href="/login">Sign in</a>
+            </>
+          )}
         </section>
       </main>
     );

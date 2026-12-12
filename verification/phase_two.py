@@ -81,6 +81,10 @@ def main():
         expect(page.locator('.node[aria-label="Security"]')).to_have_attribute('aria-pressed','true')
         page.goto(base+"/auth/callback")
         expect(page.get_by_text("Link unavailable.")).to_be_visible()
+        for separator in ("?", "#"):
+            page.goto(base + "/auth/callback" + separator + "error=access_denied&error_code=otp_expired")
+            expect(page.get_by_text("This email link has expired", exact=False)).to_be_visible()
+            expect(page.locator("a.btn")).to_have_attribute("href", "/login")
         page.goto(base+"/reset-password")
         expect(page.get_by_text("Link unavailable.")).to_be_visible()
         # Exercise the real SDK with test-only network responses.
