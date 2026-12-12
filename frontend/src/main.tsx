@@ -22,9 +22,13 @@ function App() {
       if (path === "/auth/callback") {
         const code = new URLSearchParams(location.search).get("code");
         if (!client || !code) throw Error();
-        const recovery =
-          new URLSearchParams(location.search).get("flow") === "recovery";
-        const result = await client.auth.exchangeCodeForSession(code);
+        // Supabase binds the recovery event to the PKCE flow started here.
+        let recovery = false;
+        const { data } = client.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") recovery = true;
+        });
+        const result = await client.auth.exchangeCodeForSession(code)
+          .finally(() => data.subscription.unsubscribe());
         if (result.error || !result.data.session) throw Error();
         const user = result.data.session.user.id;
         if (recovery) {

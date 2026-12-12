@@ -1,4 +1,5 @@
 """Browser acceptance checks. Supabase responses and the sample download are fixtures."""
+from urllib.parse import parse_qs, urlsplit
 import base64
 import json
 import time
@@ -83,13 +84,18 @@ def main():
         page.goto(base+"/reset-password")
         expect(page.get_by_text("Link unavailable.")).to_be_visible()
         # Exercise the real SDK with test-only network responses.
-        page.route("**/api/auth/config", lambda r:r.fulfill(json={"url":"https://fixture.supabase.co","key":"sb_publishable_fixture","providers":[]}))
+        page.route("**/api/auth/config", lambda r:r.fulfill(json={"url":"https://fixture.supabase.co","key":"sb_publishable_fixture","providers":["google", "github"]}))
         user={"id":"fixture-student","aud":"authenticated","email":"student@example.test","user_metadata":{},"app_metadata":{}}
         token=".".join((encode({"alg":"HS256","typ":"JWT"}),encode({"sub":user["id"],"exp":int(time.time())+3600,"role":"authenticated"}),"c2ln"))
         def provider(route):
-            if route.request.url.endswith("/logout?scope=local"):
+            path = urlsplit(route.request.url).path
+            if path.endswith("/authorize"):
+                route.fulfill(content_type="text/html", body="Fixture OAuth provider")
+            elif path.endswith("/recover"):
+                route.fulfill(json={})
+            elif route.request.url.endswith("/logout?scope=local"):
                 route.fulfill(status=204)
-            elif route.request.url.endswith("/token?grant_type=password"):
+            elif route.request.url.endswith(("/token?grant_type=password", "/token?grant_type=pkce")):
                 route.fulfill(json={"access_token":token,"refresh_token":"fixture","token_type":"bearer","expires_in":3600,"user":user})
             else:
                 route.fulfill(json=user)
@@ -144,8 +150,42 @@ def main():
         expect(page.locator("iframe")).to_be_attached()
         page.get_by_role("button",name="Log out").click()
         expect(page).to_have_url(base+"/")
+        page.goto(base + "/workspace")
+        expect(page).to_have_url(base + "/login")
+
+        # Exercise the real SDK verifier and recovery event with a fixture exchange.
+        page.goto(base + "/forgot-password")
+        page.get_by_label("Email address").fill(user["email"])
+        with page.expect_request("**/auth/v1/recover*") as recovery:
+            page.get_by_role("button", name="Send recovery link").click()
+        callback = base + "/auth/callback"
+        query = parse_qs(urlsplit(recovery.value.url).query)
+        assert query["redirect_to"] == [callback + "?flow=recovery"]
+        assert recovery.value.post_data_json["code_challenge"]
+        expect(page.get_by_text("If an account exists", exact=False)).to_be_visible()
+        page.goto(callback + "?code=fixture")
+        expect(page).to_have_url(base + "/reset-password")
+        page.locator("#password").fill("new-sample-password")
+        page.locator("#confirm").fill("new-sample-password")
+        page.get_by_role("button", name="Save password").click()
+        expect(page).to_have_url(base + "/workspace")
+        page.get_by_role("button", name="Log out").click()
+        expect(page).to_have_url(base + "/")
+
+        for name in ("Google", "GitHub"):
+            page.goto(base + "/login")
+            page.get_by_role("button", name="Continue with " + name).click()
+            page.wait_for_url("https://fixture.supabase.co/auth/v1/authorize*")
+            query = parse_qs(urlsplit(page.url).query)
+            assert query["provider"] == [name.lower()]
+            assert query["redirect_to"] == [callback] and query["code_challenge"]
+            # A query flag alone must not turn a normal OAuth flow into recovery.
+            page.goto(callback + "?flow=recovery&code=fixture")
+            expect(page).to_have_url(base + "/workspace")
+            page.get_by_role("button", name="Log out").click()
+            expect(page).to_have_url(base + "/")
         browser.close()
-        print("Six responsive widths, local Caveat, URL handoff, cancellation and retry, demo, forms, callback errors, simulated login, session restoration, workspace citation and logout passed.")
+        print("Six responsive widths, local Caveat, URL handoff, cancellation and retry, demo, forms, callback errors, simulated login, session restoration, workspace citation logout, simulated recovery and OAuth redirects passed.")
 
 
 if __name__ == "__main__":
