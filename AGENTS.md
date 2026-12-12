@@ -34,7 +34,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 
 ## Current handover
 
-Phase 2 uses the existing React project with FastAPI serving its production build. The sandboxed analyzer sends API requests through the parent. Validate bearer identity server-side on every repository and chat operation and check the cache owner. Keep SQLite for public metadata. Tests use isolated identities and fixture responses. The Free Supabase project is connected for email auth. Email confirmation, recovery, authenticated sessions and both social providers still need live verification. See [PHASE_2.md](PHASE_2.md).
+Phase 2 uses the existing React project with FastAPI serving its production build. The sandboxed analyzer sends API requests through the parent. Validate bearer identity server-side on every repository and chat operation and check the cache owner. Keep SQLite for public metadata. Tests use isolated identities and fixture responses. The Free Supabase project is connected for email auth. GitHub is enabled with its provider redirect checked. Google setup is pending. Email confirmation, recovery, authenticated sessions and both social providers still need live verification. See [PHASE_2.md](PHASE_2.md).
 
 ### Phase 2 refinement, 13 December 2026
 
