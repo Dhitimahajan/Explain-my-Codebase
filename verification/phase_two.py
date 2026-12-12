@@ -2,6 +2,9 @@
 import base64
 import json
 import time
+from threading import Event
+from unittest.mock import patch
+from browser_smoke import ingester, demo_archive
 from browser_smoke import ROOT, serve, sync_playwright, expect
 from pathlib import Path
 import os
@@ -22,25 +25,41 @@ def main():
         expect(page).to_have_url(base + "/login")
         for width in (1440,1280,1024,768,390,320):
             page.set_viewport_size({"width":width,"height":900})
-            for route in ("/","/login","/signup"):
+            for route in ("/","/login","/signup","/demo","/forgot-password"):
                 page.goto(base+route)
                 expect(page.locator("h1")).to_be_visible()
+                page.evaluate("document.fonts.ready")
+                assert page.locator(".note").first.evaluate("""e=>getComputedStyle(e).fontFamily.includes('Caveat') &&
+                    Array.from(document.fonts).some(f=>f.family==='Caveat'&&f.weight==='700'&&f.status==='loaded')""")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (route,width)
                 if width in (1440,390):
-                    page.screenshot(path=shots/f"{route.strip('/') or 'landing'}-{width}.png", full_page=route!="/")
+                    page.screenshot(path=shots/f"{route.strip('/') or 'landing'}-{width}.png", full_page=route not in ("/","/demo") or width==390)
         page.goto(base)
         page.get_by_role("button",name="Menu").click()
         page.get_by_role("link",name="Product preview").click()
         expect(page.locator("#preview")).to_be_in_viewport()
         page.get_by_role("button",name="Explain this function").click()
-        page.get_by_role("button",name="api/tasks.py:4").click()
-        expect(page.locator(".cited")).to_contain_text("return list_tasks")
-        page.get_by_role("link",name="See demo").click()
+        page.get_by_role("button",name="api/tasks.py:5").click()
+        expect(page.locator(".cited")).to_contain_text("require_user")
+        page.get_by_role("link",name="Try the demo").click()
         page.get_by_role("button",name="Database",exact=True).focus()
         page.keyboard.press("Enter")
         expect(page.locator(".snippet code")).to_contain_text("SELECT title")
-        page.get_by_role("button",name="Replay trace").click()
-        expect(page.get_by_role("button",name="Replay trace")).to_be_enabled(timeout=10000)
+        page.get_by_role("button",name="Replay Flow").click()
+        expect(page.get_by_role("button",name="Replay Flow")).to_be_enabled(timeout=10000)
+        page.locator(".demoSource aside button").filter(has_text="services/tasks.py").click()
+        expect(page.locator(".node.selected")).to_have_attribute("aria-label","Services")
+        page.get_by_role("button",name="Explain this function").click()
+        page.get_by_role("button",name="services/tasks.py:4").click()
+        expect(page.locator(".cited")).to_contain_text("store.query")
+        page.set_viewport_size({"width":1440,"height":900})
+        page.evaluate("window.scrollTo(0,0)")
+        page.get_by_role("button",name="Frontend",exact=True).hover()
+        assert page.locator(".wire.live").count() >= 1
+        expect(page.locator(".snippet small")).to_have_text("services/tasks.py")
+        assert page.locator(".example").evaluate("e=>getComputedStyle(e).transform") == "none"
+        page.mouse.move(0,0)
+        page.screenshot(path=shots/"demo-1440.png")
         page.goto(base+"/signup")
         page.get_by_label("Full name").fill("Test Student")
         page.get_by_label("Email address").fill("student@example.test")
@@ -54,6 +73,11 @@ def main():
         expect(page.get_by_role("alert")).to_contain_text("must match")
         page.get_by_role("button",name="Show Password",exact=True).click()
         expect(page.locator("#password")).to_have_attribute("type","text")
+        page.goto(base+"/login")
+        page.locator("#email").focus()
+        expect(page.locator('.node[aria-label="Identity"]')).to_have_attribute('aria-pressed','true')
+        page.locator("#password").focus()
+        expect(page.locator('.node[aria-label="Security"]')).to_have_attribute('aria-pressed','true')
         page.goto(base+"/auth/callback")
         expect(page.get_by_text("Link unavailable.")).to_be_visible()
         page.goto(base+"/reset-password")
@@ -71,18 +95,44 @@ def main():
                 route.fulfill(json=user)
         page.route("https://fixture.supabase.co/**",provider)
         page.set_viewport_size({"width":1440,"height":900})
-        page.goto(base+"/login")
+        page.goto(base)
+        repo_input=page.get_by_label("Public GitHub repository")
+        repo_input.fill("https://github.com.evil.test/demo/example")
+        repo_input.press("Enter")
+        expect(page.get_by_role("alert")).to_be_visible()
+        repo_input.fill("github.com/demo/example.git")
+        repo_input.press("Enter")
+        expect(page).to_have_url(base+"/login")
+        assert page.evaluate("sessionStorage.pendingRepository")=="https://github.com/demo/example"
+        gate = Event()
+        def held_download(owner,repo,target):
+            from app.core.progress import progress
+            progress("download")
+            gate.wait(45)
+            return demo_archive(owner,repo,target)
+        patcher=patch.object(ingester,"download_github_zip",held_download)
+        patcher.start()
         page.get_by_label("Email address").fill(user["email"])
         page.locator("#password").fill("sample-password")
         page.get_by_role("button",name="Sign in").click()
         expect(page).to_have_url(base+"/workspace")
-        page.reload()
         frame=page.frame_locator("iframe")
-        frame.locator("#heroRepoInput").fill("https://github.com/demo/example")
+        try:
+            expect(frame.locator("#stages [aria-current]")).to_contain_text("Downloading",timeout=90000)
+            frame.locator("#loadingOverlay").evaluate("async e=>{await e.ownerDocument.fonts.ready}")
+            page.screenshot(path=shots/"loading-1440.png")
+            frame.locator("#cancelAnalysis").click()
+            expect(frame.locator("#analysisError")).to_contain_text("stopped")
+        finally:
+            gate.set()
+            patcher.stop()
         with page.expect_response(lambda r:r.url.endswith("/api/repo/ingest")) as res:
-            frame.locator("#heroAnalyzeBtn").click()
+            frame.locator("#retryAnalysis").click()
         assert res.value.request.headers.get("authorization")=="Bearer "+token
         expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=60000)
+        expect(frame.locator("#workspaceView")).to_be_visible()
+        assert page.evaluate("sessionStorage.pendingRepository") is None
+        page.screenshot(path=shots/"workspace-1440.png")
         frame.locator("#chatInput").fill("What does checkout do?")
         frame.locator("#chatInput").press("Enter")
         frame.locator(".citation-link").first.click()
@@ -90,10 +140,12 @@ def main():
         expect(frame.locator(".cited-lines")).to_be_in_viewport()
         expect(frame.locator("#codeViewerBlock")).to_contain_text("return round(total)")
         page.screenshot(path=shots/"analyzer-1440.png")
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("iframe")).to_be_attached()
         page.get_by_role("button",name="Log out").click()
         expect(page).to_have_url(base+"/")
         browser.close()
-        print("Six responsive widths, seven screenshots, demo, forms, callback errors, simulated login, session restoration, workspace citation and logout passed.")
+        print("Six responsive widths, local Caveat, URL handoff, cancellation and retry, demo, forms, callback errors, simulated login, session restoration, workspace citation and logout passed.")
 
 
 if __name__ == "__main__":

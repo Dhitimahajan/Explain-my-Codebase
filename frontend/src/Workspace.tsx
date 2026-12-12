@@ -31,7 +31,6 @@ export default function Workspace({ email }: { email: string }) {
           return;
         }
         const streaming = url.pathname === "/api/repo/ingest";
-        if (streaming) sessionStorage.removeItem("pendingRepository");
         const response = await fetch(url, {
           method: event.data.method === "POST" ? "POST" : "GET",
           signal: controller.signal,
@@ -47,8 +46,11 @@ export default function Workspace({ email }: { email: string }) {
           location.replace("/login?expired=1");
           return;
         }
+        if (streaming) sessionStorage.removeItem("pendingRepository");
         if (streaming && response.ok && response.body) {
-          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+          const reader = response.body
+            .pipeThrough(new TextDecoderStream())
+            .getReader();
           let buffer = "";
           while (true) {
             const { done, value } = await reader.read();
@@ -61,7 +63,9 @@ export default function Workspace({ email }: { email: string }) {
               else if (update.result || update.error) {
                 port.postMessage({
                   status: update.error ? 400 : 200,
-                  body: JSON.stringify(update.result ?? { detail: update.error }),
+                  body: JSON.stringify(
+                    update.result ?? { detail: update.error },
+                  ),
                 });
                 return;
               }
@@ -86,7 +90,7 @@ export default function Workspace({ email }: { email: string }) {
     window.addEventListener("message", bridge);
     return () => {
       window.removeEventListener("message", bridge);
-      pending.forEach(controller => controller.abort());
+      pending.forEach((controller) => controller.abort());
     };
   }, []);
   async function logout() {
@@ -114,7 +118,10 @@ export default function Workspace({ email }: { email: string }) {
         onLoad={() => {
           const saved = sessionStorage.getItem("pendingRepository");
           if (saved && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(saved)) {
-            frame.current?.contentWindow?.postMessage({ kind: "resume", repo: saved }, "*");
+            frame.current?.contentWindow?.postMessage(
+              { kind: "resume", repo: saved },
+              "*",
+            );
           }
         }}
         title="Repository analyzer"

@@ -116,7 +116,16 @@ export default function AuthPage({
         });
         if (r.error) throw r.error;
         if (r.data.session) location.replace("/workspace");
-        else say("Check your email to continue if verification is required.");
+        else {
+          // Verification emails can open a new tab, which has separate session storage.
+          const repo = sessionStorage.getItem("pendingRepository");
+          if (repo && r.data.user?.id) {
+            localStorage.setItem("verificationRepository", JSON.stringify({
+              repo, user: r.data.user.id, expires: Date.now() + 3600000,
+            }));
+          }
+          say("Check your email to continue if verification is required.");
+        }
       } else {
         const r = await client.auth.signInWithPassword({ email, password });
         if (r.error || !r.data.session) throw Error();
@@ -154,7 +163,13 @@ export default function AuthPage({
     <main className={success ? "auth connected" : "auth"}>
       <aside className="story">
         <Brand />
-        <div className="note">{signup ? "every developer starts somewhere." : login ? "back for another deep dive?" : "happens to the best of us."}</div>
+        <div className="note">
+          {signup
+            ? "every developer starts somewhere."
+            : login
+              ? "back for another deep dive?"
+              : "happens to the best of us."}
+        </div>
         <h1>
           {signup ? (
             <>
@@ -187,9 +202,14 @@ export default function AuthPage({
           onInput={(e) => {
             const input = e.target as HTMLInputElement;
             const form = e.currentTarget;
-            const confirmation = form.elements.namedItem("confirm") as HTMLInputElement | null;
-            const password = form.elements.namedItem("password") as HTMLInputElement | null;
-            const mismatch = !!confirmation?.value && confirmation.value !== password?.value;
+            const confirmation = form.elements.namedItem(
+              "confirm",
+            ) as HTMLInputElement | null;
+            const password = form.elements.namedItem(
+              "password",
+            ) as HTMLInputElement | null;
+            const mismatch =
+              !!confirmation?.value && confirmation.value !== password?.value;
             mark(mismatch);
             fail(mismatch ? "The passwords must match." : "");
             if (input.name === "password") {

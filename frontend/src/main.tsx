@@ -26,8 +26,24 @@ function App() {
           new URLSearchParams(location.search).get("flow") === "recovery";
         const result = await client.auth.exchangeCodeForSession(code);
         if (result.error || !result.data.session) throw Error();
-        if (recovery)
-          sessionStorage.setItem("recovery", result.data.session.user.id);
+        const user = result.data.session.user.id;
+        if (recovery) {
+          sessionStorage.setItem("recovery", user);
+        } else {
+          const saved = localStorage.getItem("verificationRepository");
+          if (saved) {
+            localStorage.removeItem("verificationRepository");
+            try {
+              const pending = JSON.parse(saved);
+              if (pending.user === user && pending.expires > Date.now() &&
+                  !sessionStorage.getItem("pendingRepository")) {
+                sessionStorage.setItem("pendingRepository", pending.repo);
+              }
+            } catch {
+              // An unreadable hint must never block an authenticated session.
+            }
+          }
+        }
         location.replace(recovery ? "/reset-password" : "/workspace");
         return;
       }
@@ -35,6 +51,8 @@ function App() {
         const { data } = client.auth.onAuthStateChange((event, next) => {
           if (event === "SIGNED_OUT") {
             sessionStorage.removeItem("recovery");
+            sessionStorage.removeItem("pendingRepository");
+            localStorage.removeItem("verificationRepository");
             if (path === "/workspace") {
               location.replace("/");
               return;

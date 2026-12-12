@@ -45,17 +45,38 @@ export default function Landing({ session = false }: { session?: boolean }) {
       <main>
         <section className={demo ? "hero demoHero" : "hero"}>
           <div>
-            <div className="note">{demo ? "go ahead, break your curiosity loose." : "I hate getting lost in new repos too."}</div>
-            {demo ? <>
-              <h1>Go ahead. Click around.</h1>
-              <p className="lead">Follow a request through todo-lab. Pick a file or a layer to see the code behind it.</p>
-            </> : <>
-              <h1 className="headline"><span>New repo?</span>{" "}<span>I'll show you</span>{" "}<span><mark>where things</mark> live.</span></h1>
-              <p className="lead">One GitHub link. A visual map of the codebase. Answers grounded in the actual source.</p>
-              <RepositoryForm/>
-            </>}
+            <div className="note">
+              {demo
+                ? "go ahead, break your curiosity loose."
+                : "I hate getting lost in new repos too."}
+            </div>
+            {demo ? (
+              <>
+                <h1>Go ahead. Click around.</h1>
+                <p className="lead">
+                  Follow a request through todo-lab. Pick a file or a layer to
+                  see the code behind it.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="headline">
+                  <span>New repo?</span> <span>I'll show you</span>{" "}
+                  <span>
+                    <mark>where things</mark> live.
+                  </span>
+                </h1>
+                <p className="lead">
+                  One GitHub link. A visual map of the codebase. Answers
+                  grounded in the actual source.
+                </p>
+                <RepositoryForm />
+              </>
+            )}
           </div>
-          <div className="plate"><Example demo={demo}/></div>
+          <div className="plate">
+            <Example demo={demo} />
+          </div>
         </section>
         <section className="features" id="features">
           <div>
