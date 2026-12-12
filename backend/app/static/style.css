@@ -201,3 +201,25 @@ body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hid
 #codeViewerBlock { display:block; line-height:1.5rem; white-space:pre; }
 .cited-lines { position:absolute; left:0; right:0; background:rgba(209, 173, 74, .18); border-left:3px solid #dfba56; pointer-events:none; }
 .answer-provider { display:block; color:var(--text-muted); margin-top:.5rem; }
+
+#loadingOverlay{position:fixed;inset:0;margin:auto;padding:clamp(18px,4vw,44px);width:min(92vw,560px);max-height:92vh;overflow:auto;color:#294635;background:#fffdf8;border:1px solid #a8b7a3;border-radius:14px;text-align:left;font:15px/1.5 Inter,sans-serif}
+#loadingOverlay::backdrop{background:rgba(246,243,236,.94)}
+#loadingTitle{font:bold clamp(28px,4vw,43px)/1.1 Georgia,serif;overflow-wrap:anywhere;margin:.2em 0 .65em}
+#stages{padding:0;list-style:none;display:grid;gap:4px}
+#stages li{padding:8px 12px;border-radius:5px;color:#686e65}
+#stages li.done{color:#47624f}
+#stages [aria-current=step]{font-weight:600;background:#e7ede1;color:#294635}
+#loadingSubtitle{font:13px "JetBrains Mono",monospace;margin:16px 0}
+#analysisError{color:#983d32;margin-bottom:15px;overflow-wrap:anywhere}
+#loadingOverlay button{padding:10px 16px;border:1px solid #47624f;border-radius:6px;margin-right:6px;cursor:pointer}
+#retryAnalysis{background:#294635;color:white}
+#loadingOverlay [hidden]{display:none}
+.note.tiny{font-size:17px;line-height:1.15;margin:2px 12px;transform:none}
+#tabArchView .note{font-size:23px}
+#architecturePanel{min-width:0}
+#codeViewerBlock{font-family:"JetBrains Mono",monospace}
+@media(max-width:900px){#tabCodeView .note{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ #stages li.done,#chatMessages>div,.note{animation:arrive .2s ease-out}
+ @keyframes arrive{from{opacity:.6;translate:0 3px}}
+}

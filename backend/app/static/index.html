@@ -43,11 +43,7 @@
     }
   </script>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
+  <link rel="stylesheet" href="/static/type.css">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -296,6 +292,7 @@
           <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
               <div class="flex items-center space-x-2.5 mb-1.5">
+                <div class="note">everything connects. let's find out how.</div>
                 <h2 id="archTitle" class="text-base font-bold text-charcoal">System Architecture</h2>
                 <span id="archPatternBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-sage-subtle text-sage border border-sage-border font-semibold"></span>
               </div>
@@ -341,7 +338,7 @@
         <div class="p-2 bg-surface border-b border-border flex items-center justify-between text-xs text-charcoal-muted font-mono">
           <div class="flex items-center space-x-2">
             <span id="codeLangBadge" class="bg-sidebar px-2 py-0.5 rounded text-sage border border-border">text</span>
-            <span id="codeLineCount">0 lines</span>
+            <span class="note tiny">the answers are in the lines.</span><span id="codeLineCount">0 lines</span>
           </div>
           <button id="copyCodeBtn" class="hover:text-charcoal flex items-center space-x-1 bg-sidebar px-2.5 py-1 rounded border border-border transition">
             <i data-lucide="copy" class="w-3 h-3"></i>
@@ -367,7 +364,7 @@
         </button>
       </div>
 
-      <!-- Suggested Questions Banner -->
+      <div class="note tiny">no question is too basic.</div>
       <div id="suggestedQuestionsContainer" class="p-3 border-b border-border bg-page/70 space-y-1.5">
         <div class="text-[11px] font-semibold text-charcoal-muted flex items-center space-x-1">
           <i data-lucide="lightbulb" class="w-3 h-3 text-amber-600"></i>
@@ -419,16 +416,15 @@
   </div>
 
   <!-- Loading State Overlay -->
-  <div id="loadingOverlay" class="hidden fixed inset-0 bg-page/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center space-y-3">
-    <div class="relative w-12 h-12">
-      <div class="absolute inset-0 rounded-full border-3 border-sage/20 border-t-sage animate-spin"></div>
-      <i data-lucide="cpu" class="w-5 h-5 text-sage absolute inset-0 m-auto animate-pulse"></i>
-    </div>
-    <div class="text-center">
-      <h3 id="loadingTitle" class="text-sm font-semibold text-charcoal">Analyzing Repository...</h3>
-      <p id="loadingSubtitle" class="text-xs text-charcoal-muted mt-0.5">Filtering source files, categorizing layers, and indexing vectors</p>
-    </div>
-  </div>
+  <dialog id="loadingOverlay" class="hidden" aria-labelledby="loadingTitle">
+    <div class="note">no mystery spinner. watch me work.</div>
+    <h2 id="loadingTitle"></h2>
+    <ol id="stages"></ol>
+    <p id="loadingSubtitle" role="status"></p>
+    <p id="analysisError" role="alert"></p>
+    <button id="cancelAnalysis">Cancel analysis</button>
+    <button id="retryAnalysis" hidden>Retry analysis</button>
+  </dialog>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-5 right-5 z-50 space-y-2 pointer-events-none"></div>

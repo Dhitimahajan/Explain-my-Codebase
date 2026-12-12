@@ -3,8 +3,20 @@ function analyzerFetch(path, options = {}) {
   if (window.parent === window) return fetch(path, options);
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
-    const timeout = setTimeout(() => { channel.port1.close(); reject(new Error('Request timed out')); }, 120000);
+    function cancel() {
+      clearTimeout(timeout);
+      channel.port1.postMessage('cancel');
+      channel.port1.close();
+      reject(new DOMException('Analysis stopped. A pending GitHub request may finish before cancellation.', 'AbortError'));
+    }
+    const timeout = setTimeout(cancel, 120000);
+    options.signal?.addEventListener('abort', cancel, {once:true});
     channel.port1.onmessage = ({data}) => {
+      if (data.progress) {
+        updateProgress(data.progress);
+        return;
+      }
+      options.signal?.removeEventListener('abort', cancel);
       clearTimeout(timeout);
       channel.port1.close();
       resolve(new Response(data.body, {status: data.status}));
@@ -131,15 +143,61 @@ function showToast(message, type = 'info') {
 }
 
 // Show/Hide Loading
-function showLoading(title, subtitle) {
-  if (title) elements.loadingTitle.textContent = title;
-  if (subtitle) elements.loadingSubtitle.textContent = subtitle;
-  elements.loadingOverlay.classList.remove('hidden');
+const stages = {
+  connect: 'Connecting to GitHub',
+  download: 'Downloading the repository',
+  scan: 'Scanning source files and identifying languages',
+  organize: 'Organizing architectural layers',
+  index: 'Indexing source code',
+  draw: 'Drawing the architecture map',
+  prepare: 'Preparing the workspace',
+};
+const cancelButton = document.getElementById('cancelAnalysis');
+const retryButton = document.getElementById('retryAnalysis');
+const analysisError = document.getElementById('analysisError');
+let analysisController;
+let lastAnalysis;
+let metrics = {};
+
+function updateProgress(update) {
+  Object.assign(metrics, update);
+  if (update.repository) elements.loadingTitle.textContent = 'Reading ' + update.repository + '...';
+  const current = Object.keys(stages).indexOf(update.stage);
+  const rows = Object.values(stages).map((label, i) => {
+    const row = document.createElement('li');
+    if (current === i) row.setAttribute('aria-current', 'step');
+    if (current > i) row.className = 'done';
+    row.textContent = (current > i ? '✓  ' : current === i ? '→  ' : '○  ') + label;
+    return row;
+  });
+  document.getElementById('stages').replaceChildren(...rows);
+  elements.loadingSubtitle.textContent = [
+    metrics.files && metrics.files + ' files',
+    metrics.languages?.join(', '),
+    metrics.modules && metrics.modules + ' modules',
+    metrics.chunks && metrics.chunks + ' chunks'
+  ].filter(Boolean).join(' · ');
 }
 
 function hideLoading() {
+  elements.loadingOverlay.close();
   elements.loadingOverlay.classList.add('hidden');
 }
+cancelButton.onclick = () => {
+  if (state.isProcessing) analysisController.abort();
+  else hideLoading();
+};
+elements.loadingOverlay.oncancel = event => {
+  event.preventDefault();
+  cancelButton.click();
+};
+retryButton.onclick = () => analyzeRepository(lastAnalysis);
+window.addEventListener('message', event => {
+  if (event.source === window.parent && event.origin === location.origin && event.data?.kind === 'resume') {
+    elements.heroRepoInput.value = event.data.repo;
+    analyzeRepository({repo_url:event.data.repo});
+  }
+});
 
 // Check System Status on Load
 async function checkSystemStatus() {
@@ -158,12 +216,24 @@ async function checkSystemStatus() {
 async function analyzeRepository(params) {
   if (state.isProcessing) return;
   state.isProcessing = true;
-  showLoading('Analyzing Repository...', 'Scanning files, categorizing modules, and indexing code...');
+  analysisController = new AbortController();
+  lastAnalysis = params;
+  metrics = {};
+  cancelButton.textContent = 'Cancel analysis';
+  cancelButton.disabled = false;
+  retryButton.hidden = true;
+  analysisError.textContent = '';
+  const name = params.repo_url?.replace(/\/?$/, '').split('/').pop() || params.sample_key;
+  elements.loadingTitle.textContent = 'Reading ' + name + '...';
+  updateProgress({stage: 'waiting'});
+  elements.loadingOverlay.classList.remove('hidden');
+  if (!elements.loadingOverlay.open) elements.loadingOverlay.showModal();
 
   try {
     const res = await analyzerFetch('/api/repo/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: analysisController.signal,
       body: JSON.stringify(params),
     });
 
@@ -183,6 +253,8 @@ async function analyzeRepository(params) {
       state.activeFilePath = null;
       fileRequest++;
     }
+    cancelButton.disabled = true;
+    updateProgress({stage:'prepare', files:data.total_files, chunks:data.total_chunks});
     state.repoId = data.repo_id;
     state.repoName = data.repo_name;
     state.fileTree = data.file_tree;
@@ -222,11 +294,14 @@ async function analyzeRepository(params) {
     renderSuggestedQuestions(data.suggested_questions);
     switchTab('arch');
 
+    hideLoading();
     showToast(`Successfully analyzed ${data.repo_name}`);
   } catch (err) {
-    showToast(err instanceof TypeError ? 'Cannot reach the backend. Start START_APP.bat and open http://127.0.0.1:8000.' : err.message, 'error');
+    analysisError.textContent = err instanceof TypeError ? 'Cannot reach the backend. Check your connection.' : err.message;
+    cancelButton.disabled = false;
+    cancelButton.textContent = 'Close';
+    retryButton.hidden = false;
   } finally {
-    hideLoading();
     state.isProcessing = false;
     if (window.lucide) lucide.createIcons();
   }
@@ -473,7 +548,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
       marker.style.top = `${code.offsetTop + (startLine - 1) * height}px`;
       marker.style.height = `${(endLine - startLine + 1) * height}px`;
       code.parentElement.appendChild(marker);
-      marker.scrollIntoView({block: 'center', inline: 'nearest'});
+      marker.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block: 'center', inline: 'nearest'});
       elements.activeFilePath.textContent = `${normalizedPath} · lines ${startLine}–${endLine}`;
     }
   } catch (err) {
@@ -509,9 +584,20 @@ elements.tabCodeBtn.addEventListener('click', () => switchTab('code'));
 // Copy Code Button
 elements.copyCodeBtn.addEventListener('click', () => {
   const code = elements.codeViewerBlock.textContent;
-  navigator.clipboard.writeText(code).then(() => {
-    showToast('Code copied to clipboard');
-  });
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('Code copied to clipboard');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(elements.codeViewerBlock);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      showToast(document.execCommand('copy') ? 'Code copied to clipboard' : 'Code selected. Press Ctrl+C to copy.');
+    }
+  }
+  copy();
 });
 
 // Render Suggested Questions
@@ -573,9 +659,9 @@ async function submitChatMessage() {
   const repoId = state.repoId;
   addUserMessage(query);
   elements.chatInput.value = '';
-  elements.retrievalStatus.textContent = 'Searching vectors...';
+  elements.retrievalStatus.textContent = 'Finding source matches…';
 
-  const botBubble = addBotMessage('Tracing codebase context...');
+  const botBubble = addBotMessage('Preparing an answer…');
 
   try {
     const res = await analyzerFetch('/api/chat/query', {
@@ -631,7 +717,17 @@ async function submitChatMessage() {
       node.parentElement.replaceWith(mDiv);
     }
   } catch (err) {
-    botBubble.querySelector('.markdown-body').innerHTML = `<p class="text-rose-600 font-medium">Error: ${escapeHTML(err.message)}</p>`;
+    const body = botBubble.querySelector('.markdown-body');
+    body.textContent = err.message + ' ';
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry';
+    retry.className = 'citation-link';
+    retry.onclick = () => {
+      if (state.repoId !== repoId) return;
+      elements.chatInput.value = query;
+      submitChatMessage();
+    };
+    body.appendChild(retry);
   } finally {
     elements.retrievalStatus.textContent = '';
     if (window.lucide) lucide.createIcons();
