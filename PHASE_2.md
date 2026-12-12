@@ -38,10 +38,57 @@ Open [the homepage](http://127.0.0.1:8000) or [the public sample](http://127.0.0
 
 ## Authentication configuration
 
-1. Put the project HTTPS URL in `SUPABASE_URL` and its public `sb_publishable_` key in `SUPABASE_PUBLISHABLE_KEY` in the project root's ignored `.env`. Use the names in `.env.example`. Keep provider client secrets in Supabase.
-2. In Supabase Authentication, enable email/password, require at least eight characters, and configure email confirmation and delivery. Set the site URL to `http://127.0.0.1:8000`. Allow the exact redirect URLs `http://127.0.0.1:8000/auth/callback` and `http://127.0.0.1:8000/auth/callback?flow=recovery`. Add equivalent trusted origins when using Vite or deployment. Complete PKCE links in the browser that initiated the flow.
-3. For Google and GitHub, register the Supabase callback shown in each provider's settings with the corresponding OAuth application. Enable those providers in Supabase and enter their client IDs and secrets there. Set `SUPABASE_OAUTH_PROVIDERS=google,github` only for enabled providers. Restart FastAPI after configuration changes.
-4. Verify signup, duplicate signup, confirmation, invalid password, login, refresh, logout, recovery, expiry and both OAuth flows with isolated test accounts. Check a second account cannot open the first account's repository session.
+### 1. Create a free hosted project
+
+Sign in at [Supabase](https://supabase.com/dashboard). Create or select a **Free** organization. Choose New project, name it Explain My Codebase V2, generate a database password and store it in a password manager. Select a nearby region and create the project. No paid plan, database connection string, custom domain or application tables are required. Stop if the dashboard asks for payment.
+
+### 2. Connect the local app
+
+Use the project's Connect dialog for the project URL and Settings → API Keys for the publishable key. Edit the ignored `.env` next to `run.py`. Replace the two placeholders locally. Leave the last line blank until providers are enabled.
+
+```dotenv
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<publishable key starting with sb_publishable_>
+SUPABASE_OAUTH_PROVIDERS=
+```
+
+Only public settings belong here for Supabase. The app returns these settings to the browser. Never enter a database password, service role, OAuth secret or secret API key in those fields. The Desktop directory is under OneDrive and may sync. Keep provider secrets in Supabase's provider settings. Restart FastAPI after changes. Run `.venv\Scripts\python.exe run.py` from the project root after stopping the previous server. Use the built app at `http://127.0.0.1:8000` throughout. Changing the hostname, port or browser profile abandons the PKCE verifier.
+
+### 3. Email and password
+
+Under Authentication → Sign In / Providers, allow new signups and enable Email and Confirm email. Use a minimum password length of 8. Leave anonymous sign-ins off. Verify settings are saved. The built-in [email service](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients to organization team addresses and currently permits two messages an hour. Use your team email for one signup and one reset. Wait for quota to reset before retries. Do not buy an email service for this test.
+
+### 4. Confirmation and recovery
+
+In Authentication → URL Configuration, save the Site URL and add both Redirect URLs individually.
+
+| Field | Exact value |
+| --- | --- |
+| Site URL | `http://127.0.0.1:8000` |
+| Redirect URL | `http://127.0.0.1:8000/auth/callback` |
+| Redirect URL | `http://127.0.0.1:8000/auth/callback?flow=recovery` |
+
+Keep the default Confirm signup and Reset password templates using `{{ .ConfirmationURL }}`. Open the latest email in the same browser profile that initiated each request. Finish one flow before starting another. The SDK exchanges the single-use code and emits PASSWORD_RECOVERY for a recovery request. The application then opens `/reset-password`. A normal callback opens `/workspace`.
+
+### 5. Google
+
+In Supabase Authentication → Sign In / Providers → Google, copy the callback URL. For hosted Supabase this is `https://<project-ref>.supabase.co/auth/v1/callback`. In [Google Cloud](https://console.cloud.google.com/auth/overview) create or select a project. Set up Google Auth Platform branding, support and contact emails, External audience and add your account as a test user if in testing mode. In Data Access select openid, userinfo.email and userinfo.profile. In Clients choose Create client → Web application. Add `http://127.0.0.1:8000` as an authorized JavaScript origin and the copied Supabase callback as an authorized redirect URI. Transfer the client ID and secret directly into Supabase's Google provider, enable and save. See [Google instructions](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+
+### 6. GitHub
+
+Open [New OAuth App](https://github.com/settings/applications/new) in GitHub developer settings. Use Explain My Codebase V2, homepage `http://127.0.0.1:8000` and authorization callback `https://<project-ref>.supabase.co/auth/v1/callback` copied from Supabase's GitHub provider. Register the app and generate a client secret. Enter the ID and secret directly into the Supabase GitHub provider, enable and save. See [GitHub instructions](https://supabase.com/docs/guides/auth/social-sign-in/auth-github).
+
+Set `SUPABASE_OAUTH_PROVIDERS=google,github` once both work in the dashboard, or list only the enabled provider while configuring. Restart FastAPI. Each provider returns to Supabase, which sends the browser back to the app.
+
+### 7. Live acceptance checklist — pending
+
+- [ ] In a fresh profile open `/workspace` and verify redirection to login. Sign up at `/signup`, verify no access before confirmation and confirm via email. Check the user under Authentication → Users.
+- [ ] Map a public repository, open a source file and ask a question. Reload and verify the signed-in session persists. Check token refresh and expiry separately. The repository view itself may need reloading.
+- [ ] Log out, revisit `/workspace` and confirm the login redirect. Verify wrong passwords fail, the correct password works and duplicate signup creates no second identity.
+- [ ] Log out, visit `/forgot-password`, follow the email, save a new password, log out and verify the old password fails and new password succeeds.
+- [ ] From logged-out sessions complete Google and GitHub separately. Verify protected repository access and logout after each. Check cancellation fails safely.
+- [ ] Use two distinct Supabase user IDs in separate profiles. Confirm another user's repository session returns 404 and an anonymous API request returns 401. Providers sharing a verified email may link to one user.
+- [ ] Record date and outcomes only. Never record keys, passwords, tokens or callback links. Leave Phase 2 open until live checks pass.
 
 The Supabase JavaScript SDK manages sessions, refresh and PKCE. The browser submits credentials to Supabase. The React parent receives a session and attaches a bearer token to allowed same-origin analyzer requests. The sandboxed analyzer sees API results. FastAPI checks the token against the configured Supabase user endpoint and compares that identity with the in-memory repository owner. The server generates a random session ID for each ingestion. A missing or expired identity fails closed. No application session cookie is used. The fixed post-login destination is `/workspace`.
 
@@ -97,6 +144,10 @@ Use installed Microsoft Edge on Windows or install Chromium via `python -m playw
 | Loading | [1440](verification/screenshots/loading-1440.png) | — |
 | Architecture | [1440](verification/screenshots/workspace-1440.png) | — |
 | Source citation | [1440](verification/screenshots/analyzer-1440.png) | — |
+
+### Authentication follow-up, 13 December 2026
+
+37 backend tests passed with GitHub enabled, including all 36 original tests and a new provider configuration test. TypeScript and the production build passed. Edge passed the Phase 2 suite including simulated SDK recovery, password update, both OAuth redirect requests, session reload and post-logout protection. Two unauthenticated requests to the running tree and architecture endpoints returned 401. The local launcher disables access logging to keep callback codes out of request logs. These results establish local behavior only. The hosted project is pending creation.
 
 ### Status and limits
 

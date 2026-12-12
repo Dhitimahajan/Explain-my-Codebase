@@ -40,7 +40,7 @@ Phase 2 uses the existing React project with FastAPI serving its production buil
 
 Preserve the forest and ivory palette, editorial serif headings, locally served Caveat 700 annotations, Inter text and JetBrains Mono code. Test narrow layouts, keyboard navigation and reduced motion. Keep timed replay confined to the labeled sample. Use real ingestion events for workspace progress. Keep repository access behind verified sessions, including when resuming the homepage URL after login.
 
-The production build, 36 backend tests with live GitHub enabled and Edge suites passed locally. Supabase and cloud AI still need live verification. Keep Phase 3 out of scope.
+The production build, 37 backend tests with live GitHub enabled (36 original plus provider configuration) and Edge suites passed locally. OAuth redirects, recovery and logout used fixtures. Use the free hosted Supabase tier only. Keep the root .env ignored and provider secrets in Supabase. Follow the live checklist in PHASE_2.md before marking Phase 2 complete. Never share email links or callback codes. Supabase and cloud AI still need live verification. Keep Phase 3 out of scope.
 
 ## Phase 1 baseline
 
