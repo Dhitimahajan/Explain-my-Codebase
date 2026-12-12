@@ -367,6 +367,30 @@ async function renderActiveDiagram() {
     const { svg } = await mermaid.render(renderId, clean);
     if (renderVersion !== diagramVersion) return;
     elements.mermaidContainer.innerHTML = svg;
+    if (state.diagramMode === 'flow') {
+      for (const node of elements.mermaidContainer.querySelectorAll('g.node')) {
+        const id = node.id.match(/^flowchart-(file\d+_\d+)-\d+$/)?.[1];
+        const path = arch.node_files?.[id];
+        if (!path) continue;
+        node.dataset.source = path;
+        node.setAttribute('role', 'button');
+        node.setAttribute('tabindex', '0');
+        node.setAttribute('aria-label', 'Open ' + path);
+        node.classList.toggle('mapped-file', state.activeFilePath === path);
+        node.addEventListener('click', () => {
+          if (elements.mermaidContainer.classList.contains('expanded')) {
+            document.getElementById('diagramExpand').click();
+          }
+          openFileInViewer(path);
+        });
+        node.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            node.dispatchEvent(new MouseEvent('click'));
+          }
+        });
+      }
+    }
     diagramZoom = 1; applyDiagramZoom();
   } catch (err) {
     if (renderVersion !== diagramVersion) return;
@@ -497,6 +521,9 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
   elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
   const normalizedPath = filePath.replace(/\\/g, '/');
   state.activeFilePath = normalizedPath;
+  for (const node of elements.mermaidContainer.querySelectorAll('[data-source]')) {
+    node.classList.toggle('mapped-file', node.dataset.source === normalizedPath);
+  }
   renderFileTree();
 
   elements.codeTabLabel.textContent = normalizedPath.split('/').pop();

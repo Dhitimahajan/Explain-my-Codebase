@@ -223,3 +223,8 @@ body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hid
  #stages li.done,#chatMessages>div,.note{animation:arrive .2s ease-out}
  @keyframes arrive{from{opacity:.6;translate:0 3px}}
 }
+
+#mermaidContainer [data-source]{cursor:pointer}
+#mermaidContainer [data-source]:is(:hover,:focus,.mapped-file) rect{stroke:#47624f!important;stroke-width:3px!important;fill:#e7ede1!important}
+#archTitle{overflow-wrap:anywhere}
+#workspaceView #architecturePanel{min-width:0}

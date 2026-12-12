@@ -81,12 +81,14 @@ class LLMService:
     def generate_architecture_overview(self, repo_name, modules, total_loc, languages, call_sites=()):
         """Group scanned paths. Only the separate call-site view depicts a call."""
         graph = ["graph TD"]
+        node_files = {}
         layers = []
         for i, (category, files) in enumerate(modules.items()):
             if not files:
                 continue
             graph.append(f'    subgraph group{i} ["{category} ({len(files)} files)"]')
             for j, file in enumerate(files[:4]):
+                node_files[f"file{i}_{j}"] = file["path"]
                 label = sanitize_mermaid_label(file["path"])
                 graph.append(f'        file{i}_{j}["{label}"]')
             graph.append("    end")
@@ -111,6 +113,7 @@ class LLMService:
             "tech_stack": [lang["language"] for lang in languages[:4]],
             "key_layers": layers, "mermaid_diagram": "\n".join(graph),
             "sequence_diagram": sequence,
+            "node_files": node_files,
         }
 
     def answer_query(self, query, retrieved_chunks, repo_name, modules):

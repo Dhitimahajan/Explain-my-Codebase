@@ -27,6 +27,8 @@ from app.main import app
 
 def demo_archive(owner, repo, target):
     assert (owner, repo) == ("demo", "example")
+    from app.core.progress import progress
+    progress("download")
     (target / "main.py").write_text(
         "# example\n" * 120 + "def checkout(total):\n    return round(total)\n" + "# end\n" * 60
     )
@@ -75,6 +77,10 @@ def check_workspace(page, base, offline):
         expect(panel.locator("pre")).to_contain_text("graph TD")
     else:
         expect(svg).to_be_visible()
+        page.get_by_role("button", name="Open main.py", exact=True).click()
+        expect(page.locator("#codeViewerBlock")).to_contain_text("def checkout")
+        page.locator("#tabArchBtn").click()
+        expect(panel.locator(".mapped-file")).to_have_attribute("data-source", "main.py")
         width = svg.bounding_box()["width"]
         assert width >= panel.evaluate("e => e.clientWidth") - 1, "Diagram starts smaller than its panel"
         page.locator("#zoomIn").click()
@@ -146,7 +152,7 @@ def main():
         check_workspace(page, base, args.offline)
         if args.react:
             page.goto(base)
-            expect(page.get_by_role("heading", level=1)).to_contain_text("Understand any codebase")
+            expect(page.get_by_role("heading", level=1)).to_contain_text("New repo?")
             page.get_by_role("link", name="Get started").click()
             expect(page.get_by_role("heading", name="Create your account.")).to_be_visible()
         browser.close()
