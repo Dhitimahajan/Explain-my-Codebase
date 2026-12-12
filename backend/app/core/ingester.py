@@ -1,3 +1,4 @@
+from app.core.progress import progress
 import io
 import os
 import re
@@ -186,6 +187,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     if response is None:
         raise ValueError(last_error or f"Failed to download repository '{owner}/{repo}'.")
 
+    progress("download")
     # Read stream with size limit check
     max_bytes = MAX_REPO_SIZE_MB * 1024 * 1024
     total_bytes = 0
@@ -193,6 +195,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     try:
         for chunk in response.iter_content(chunk_size=65536):
+            progress()
             if chunk:
                 total_bytes += len(chunk)
                 if total_bytes > max_bytes:
@@ -225,6 +228,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     # Extract all files safely
     for member in zf.infolist():
+        progress()
         rel_path = member.filename
         if top_dir and rel_path.startswith(top_dir):
             rel_path = rel_path[len(top_dir):]
@@ -252,11 +256,13 @@ def clone_github_repo(repo_url: str) -> Path:
     clean_url, owner, repo = parse_github_url(repo_url)
     repo_id = sanitize_repo_name(clean_url) + "_" + hashlib.sha256(clean_url.lower().encode()).hexdigest()[:12]
     target_dir = REPOS_DIR / repo_id
+    progress("connect", repository=repo)
     with _download_lock:
         with tempfile.TemporaryDirectory(dir=REPOS_DIR) as temp:
             staging = Path(temp) / "source"
             staging.mkdir()
             download_github_zip(owner, repo, staging)
+            progress()
             safe_delete_tree(target_dir)
             staging.rename(target_dir)
     return target_dir
@@ -278,6 +284,7 @@ def scan_repository(repo_path: Path) -> Dict[str, Any]:
         ]
 
         for file_name in files:
+            progress()
             if len(code_files) >= MAX_FILES_TO_SCAN:
                 break
 

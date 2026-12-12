@@ -57,3 +57,17 @@ def test_refresh_and_failed_download(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         ingester.clone_github_repo('demo/example')
     assert (target/'main.py').read_text() == 'new'
+
+
+def test_authenticated_progress_and_result(monkeypatch):
+    import json
+    mock_archive(monkeypatch, {"demo-main/main.py": "def greet(): return 1"})
+    client = TestClient(app)
+    headers = {"Accept": "application/x-ndjson"}
+    response = client.post("/api/repo/ingest", headers=headers, json={"repo_url": "demo/example"})
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert [e["stage"] for e in events[:-1]] == ["connect", "download", "scan", "organize", "index", "draw", "prepare"]
+    assert events[3]["files"] == events[-1]["result"]["total_files"] == 1
+    assert events[5]["chunks"] == events[-1]["result"]["total_chunks"]
+    error = client.post("/api/repo/ingest", headers=headers, json={"repo_url": "invalid"})
+    assert "error" in error.json()

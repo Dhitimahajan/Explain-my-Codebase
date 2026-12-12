@@ -1,5 +1,6 @@
 from uuid import uuid4
-from fastapi import Depends
+from fastapi import Depends, Header
+from app.core.progress import Cancelled, progress, stream_analysis
 from app.auth import current_user
 import os
 import shutil
@@ -65,7 +66,14 @@ async def get_sample_repositories():
 
 
 @router.post("/ingest")
-def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)):
+def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user),
+                      accept: str = Header(default="")):
+    if accept == "application/x-ndjson":
+        return stream_analysis(analyze, payload, owner)
+    return analyze(payload, owner)
+
+
+def analyze(payload: IngestRequest, owner: str):
     """
     Ingests, filters, indexes a GitHub repo or local path,
     and returns its architecture overview, file tree, and metrics.
@@ -107,16 +115,20 @@ def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)
             raise HTTPException(status_code=400, detail="Please provide a repo_url, sample_key, or local_path.")
 
         # 1. Scan and filter files
+        progress("scan")
         scan_data = scan_repository(repo_path)
 
         if scan_data["total_files"] == 0:
             raise HTTPException(status_code=400, detail="No readable code files found in the specified repository.")
 
         # 2. Build hierarchical file tree & module categorization
+        progress("organize", files=scan_data["total_files"],
+                 languages=[item["language"] for item in scan_data["languages"][:5]])
         file_tree = build_file_tree(scan_data["files"])
         modules = extract_architecture_modules(scan_data["files"])
 
         # 3. Chunk files & index in Vector Store
+        progress("index", modules=len(modules))
         metadata_id = repo_id
         repo_id = uuid4().hex
         chunks = chunk_all_files(scan_data["files"])
@@ -124,6 +136,7 @@ def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)
         vector_store.index_chunks(chunks)
 
         # 4. Generate high-level architecture overview & Mermaid diagram
+        progress("draw", chunks=len(chunks))
         call_sites = python_calls(scan_data['files'])
         arch_overview = llm_service.generate_architecture_overview(
             repo_name=scan_data["repo_name"],
@@ -134,6 +147,7 @@ def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)
         )
 
         # 5. Generate starter questions
+        progress("prepare")
         suggested_questions = llm_service.suggest_questions(modules)
 
         # Persist public repository metadata only; never record local filesystem paths.
@@ -172,7 +186,7 @@ def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)
             "ai_provider": llm_service.active_provider,
         }
 
-    except HTTPException:
+    except (HTTPException, Cancelled):
         raise
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
