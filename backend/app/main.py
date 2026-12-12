@@ -7,7 +7,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
 
@@ -69,6 +69,15 @@ if STATIC_DIR.exists():
 DIST = BACKEND_DIR.parent / "frontend" / "dist"
 app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), name="frontend-assets")
 app.get("/api/auth/config")(public_config)
+
+
+@app.get("/api/fonts/{family}.woff2")
+def font(family: str):
+    if family not in {"caveat", "inter", "jetbrains-mono"}:
+        raise HTTPException(404)
+    # Sandboxed analyzer frames have an opaque origin. Only fonts are public here.
+    return FileResponse(STATIC_DIR / "fonts" / (family + ".woff2"),
+                        media_type="font/woff2", headers={"Access-Control-Allow-Origin": "*"})
 
 
 @app.get("/mark.svg")

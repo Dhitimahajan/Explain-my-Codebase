@@ -151,10 +151,10 @@ export default function AuthPage({
     }
   }
   return (
-    <main className="auth">
+    <main className={success ? "auth connected" : "auth"}>
       <aside className="story">
         <Brand />
-        <p className="eyebrow">CODEBASE INTELLIGENCE</p>
+        <div className="note">{signup ? "every developer starts somewhere." : login ? "back for another deep dive?" : "happens to the best of us."}</div>
         <h1>
           {signup ? (
             <>
@@ -186,8 +186,12 @@ export default function AuthPage({
           }}
           onInput={(e) => {
             const input = e.target as HTMLInputElement;
-            mark(false);
-            fail("");
+            const form = e.currentTarget;
+            const confirmation = form.elements.namedItem("confirm") as HTMLInputElement | null;
+            const password = form.elements.namedItem("password") as HTMLInputElement | null;
+            const mismatch = !!confirmation?.value && confirmation.value !== password?.value;
+            mark(mismatch);
+            fail(mismatch ? "The passwords must match." : "");
             if (input.name === "password") {
               const v = input.value;
               rate(

@@ -750,3 +750,58 @@ form.confirmed {
     }
   }
 }
+
+
+/* The longest hero line determines the responsive editorial scale. */
+.hero{grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:3vw}
+.hero h1,.story h1,.formside h2,.features h2,#process h2,#preview h2,.ending h2{font-weight:700;color:var(--forest)}
+.hero .headline{font-size:clamp(36px,4.95vw,82px);letter-spacing:-.065em;line-height:1.06;margin:12px 0 20px}
+.headline span{display:block;white-space:nowrap}
+.headline mark{background:transparent;position:relative;color:inherit;isolation:isolate}
+.headline mark:before{content:"";position:absolute;inset:58% -1% 7%;background:#cbd9bb;clip-path:polygon(0 12%,98% 0,100% 85%,1% 100%);z-index:-1}
+.hero .lead{font-size:clamp(16px,1.35vw,20px);max-width:43ch}
+.repoForm{max-width:550px;margin:0}
+.repoBar{display:flex;align-items:center;gap:12px;border:1px solid #a3b19e;border-radius:9px;background:var(--white);padding:7px 7px 7px 17px}
+.repoBar:focus-within{outline:2px solid var(--green)}
+.repoBar input{flex:1;min-width:0;border:0;background:none;outline:none;font-family:Inter,sans-serif}
+.repoBar button{white-space:nowrap}
+.tryDemo{display:inline-block;margin-top:18px;font-weight:600;color:var(--green);padding:6px 0}
+.tryDemo:hover{text-decoration:underline}
+.brand,nav a{white-space:nowrap}
+.story .note{display:block;margin:36px 0 22px}
+.hero .plate{min-width:0}
+.example .snippet{min-height:84px}
+.example .trace{min-height:84px}
+.example .snippet code,.example figcaption,.node text,.preview aside button,small,.eyebrow{font-family:"JetBrains Mono",monospace}
+.demoHero{display:block;padding-top:36px}
+.demoHero .lead{margin:12px 0;max-width:72ch}
+.demoHero h1{font-size:clamp(40px,4vw,65px);margin:5px 0}
+.demoHero .plate{display:grid;grid-template-columns:minmax(0, .93fr) minmax(0,1.2fr);gap:30px;padding:20px 0}
+.demoHero .plate:before{display:none}
+.demoHero .example{width:100%;margin:0 auto}
+.demoSource{min-width:0;scroll-margin-top:110px}
+.demoSource .preview{margin:0;height:100%;display:block}
+.demoSource aside{display:flex;flex-wrap:wrap;gap:5px}
+.demoSource aside small{width:100%}
+.demoSource aside button{width:auto;font-size:12px;padding:8px;margin:0}
+.demoSource pre{min-height:150px;line-height:1.7}
+.cited{background:#d4e4c7;border-left:3px solid var(--forest)}
+.connected .node .slab{fill:var(--sage)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .snippet{transition:transform .2s;transform:translateY(var(--dy,0))}
+ .snippet:hover{transform:translateY(-3px)}
+ .node:hover .slab{transform:translateY(-3px)}
+ .node .slab{transition:transform .18s,fill .18s}
+}
+@media(max-width:970px){
+ header nav{display:none}header .mobile{display:block;padding:8px 14px}
+ header nav.open{display:flex;width:100%;flex-direction:column;align-items:stretch;gap:12px}
+ header{flex-wrap:wrap;padding:13px 5vw}
+ .demoHero .plate{grid-template-columns:1fr}
+ .hero:not(.demoHero){grid-template-columns:1fr;max-width:740px}
+ .hero .headline{font-size:clamp(32px,9.5vw,72px)}
+ .hero .lead{max-width:50ch}
+ .hero .plate{margin-top:18px}
+}
+@media(max-width:700px){.story .note{margin:20px 0 12px}.hero .headline{font-size:10vw}.hero .note{font-size:clamp(20px,5.9vw,28px)}.repoBar{padding:6px 6px 6px 10px;gap:6px}.repoBar input{font-size:14px}.repoBar button{padding:10px 12px}.repoBar svg{width:19px}.demoSource .preview>div{padding:12px}.demoSource pre{font-size:12px}.example .trace{min-height:100px}.example .snippet{min-height:97px}}
+@media(max-width:450px){.repoBar{display:grid;grid-template-columns:24px minmax(0,1fr);padding:10px}.repoBar input{padding:9px 0}.repoBar button{grid-column:1/-1}.repoBar input{font-size:clamp(12px,3.7vw,16px)}}

@@ -1,55 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-const layers = [
-  [
-    "Frontend",
-    "ui/tasks.ts",
-    'return fetch("/api/tasks");',
-    "The task list requests the current items.",
-    199,
-    31,
-  ],
-  [
-    "Backend",
-    "api/tasks.py",
-    "return list_tasks(require_user(req).id)",
-    "The handler verifies the user and asks the task service.",
-    199,
-    127,
-  ],
-  [
-    "Auth",
-    "auth/session.py",
-    "return sessions.verify(req.token)",
-    "The identity check returns the signed-in user.",
-    65,
-    212,
-  ],
-  [
-    "Services",
-    "services/tasks.py",
-    "return store.find(owner=user_id)",
-    "The service scopes the lookup to one owner.",
-    329,
-    212,
-  ],
-  [
-    "Database",
-    "db/tasks.sql",
-    "SELECT title FROM tasks WHERE owner = $1;",
-    "The query reads titles for the selected owner.",
-    199,
-    303,
-  ],
-] as const;
+import Preview, {files, flow} from "./Preview";
+const positions = [[209,34],[209,130],[69,215],[349,215],[209,302]];
+const layers = files.map((file,i)=>[file.name,file.path,file.code[file.line-1].trim(),file.answer,positions[i][0],positions[i][1]] as const);
 const edges = [
   [0, 1],
   [1, 2],
   [1, 3],
   [3, 4],
 ];
-const steps = [0, 1, 2, 1, 3, 4];
-type Props = { compact?: boolean; field?: string; invalid?: boolean };
+const steps = flow.map(stage=>stage.file);
+type Props = { demo?:boolean; compact?: boolean; field?: string; invalid?: boolean };
 export default function Example({
+  demo = false,
   compact = false,
   field = "",
   invalid = false,
@@ -71,7 +33,7 @@ export default function Example({
     set(steps[step]);
     const timer = setTimeout(
       () => advance(step < steps.length - 1 ? step + 1 : null),
-      850,
+      720,
     );
     return () => clearTimeout(timer);
   }, [step]);
@@ -124,7 +86,9 @@ export default function Example({
                 ] as const)
               : row,
   );
-  const item = nodes[selected];
+  const stage = step!==null&&!compact ? flow[step] : null;
+  const item = nodes[step===null?active:selected];
+  const snippet = stage ? files[stage.file].code[stage.line-1].trim() : item[2];
   const [scan, scanning] = useState(false);
   useEffect(() => {
     if (!scan) return;
@@ -157,6 +121,7 @@ export default function Example({
     );
   }
   return (
+    <>
     <figure
       ref={paper}
       onPointerMove={tilt}
@@ -257,11 +222,11 @@ export default function Example({
             role="button"
             aria-label={name}
             aria-pressed={active === i}
-            onPointerEnter={() => point(i)}
+            onPointerEnter={e => {if(e.pointerType==="mouse")point(i)}}
             onPointerLeave={() => point(null)}
             onFocus={() => point(i)}
             onBlur={() => point(null)}
-            onClick={() => choose(i)}
+            onClick={() => {point(null);choose(i)}}
             onKeyDown={(e) => {
               if (["Enter", " "].includes(e.key)) {
                 e.preventDefault();
@@ -293,10 +258,10 @@ export default function Example({
       </svg>
       <div className="snippet">
         <small>{scan ? "Scanning five sample files…" : item[1]}</small>
-        <code key={item[1]}>{item[2]}</code>
+        <code key={snippet}>{snippet}</code>
       </div>
       <div className="trace">
-        <span>{invalid ? "Check the highlighted form field." : item[3]}</span>
+        <span>{invalid ? "Check the highlighted form field." : stage?.answer ?? nodes[selected][3]}</span>
         <button
           onClick={() => {
             point(null);
@@ -307,10 +272,12 @@ export default function Example({
           {scan
             ? "Scanning…"
             : step === null
-              ? "Replay trace ↗"
+              ? "Replay Flow ↗"
               : step + 1 + " / " + steps.length}
         </button>
       </div>
     </figure>
+    {demo&&<Preview selected={active} onChoose={choose} step={step}/>}
+    </>
   );
 }
