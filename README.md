@@ -1,13 +1,15 @@
 # Explain My Codebase
-### AI-Powered GitHub Repository Architecture Visualizer & Interactive Codebase Copilot
+### GitHub repository architecture and interactive learning
+
+Run `START_APP.bat` on Windows with Node.js, npm and Python installed. For manual setup, run `npm ci` and `npm run build` in `frontend/` before starting the backend. The homepage and [interactive sample](http://127.0.0.1:8000/demo) are public. The analyzer requires Supabase authentication. See [Phase 2 setup and verification](PHASE_2.md).
 
 **Understand any codebase without getting lost in hundreds of files.**
 
 [Live Demo](https://explain-my-codebase-v7xg.vercel.app/) | [GitHub Repository](https://github.com/Dhitimahajan/Explain-my-Codebase)
 
-Explain My Codebase is an AI-powered repository analysis platform that transforms complex software projects into interactive architectural visualizations. It ingests public GitHub repositories or local projects, identifies architectural components, maps relationships between modules, and enables natural-language exploration through an intelligent codebase copilot.
+The Phase 1 workspace downloads a public GitHub repository or scans an allowed local folder. Explore its files by category, inspect a source-backed Python call site, and ask questions with clickable file and line citations.
 
-Instead of manually navigating files and tracing dependencies, developers can explore application architecture, understand request lifecycles, and retrieve context-specific code explanations with precise file and line citations.
+Local mode uses a deterministic search index and source excerpts. With a configured Anthropic or OpenAI client, the copilot can send selected excerpts and the question to that provider for a generated answer. The answer bubble identifies the provider that actually answered. [Phase 1 verification and limitations](PHASE_1.md)
 
 ---
 
@@ -30,13 +32,13 @@ Instead of manually navigating files and tracing dependencies, developers can ex
 ### 1. Intelligent Repository Ingestion
 
 - Supports public GitHub repositories and local project ingestion.
-- Uses shallow Git cloning (`--depth 1`) for efficient repository retrieval.
-- Applies AST-aware file filtering to identify relevant source files.
+- Downloads public GitHub ZIP archives into a staging directory.
+- Filters by file type, size and directory.
 - Automatically indexes repository contents for intelligent retrieval.
 
 ### 2. Automated Architecture Detection
 
-Automatically categorizes project files into six architectural layers:
+Automatically categorizes project files into path-based categories:
 
 | Layer | Components Identified |
 |---|---|
@@ -50,15 +52,15 @@ Automatically categorizes project files into six architectural layers:
 ### 3. Dynamic Architecture Visualization
 
 - Generates interactive Mermaid.js architecture flowcharts.
-- Visualizes module relationships and system dependencies.
-- Creates sequence diagrams to trace end-to-end request lifecycles.
+- Groups scanned files by their paths.
+- Shows a static call site when the Python parser finds one.
 - Converts complex application structures into understandable visual representations.
 
 ### 4. Hybrid Retrieval & RAG Engine
 
 Implements a hybrid retrieval pipeline combining:
 
-- **Dense Vector Search:** Retrieves semantically relevant code snippets.
+- **TF-IDF Vector Search:** Ranks chunks by cosine similarity over local TF-IDF features.
 - **BM25 Lexical Search:** Matches exact keywords, identifiers, and technical terms.
 - **Reciprocal Rank Fusion (RRF):** Combines retrieval rankings to improve context selection.
 
@@ -71,17 +73,16 @@ Ask natural-language questions about any ingested repository, such as:
 - Which services communicate with external APIs?
 - What happens when a user submits a form?
 
-The copilot provides:
+Depending on the available source, the copilot provides:
 
-- Context-aware architectural explanations.
-- Step-by-step control and data flow breakdowns.
-- Automatically generated Mermaid diagrams.
+- Source excerpts and explanations of matching definitions and statements.
+- A call expression and its source location for supported flow questions.
 - Clickable file and line-level citations.
 
 ### 6. Interactive Code Viewer
 
 - Syntax highlighting powered by Prism.js.
-- Line-numbered source code navigation.
+- Navigation to a highlighted line range.
 - Support for 15+ programming languages.
 - Direct navigation from AI-generated citations to relevant source code.
 
@@ -101,11 +102,11 @@ The application follows a modular architecture consisting of repository ingestio
 ```mermaid
 flowchart TD
     A[GitHub Repository / Local Project] --> B[Repository Ingestion]
-    B --> C[AST-Aware File Filtering]
+    B --> C[File Type and Size Filtering]
     C --> D[Code Parsing and Indexing]
     D --> E[Hybrid Retrieval Engine]
 
-    E --> F[Dense Vector Search]
+    E --> F[TF-IDF Vector Search]
     E --> G[BM25 Lexical Search]
 
     F --> H[Reciprocal Rank Fusion]
@@ -131,9 +132,9 @@ flowchart TD
 | Layer | Technology | Purpose |
 |---|---|---|
 | Backend | Python, FastAPI | Asynchronous REST API and backend processing |
-| AI & Reasoning | Claude 3.5 Sonnet, GPT-4o, Local Engine | Code understanding and architectural reasoning |
-| Retrieval | BM25, Dense Vector Search, RRF | Hybrid semantic and lexical retrieval |
-| Frontend | HTML5, Tailwind CSS, JavaScript | Responsive user interface |
+| AI & Reasoning | Configurable Anthropic and OpenAI clients, local source analysis | Code understanding and architectural reasoning |
+| Retrieval | BM25, TF-IDF Vector Search, RRF | Hybrid semantic and lexical retrieval |
+| Frontend | HTML5, Tailwind CSS, JavaScript, React/TypeScript | React pages and the integrated analyzer |
 | Visualization | Mermaid.js | Architecture and sequence diagrams |
 | Code Viewer | Prism.js | Multi-language syntax highlighting |
 | Deployment | Vercel, Render, Docker | Application deployment |
@@ -220,10 +221,11 @@ Verify the repository processing pipeline:
 python backend/tests/test_pipeline.py
 ```
 
-Run the API integration test suite:
+Run the complete Phase 1 verification from the project environment:
 
 ```bash
-pytest -v backend/tests/test_api.py
+python -m pip install -r requirements-dev.txt
+python verification/verify_phase_one.py --live --browser
 ```
 
 ---
@@ -291,3 +293,7 @@ This project is licensed under the [MIT License](LICENSE).
   &nbsp; | &nbsp;
   <a href="https://github.com/Dhitimahajan/Explain-my-Codebase">Source Code</a>
 </p>
+
+## V2 foundation
+
+The Windows startup instructions, current test results and remaining limits are in [PHASE_1.md](PHASE_1.md). The roadmap and development rules are in [AGENTS.md](AGENTS.md).
