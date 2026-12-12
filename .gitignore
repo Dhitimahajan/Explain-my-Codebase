@@ -15,3 +15,9 @@ dist/
 build/
 .DS_Store
 Thumbs.db
+
+frontend/node_modules/
+frontend/dist/
+data/*.sqlite3*
+.env.*
+!.env.example
