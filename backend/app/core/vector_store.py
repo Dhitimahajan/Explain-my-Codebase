@@ -1,5 +1,7 @@
 import math
 import re
+from pathlib import PurePosixPath
+from app.core.evidence import is_license, query_terms, tokens
 from typing import List, Dict, Any, Optional
 import numpy as np
 
@@ -21,19 +23,6 @@ class CodeVectorStore:
         self.doc_lengths: List[int] = []
         self.avg_doc_length: float = 0.0
 
-    @staticmethod
-    def tokenize(text: str) -> List[str]:
-        """Fast tokenizer for code identifiers, camelCase, and snake_case."""
-        tokens = []
-        raw_words = re.findall(r"[a-zA-Z0-9_]+", text)
-        for w in raw_words:
-            tokens.append(w.lower())
-            camel_split = re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?=[A-Z][a-z0-9]|\b)", w)
-            if len(camel_split) > 1:
-                for sub in camel_split:
-                    tokens.append(sub.lower())
-        return tokens
-
     def index_chunks(self, chunks: List[Dict[str, Any]]):
         """Indexes code chunks in sub-second time using sparse vector representation."""
         self.chunks = chunks
@@ -47,12 +36,12 @@ class CodeVectorStore:
         doc_freqs: Dict[str, int] = {}
 
         for chunk in chunks:
-            searchable_text = f"{chunk['file_path']} {chunk['file_path']} {chunk.get('symbol', '')}\n{chunk['content'][:2000]}"
-            tokens = self.tokenize(searchable_text)
-            self.doc_lengths.append(len(tokens))
+            searchable_text = f"{chunk['file_path']} {chunk['file_path']} {chunk.get('symbol', '')}\n{chunk['content']}"
+            doc_tokens = tokens(searchable_text)
+            self.doc_lengths.append(len(doc_tokens))
 
             tf: Dict[str, int] = {}
-            for t in tokens:
+            for t in doc_tokens:
                 tf[t] = tf.get(t, 0) + 1
             self.doc_term_freqs.append(tf)
 
@@ -84,7 +73,7 @@ class CodeVectorStore:
 
     def _bm25_search(self, query: str, top_k: int = 15) -> List[tuple]:
         """Calculates BM25 scores for query."""
-        query_tokens = self.tokenize(query)
+        query_tokens = tokens(query)
         if not query_tokens:
             return []
 
@@ -112,7 +101,7 @@ class CodeVectorStore:
         if self.chunk_embeddings is None or len(self.chunks) == 0:
             return []
 
-        query_tokens = self.tokenize(query)
+        query_tokens = tokens(query)
         if not query_tokens:
             return []
 
@@ -138,8 +127,12 @@ class CodeVectorStore:
             return []
 
         safe_top_k = max(1, top_k)
-        bm25_results = self._bm25_search(query, top_k=safe_top_k * 2)
-        dense_results = self._dense_search(query, top_k=safe_top_k * 2)
+        terms = query_terms(query)
+        if not terms:
+            return []
+        ranked_query = " ".join(sorted(terms))
+        bm25_results = self._bm25_search(ranked_query, top_k=len(self.chunks))
+        dense_results = self._dense_search(ranked_query, top_k=len(self.chunks))
 
         rrf_scores: Dict[int, float] = {}
 
@@ -149,6 +142,20 @@ class CodeVectorStore:
         for rank, (doc_idx, _) in enumerate(dense_results):
             rrf_scores[doc_idx] = rrf_scores.get(doc_idx, 0.0) + (1.0 / (60.0 + rank + 1.0))
 
+        legal_query = bool(terms & {"license", "licence", "licensing", "copyright", "copying", "notice", "licensed"})
+        mentions = {word.rstrip(".") for word in re.findall(r"[\w./-]+", query.lower())}
+        named_paths = {c["file_path"] for c in self.chunks
+                       if c["file_path"].lower() in mentions or PurePosixPath(c["file_path"]).name.lower() in mentions}
+        for idx in list(rrf_scores):
+            path = self.chunks[idx]["file_path"]
+            if (is_license(path) and not legal_query) or (named_paths and path not in named_paths):
+                del rrf_scores[idx]
+                continue
+            # Prefer a match in a filename or declared symbol over incidental prose.
+            labels = set(tokens(path + " " + self.chunks[idx].get("symbol", "")))
+            rrf_scores[idx] *= 1 + 0.5 * len(labels & terms)
+            if is_license(path) and legal_query:
+                rrf_scores[idx] *= 2
         sorted_docs = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:safe_top_k]
 
         results = []
