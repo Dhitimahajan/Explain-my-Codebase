@@ -11,9 +11,16 @@
 
 ## Objective and design
 
-Introduce the product, let anyone try an interactive example, and take signed-in users into the Phase 1 analyzer. The written direction combines an editorial layout and an interactive code lab. Only the two text specifications were available for design review.
+Introduce the product, let anyone try an interactive example, and take signed-in users into the Phase 1 analyzer. The written direction combines an editorial layout and an interactive code lab. Only the text specifications were available for design review.
 
-The CSS palette uses ivory #F6F3EC, elevated #FFFDF8, ink #1F2A23, forest #294635 and #47624F, sage #A8B7A3, pale green #E7EDE1, and terracotta #9C543E. Georgia sets the editorial hierarchy. Inter and Segoe UI handle controls and text, with system monospace for filenames and code.
+The CSS palette uses ivory #F6F3EC, elevated #FFFDF8, ink #1F2A23, forest #294635 and #47624F, sage #A8B7A3, pale green #E7EDE1, and terracotta #9C543E. Georgia sets the editorial hierarchy. Inter sets controls and text, JetBrains Mono sets code and Caveat Bold 700 marks handwritten guidance. The Latin fonts and licenses are bundled in `backend/app/static/fonts/`. FastAPI serves the shared `/static/type.css` stylesheet at runtime, which accounts for Vite's unresolved stylesheet warning.
+
+## Refinements on 13 December 2026
+
+- `Landing.tsx`, `Example.tsx`, `Preview.tsx` and `style.css` retain the editorial hero and add handwritten guidance. The labeled todo-lab sample shares five source files across the graph, file picker, code viewer and sample answers. Hover previews connections without changing the selected file. Replay walks a request and its response. Reduced motion disables parallax.
+- `RepositoryForm.tsx`, `main.tsx`, `AuthPage.tsx` and `Workspace.tsx` validate a public GitHub URL and carry it through sign-in in tab storage. For signup requiring email confirmation, a pending URL and user ID can be matched for up to one hour in the same browser after a successful callback. Identity and security nodes respond to field focus. Password strength and matching feedback are local form checks.
+- `backend/app/api/routes_repo.py`, `core/progress.py` and `core/ingester.py` stream one JSON object per line when the authenticated ingestion request accepts `application/x-ndjson`. Ordinary JSON callers keep their existing response. The server reports connection, download, scan, organization, indexing, diagram and preparation stages. Cancel closes the request. The worker checks for cancellation between operations, so a blocking operation may finish first.
+- `backend/app/static/index.html`, `style.css`, `app.js` and `core/llm_service.py` connect progress, retry and source navigation to the analyzer. Mermaid file nodes use repository paths supplied by the backend. The overview displays a subset of files. Use the explorer for the complete scanned tree.
 
 ## Run locally
 
@@ -71,11 +78,25 @@ Use installed Microsoft Edge on Windows or install Chromium via `python -m playw
 ### Observed on Windows, 13 December 2026
 
 - The TypeScript check and production Vite build passed. The running FastAPI health check returned healthy and SQLite ready.
-- 35 backend tests passed with live GitHub enabled. This count includes the three GitHub network cases, anonymous access, owner isolation, simulated expired and malformed sessions, provider timeouts and rejection of a secret key in public configuration.
+- 36 backend tests passed with live GitHub enabled. This count includes the three GitHub network cases, anonymous access, owner isolation, simulated expired and malformed sessions, provider timeouts and rejection of a secret key in public configuration.
 - The original analyzer smoke test passed with real Mermaid and Prism and separately with external assets blocked. Its input archive and identity were controlled fixtures.
-- The Phase 2 Edge suite passed at 1440, 1280, 1024, 768, 390 and 320 pixels for the public landing, login and signup pages. It exercised the mobile menu, sample preview and citation, keyboard selection, replay, password feedback, field-driven nodes, invalid links, SDK sign-in, reload, the integrated analyzer citation and logout. Simulated authentication reached the real analyzer. A repeat run caught a logout redirect race and a browser transition error. The corrected build passed both reruns.
+- The Phase 2 Edge suite passed at 1440, 1280, 1024, 768, 390 and 320 pixels for the landing, login, signup, recovery request and demo pages. It exercised the mobile menu, sample preview and citation, keyboard selection, replay, password feedback, field-driven nodes, invalid links, SDK sign-in, reload, the integrated analyzer citation and logout. Simulated authentication reached the real analyzer. A repeat run caught a logout redirect race and a browser transition error. The corrected build passed both reruns.
 - A separate normal-motion Edge check against the running app exercised hover, selection and connections for all five sample nodes, plus the protected workspace redirect and recovery navigation.
-- Desktop and mobile screenshots are named landing, login and signup with width suffixes 1440 and 390. The analyzer screenshot shows the fixture user and highlighted implementation at lines 121–122.
+- The final browser checks passed for repository validation, Enter submission, simulated login with pending repository, streamed progress, cancellation, retry, source selection, reduced motion and Caveat 700. The test holds a fixture download open to capture the loading screen. Production waits for server events.
+- A separate live GitHub browser run used a test identity and `pypa/sampleproject`. It reported seven stages, eight files and ten chunks. An initial check expected a specific file on the capped map. The follow-up opened all seven displayed file paths and followed the local answer to `src/sample/simple.py` lines 1–2. Live cloud generation was outside this test.
+
+### Screenshots
+
+| View | Desktop | Mobile |
+| --- | --- | --- |
+| Home | [1440](verification/screenshots/landing-1440.png) | [390](verification/screenshots/landing-390.png) |
+| Sample | [1440](verification/screenshots/demo-1440.png) | [390](verification/screenshots/demo-390.png) |
+| Login | [1440](verification/screenshots/login-1440.png) | [390](verification/screenshots/login-390.png) |
+| Signup | [1440](verification/screenshots/signup-1440.png) | [390](verification/screenshots/signup-390.png) |
+| Forgot password | [1440](verification/screenshots/forgot-password-1440.png) | [390](verification/screenshots/forgot-password-390.png) |
+| Loading | [1440](verification/screenshots/loading-1440.png) | — |
+| Architecture | [1440](verification/screenshots/workspace-1440.png) | — |
+| Source citation | [1440](verification/screenshots/analyzer-1440.png) | — |
 
 ### Status and limits
 

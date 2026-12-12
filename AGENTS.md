@@ -22,7 +22,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
 - Distinguish deterministic local analysis from cloud-generated explanations in the API, UI and documentation. Keep credentials in the environment or ignored local configuration. Never print or commit API keys.
-- The owner authorized ongoing GitHub pushes for this project. Save changes in this Desktop project, test each coherent change and commit it separately with a descriptive message. Push each completed commit to the active project branch on https://github.com/Dhitimahajan/Explain-my-Codebase.git and verify the remote tip. Use the project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
+- Save changes in this Desktop project and commit each tested change separately. The latest Phase 2 brief requires fresh approval before pushing these refinements to https://github.com/Dhitimahajan/Explain-my-Codebase.git. Use the project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
 - For future design work, aim for a distinctive, premium developer experience. Avoid generic AI styling, black-and-blue themes, excessive gradients and glassmorphism.
 
 ## Working map
@@ -35,6 +35,12 @@ Build a codebase intelligence and interactive learning platform for students, de
 ## Current handover
 
 Phase 2 uses the existing React project with FastAPI serving its production build. The sandboxed analyzer sends API requests through the parent. Validate bearer identity server-side on every repository and chat operation and check the cache owner. Keep SQLite for public metadata. Tests use isolated identities and fixture responses. Live Supabase email, recovery and OAuth verification requires project configuration. See [PHASE_2.md](PHASE_2.md).
+
+### Phase 2 refinement, 13 December 2026
+
+Preserve the forest and ivory palette, editorial serif headings, locally served Caveat 700 annotations, Inter text and JetBrains Mono code. Test narrow layouts, keyboard navigation and reduced motion. Keep timed replay confined to the labeled sample. Use real ingestion events for workspace progress. Keep repository access behind verified sessions, including when resuming the homepage URL after login.
+
+The production build, 36 backend tests with live GitHub enabled and Edge suites passed locally. Supabase and cloud AI still need live verification. Keep Phase 3 out of scope.
 
 ## Phase 1 baseline
 
