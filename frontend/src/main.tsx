@@ -4,8 +4,9 @@ import type { Session } from "@supabase/supabase-js";
 import { settings } from "./auth";
 import Landing from "./Landing";
 import AuthPage from "./AuthPage";
-import Workspace from "./Workspace";
+import Workspace from "./personal/Desk";
 import "./style.css";
+import "./personal/desk.css";
 function App() {
   const path = location.pathname;
   const expiredLink = path === "/auth/callback" &&
@@ -118,7 +119,7 @@ function App() {
     return <p role="status">Opening your session…</p>;
   if (path === "/workspace")
     return session ? (
-      <Workspace email={session.user.email || "Workspace"} />
+      <Workspace key={session.user.id} user={session.user} />
     ) : null;
   if (
     ["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)

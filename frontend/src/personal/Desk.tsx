@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import {
+  LayoutDashboard,
+  FolderGit2,
+  ListChecks,
+  Bookmark,
+  Timer,
+  History,
+  Workflow,
+  FileCode2,
+  MessagesSquare,
+  GraduationCap,
+  Settings,
+  UserRound,
+  LogOut,
+  PanelLeft,
+  Flame,
+  Menu,
+  Sun,
+  ChevronUp,
+  Clock3,
+} from "lucide-react";
+import { Brand } from "../Brand";
+import { settings } from "../auth";
+import RepositoryForm from "../RepositoryForm";
+import Workspace from "../Workspace";
+import { defaults, statistics, duration, type Row } from "./model";
+import { useStore } from "./store";
+import Preferences from "./Preferences";
+
+const links = [
+  ["Dashboard", LayoutDashboard, "another day, another codebase."],
+  ["My repositories", FolderGit2, "all your explored codebases in one place."],
+  ["Saved repositories", Bookmark, "good code deserves another visit."],
+  ["Focus list", ListChecks, "one thing at a time."],
+  ["Focus timer", Timer, "small sessions, big understanding."],
+  ["Analysis history", History, "look how far you've explored."],
+  ["Architecture lab", Workflow, "everything connects. let's find out how."],
+  ["Code explorer", FileCode2, "the answers are in the lines."],
+  ["Codebase Copilot", MessagesSquare, "no question is too basic."],
+  ["Learning lab", GraduationCap, "understanding is better than memorizing."],
+  ["Settings", Settings, "make this space work for you."],
+  ["Profile", UserRound, "your learning profile."],
+] as const;
+const hash = (n: number) =>
+  "#" + links[n][0].toLowerCase().replaceAll(" ", "-");
+const route = () =>
+  Math.max(
+    0,
+    links.findIndex((_, i) => hash(i) === location.hash),
+  );
+export default function Desk({ user }: { user: User }) {
+  const { rows, error, report, save, refresh, busy } = useStore(user.id);
+  const [repo, select] = useState(
+    () => sessionStorage.getItem("pendingRepository") || "",
+  );
+  const [page, show] = useState(() => (repo ? 6 : route())),
+    [mini, collapse] = useState(false),
+    [menu, toggle] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const change = () => {
+      show(route());
+      toggle(false);
+      drawer.current?.close();
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    const clock = setInterval(() => tick(Date.now()), 30000);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      clearInterval(clock);
+    };
+  }, []);
+  const profile = rows?.find((r) => r.kind === "profile") as
+    Row<"profile"> | undefined;
+  const name =
+    String(
+      profile?.data.name ||
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email?.split("@")[0] ||
+        "Explorer",
+    ).trim() || "Explorer";
+  const p = { ...defaults, ...profile?.data };
+  const s = useMemo(
+    () => statistics(rows || [], p.zone, now),
+    [rows, p.zone, now],
+  );
+  async function logout() {
+    try {
+      const { client } = await settings;
+      if (!client || (await client.auth.signOut({ scope: "local" })).error)
+        throw Error();
+      sessionStorage.removeItem("pendingRepository");
+      location.replace("/");
+    } catch {
+      report("Sign-out failed. Please try again.");
+    }
+  }
+  function go(n: number) {
+    show(n);
+    location.hash = hash(n);
+    drawer.current?.close();
+    toggle(false);
+  }
+  function open(url: string) {
+    select(url);
+    go(6);
+  }
+  const alert = error && (
+    <div className="warning" role="alert">
+      {error}{" "}
+      <button
+        onClick={() => {
+          report("");
+          refresh();
+        }}
+      >
+        Refresh
+      </button>
+    </div>
+  );
+  if (!rows || !profile)
+    return (
+      <div className="desk">
+        {alert}
+        {rows ? (
+          <Preferences {...{ name, save, busy, logout }} />
+        ) : (
+          <div className="setup" role="status">
+            {!error && "Opening your workspace…"}{" "}
+            <button onClick={logout}>Log out</button>
+          </div>
+        )}
+      </div>
+    );
+  const hour = Number(
+    new Date(now).toLocaleString("en-GB", {
+      hour: "2-digit",
+      hourCycle: "h23",
+      timeZone: p.zone,
+    }),
+  );
+  const percent = Math.min(100, Math.floor(s.weekly / 36000 / p.hours));
+  const counts: Record<number, number> = {
+    1: s.library.length,
+    2: s.bookmarks.length,
+    3: s.tasks.length - s.done.length,
+  };
+  const sidebar = (
+    <div className="rail">
+      <div className="line">
+        <Brand />
+        <button
+          aria-label="Toggle sidebar"
+          onClick={() =>
+            drawer.current?.open ? drawer.current.close() : collapse(!mini)
+          }
+        >
+          <PanelLeft />
+        </button>
+      </div>
+      <div className="railLinks" role="navigation" aria-label="Workspace">
+        {links.map(([label, Icon], i) => (
+          <div key={label}>
+            {[0, 6, 10].includes(i) && (
+              <small>
+                {i === 0
+                  ? "Workspace"
+                  : i === 6
+                    ? "Explore & learn"
+                    : "Account"}
+              </small>
+            )}
+            <a
+              title={label}
+              aria-current={page === i ? "page" : undefined}
+              href={hash(i)}
+              onClick={() => go(i)}
+            >
+              <Icon />
+              <span>{label}</span>
+              {!!counts[i] && <b>{counts[i]}</b>}
+            </a>
+          </div>
+        ))}
+        <button onClick={logout} title="Log out">
+          <LogOut />
+          <span>Log out</span>
+        </button>
+      </div>
+      <a className="goal" href={hash(9)} onClick={() => go(9)}>
+        <div className="line">
+          <small>This week</small>
+          {percent}%
+        </div>
+        <strong>{duration(s.weekly)}</strong> / {p.hours}h
+        <progress max={100} value={percent} />
+        {percent === 100
+          ? "Weekly goal met"
+          : duration(p.hours * 3600000 - s.weekly) + " to your goal"}
+      </a>
+      <button
+        className="identity"
+        aria-expanded={menu}
+        title={name}
+        onClick={() => toggle(!menu)}
+      >
+        <b>{name[0].toUpperCase()}</b>
+        <span>
+          {name}
+          <br />
+          {p.role || "Explorer"}
+        </span>
+        <ChevronUp />
+      </button>
+      {menu && (
+        <div className="sheet stack">
+          <button onClick={() => go(11)}>View profile</button>
+          <button onClick={() => go(10)}>Edit preferences</button>
+        </div>
+      )}
+    </div>
+  );
+  const lab = page >= 6 && page <= 8;
+  const metrics = [
+    [FolderGit2, s.explored, "Repositories explored"],
+    [ListChecks, s.done.length, "Tasks completed"],
+    [Clock3, duration(s.focus), "Focus time today"],
+    [Flame, s.streak + "d", "Learning streak"],
+  ] as const;
+  return (
+    <div
+      className={
+        "desk gridDesk" + (mini ? " mini" : "") + (p.reduced ? " still" : "")
+      }
+    >
+      <aside>{sidebar}</aside>
+      <dialog ref={drawer} aria-label="Navigation">
+        {sidebar}
+      </dialog>
+      <div className="canvas">
+        {alert}
+        <div className="line top">
+          <button
+            className="hamb"
+            aria-label="Open navigation"
+            onClick={() => drawer.current?.showModal()}
+          >
+            <Menu />
+          </button>
+          <span>
+            <Sun />{" "}
+            {new Date(now).toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              timeZone: p.zone,
+            })}
+          </span>
+          <a href={hash(0)}>Workspace</a> / {links[page][0]}
+        </div>
+        <div className={"line welcome" + (lab ? " compact" : "")}>
+          <div>
+            <i>{links[page][2]}</i>
+            <h1>
+              {page === 0
+                ? "Good " +
+                  (hour < 12
+                    ? "morning"
+                    : hour < 17
+                      ? "afternoon"
+                      : "evening") +
+                  ", " +
+                  name.split(/\s/)[0] +
+                  "."
+                : page === 3
+                  ? "Your focus workspace"
+                  : links[page][0]}
+            </h1>
+            {!page && "What are we exploring today?"}
+          </div>
+          {(page === 0 || page === 1 || (lab && !repo)) && (
+            <RepositoryForm open={open} />
+          )}
+        </div>
+        {(page === 0 || page === 9) && (
+          <div className="metrics">
+            {metrics.map(([Icon, value, label]) => (
+              <div key={label}>
+                <Icon />
+                <strong>{value}</strong>
+                {label}
+              </div>
+            ))}
+          </div>
+        )}
+        {page === 10 && (
+          <Preferences {...{ name, save, busy, logout }} row={profile} />
+        )}
+        {page === 11 && (
+          <div className="sheet stack">
+            <h2>{name}</h2>
+            {user.email}
+            <div>
+              {[p.role, p.level, ...p.goals].filter(Boolean).join(" · ")}
+            </div>
+            <a href={hash(10)}>Edit profile →</a>
+            <a href="/forgot-password">Request a password reset →</a>
+          </div>
+        )}
+        <div hidden={!lab} className="lab">
+          <Workspace key={repo} repo={repo} />
+        </div>
+      </div>
+    </div>
+  );
+}

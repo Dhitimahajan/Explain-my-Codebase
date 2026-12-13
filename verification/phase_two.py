@@ -93,7 +93,9 @@ def main():
         token=".".join((encode({"alg":"HS256","typ":"JWT"}),encode({"sub":user["id"],"exp":int(time.time())+3600,"role":"authenticated"}),"c2ln"))
         def provider(route):
             path = urlsplit(route.request.url).path
-            if path.endswith("/authorize"):
+            if path.endswith("/workspace_items"):
+                route.fulfill(json=[{"kind":"profile","item_key":"me","revision":1,"data":{"name":"Student"}}])
+            elif path.endswith("/authorize"):
                 route.fulfill(content_type="text/html", body="Fixture OAuth provider")
             elif path.endswith("/recover"):
                 route.fulfill(json={})

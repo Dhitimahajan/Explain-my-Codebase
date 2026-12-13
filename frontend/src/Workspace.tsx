@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { settings } from "./auth";
-import { Brand } from "./Brand";
-export default function Workspace({ email }: { email: string }) {
-  const frame = useRef<HTMLIFrameElement>(null),
-    [error, say] = useState("");
+export default function Workspace({ repo }: { repo: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
@@ -93,41 +91,19 @@ export default function Workspace({ email }: { email: string }) {
       pending.forEach((controller) => controller.abort());
     };
   }, []);
-  async function logout() {
-    try {
-      const { client } = await settings;
-      const result = await client?.auth.signOut({ scope: "local" });
-      if (result?.error) throw Error();
-      location.replace("/");
-    } catch {
-      say("Sign-out failed. Please try again.");
-    }
-  }
   return (
-    <div className="workspace">
-      <header>
-        <Brand />
-        <span>{email}</span>
-        <button className="outline" onClick={logout}>
-          Log out
-        </button>
-      </header>
-      {error && <p role="alert">{error}</p>}
-      <iframe
-        ref={frame}
-        onLoad={() => {
-          const saved = sessionStorage.getItem("pendingRepository");
-          if (saved && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(saved)) {
-            frame.current?.contentWindow?.postMessage(
-              { kind: "resume", repo: saved },
-              "*",
-            );
-          }
-        }}
-        title="Repository analyzer"
-        src="/analyzer-shell"
-        sandbox="allow-scripts allow-downloads"
-      />
-    </div>
+    <iframe
+      ref={frame}
+      onLoad={() => {
+        if (repo)
+          frame.current?.contentWindow?.postMessage(
+            { kind: "resume", repo },
+            "*",
+          );
+      }}
+      title="Repository analyzer"
+      src="/analyzer-shell"
+      sandbox="allow-scripts allow-downloads"
+    />
   );
 }
