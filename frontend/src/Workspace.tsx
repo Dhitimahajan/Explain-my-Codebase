@@ -133,7 +133,7 @@ export default function Workspace({
           );
       }}
       title="Repository analyzer"
-      src="/analyzer-shell"
+      src={repo?"/analyzer-shell":"about:blank"}
       sandbox="allow-scripts allow-downloads"
     />
   );

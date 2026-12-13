@@ -29,6 +29,8 @@ import { defaults, statistics, duration, type Row } from "./model";
 import { useStore } from "./store";
 import Library from "./Library";
 import Focus from "./Focus";
+import "./desk.css";
+import "./focus.css";
 import Preferences from "./Preferences";
 
 const links = [
@@ -142,7 +144,7 @@ export default function Desk({ user }: { user: User }) {
           <Preferences {...{ name, save, busy, logout }} />
         ) : (
           <div className="setup" role="status">
-            {!error && "Opening your workspace…"}{" "}
+            {!error && <div className="skeleton">Opening your workspace…</div>}{" "}
             <button onClick={logout}>Log out</button>
           </div>
         )}
@@ -274,7 +276,10 @@ export default function Desk({ user }: { user: User }) {
           </span>
           <a href={hash(0)}>Workspace</a> / {links[page][0]}
         </div>
-        <div className={"line welcome" + (lab ? " compact" : "")}>
+        <div
+          key={"welcome-" + page}
+          className={"line welcome" + (lab ? " compact" : "")}
+        >
           <div>
             <i>{links[page][2]}</i>
             <h1>

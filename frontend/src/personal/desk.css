@@ -427,3 +427,97 @@
     animation: none !important;
   }
 }
+
+.desk :is(.preferences, .setup) form {
+  max-width: none;
+}
+.desk .preferences {
+  margin-inline: auto;
+}
+.desk .setup form {
+  padding: clamp(18px, 3vw, 42px);
+}
+.desk .choices button span {
+  font-size: 18px;
+  color: var(--green);
+}
+.desk .skeleton:after {
+  content: "";
+  display: block;
+  height: 115px;
+  border-radius: 14px;
+  margin: 20px 0 160px;
+  background: #e5e9de;
+  box-shadow: 0 138px #eae8df;
+}
+.desk .repoRow > div > button {
+  max-width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 4px 0;
+  font-size: 15px;
+  color: var(--forest);
+}
+.desk .repoRow > div {
+  min-width: 0;
+}
+.desk .repoRow > .lucide {
+  background: #edf1e9;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  margin-right: 8px;
+}
+.desk .week > div:hover {
+  color: var(--clay);
+  font-weight: 600;
+}
+.desk .week > div:hover > div {
+  background: var(--pine);
+}
+.desk .taskLine:has(input:checked) input {
+  accent-color: #387849;
+}
+.desk .railLinks a[aria-current] {
+  background: #dfe9d9;
+}
+.desk .railLinks a[aria-current] svg {
+  stroke-width: 2;
+}
+.desk .goal progress {
+  appearance: none;
+  background: none;
+  border: 0;
+  height: 6px;
+  margin: 9px 0;
+}
+.desk .goal progress::-webkit-progress-value {
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk:not(.still) .welcome,
+  .desk:not(.still) .taskLine:has(:checked) {
+    animation: arrive 0.22s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.55;
+      transform: translateY(3px);
+    }
+  }
+}
+@media (max-width: 550px) {
+  .desk .repoRow > .lucide {
+    display: none;
+  }
+  .desk .repoRow .solid {
+    padding: 8px;
+  }
+  .desk .repoRow {
+    flex-wrap: wrap;
+  }
+  .desk .repoRow > div {
+    flex-basis: 110px;
+  }
+}

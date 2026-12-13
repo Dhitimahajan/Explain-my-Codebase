@@ -103,7 +103,9 @@ export default function Library({
           {bookmarks && (
             <RepositoryForm
               caption="Save"
-              open={(u) => toggle(u.slice(19).toLowerCase(), true)}
+              open={(u) =>
+                toggle(new URL(u).pathname.slice(1).toLowerCase(), true)
+              }
             />
           )}
           <div className="choices">
@@ -163,7 +165,7 @@ export default function Library({
         </div>
       )}
       {filtered.slice(0, home ? 3 : undefined).map((a) => (
-        <div className="taskLine" key={a.repo + a.at}>
+        <div className="taskLine repoRow" key={a.repo + a.at}>
           <FolderGit2 />
           <div>
             {a.status === "success" ? (
@@ -180,7 +182,7 @@ export default function Library({
             )}
             <div>
               {history && repeat(a) ? "Reanalysis · " : ""}
-              {a.status} · {date(a.at)}{" "}
+              {a.status === "success" ? "Analyzed" : a.status} · {date(a.at)}{" "}
               {"files" in a &&
                 a.files !== undefined &&
                 " · " + a.files + " files"}{" "}

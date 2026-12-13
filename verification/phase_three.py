@@ -116,6 +116,8 @@ def main():
             button("Open Code Explorer")
         assert cached.value.ok
         expect(frame.locator("#codeViewerBlock")).to_be_visible(timeout=30000)
+        frame.get_by_text("main.py",exact=True).first.click()
+        expect(frame.locator("#codeViewerBlock")).to_contain_text("return round(total)")
         shot("code")
         nav("Codebase Copilot")
         expect(frame.locator("#chatInput")).to_be_focused()
@@ -124,7 +126,7 @@ def main():
         expect(frame.locator("#diagramExpand")).to_be_visible()
         shot("architecture")
         nav("Analysis history")
-        expect(page.locator(".taskLine").get_by_text("success",exact=False)).to_be_visible()
+        expect(page.locator(".taskLine").get_by_text("Analyzed ·",exact=False)).to_be_visible()
         assert len([k for k in rows if k[0]=="analysis"])==1
         shot("history")
         nav("Saved repositories")

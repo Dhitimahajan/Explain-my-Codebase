@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import { settings } from "./auth";
 import Landing from "./Landing";
 import AuthPage from "./AuthPage";
-import Workspace from "./personal/Desk";
+const Workspace=lazy(()=>import("./personal/Desk"));
 import "./style.css";
-import "./personal/desk.css";
-import "./personal/focus.css";
+
 function App() {
   const path = location.pathname;
   const expiredLink = path === "/auth/callback" &&
@@ -120,7 +119,7 @@ function App() {
     return <p role="status">Opening your session…</p>;
   if (path === "/workspace")
     return session ? (
-      <Workspace key={session.user.id} user={session.user} />
+      <Suspense fallback={<p role="status">Opening your workspace…</p>}><Workspace key={session.user.id} user={session.user} /></Suspense>
     ) : null;
   if (
     ["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)
