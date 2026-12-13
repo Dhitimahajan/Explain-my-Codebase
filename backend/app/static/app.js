@@ -193,11 +193,32 @@ elements.loadingOverlay.oncancel = event => {
 };
 retryButton.onclick = () => analyzeRepository(lastAnalysis);
 let destination = 6;
+const narrowStudio = matchMedia('(max-width:840px)');
+const embedded = window !== window.parent;
+if (embedded) document.body.classList.add('studio');
+function setPanel(panel, visible) {
+  document.getElementById(panel+'Panel').classList.toggle('hidden', !visible);
+  document.getElementById('toggle'+panel[0].toUpperCase()+panel.slice(1)).setAttribute('aria-expanded', String(visible));
+}
+function compactPanels(view) {
+  if (!embedded) return;
+  setPanel('explorer', view === 7 && !state.activeFilePath);
+  setPanel('copilot', view === 8);
+}
+narrowStudio.addEventListener('change', () => {
+  if (!embedded) return;
+  if (narrowStudio.matches) compactPanels(destination);
+  else {setPanel('explorer',true);setPanel('copilot',true);}
+});
+document.addEventListener('keydown', e=>{
+  if (e.key === 'Escape' && narrowStudio.matches && embedded) compactPanels(6);
+});
 function showDestination() {
   if (!state.repoId) return;
+  if (narrowStudio.matches) compactPanels(destination);
   if (destination === 6) switchTab('arch');
   if (destination === 7) {
-    if (document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
+    if (!narrowStudio.matches && document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
     switchTab('code');
   }
   if (destination === 8) {
@@ -280,6 +301,7 @@ async function analyzeRepository(params, cache) {
       elements.chatMessages.replaceChildren();
       elements.codeViewerBlock.textContent = '// Select a file from the explorer';
       elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
+      elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
       elements.codeFileInfo.classList.add('hidden');
       elements.codeTabLabel.textContent = 'Code Viewer';
       state.activeFilePath = null;
@@ -305,7 +327,11 @@ async function analyzeRepository(params, cache) {
 
     // Render Stats Bar
     elements.repoStatsBar.classList.remove('hidden');
-    elements.statsRepoName.textContent = data.repo_name;
+    // The download directory contains an internal cache suffix. Show the
+    // public repository identity in the studio without changing the cache key.
+    const project = embedded && data.source_url?.match(/^https?:\/\/(?:www\.)?github\.com\/([\w-]+\/[\w.-]+)\/?$/i);
+    const displayName = project ? project[1].replace(/\.git$/i, '') : data.repo_name;
+    elements.statsRepoName.textContent = displayName;
     elements.statsFiles.textContent = `${data.total_files.toLocaleString()} files`;
     elements.statsLoc.textContent = `${data.total_loc.toLocaleString()} LOC`;
     elements.statsChunks.textContent = `${data.total_chunks} chunks`;
@@ -323,13 +349,16 @@ async function analyzeRepository(params, cache) {
     switchTab('arch');
     renderFileTree();
     await renderArchitecture(data.architecture);
+    if (project && data.architecture?.title) {
+      elements.archTitle.textContent = data.architecture.title.replace(data.repo_name, displayName);
+    }
     renderSuggestedQuestions(data.suggested_questions);
     switchTab('arch');
 
     showDestination();
     recordAnalysis('success',data.source_url,data,!!cache);
     hideLoading();
-    showToast(`Successfully analyzed ${data.repo_name}`);
+    showToast((cache ? 'Reopened ' : 'Successfully analyzed ') + displayName);
   } catch (err) {
     if (!cache) recordAnalysis(analysisController.signal.aborted?'cancelled':'failed',params.repo_url,null,false);
     retryButton.textContent = cache ? 'Reanalyze' : 'Retry';
@@ -474,6 +503,12 @@ function renderFileTree() {
         <span class="text-[10px] text-charcoal-light ml-1 font-mono">${escapeHTML(node.loc)}L</span>
       `;
 
+      if (embedded) {
+        div.tabIndex = 0;
+        div.setAttribute('role','button');
+        div.firstElementChild.textContent = '⌑';
+        div.onkeydown = e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();div.click();}};
+      }
       div.addEventListener('click', () => openFileInViewer(node.path));
       return div;
     } else {
@@ -503,9 +538,16 @@ function renderFileTree() {
         <span class="text-[10px] text-charcoal-light ml-1">${escapeHTML(node.loc)}L</span>
       `;
 
+      if (embedded) {
+        header.tabIndex = 0;
+        header.setAttribute('role','button');
+        header.setAttribute('aria-expanded','true');
+        header.onkeydown = e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();header.click();}};
+      }
       let isOpen = true;
       header.addEventListener('click', () => {
         isOpen = !isOpen;
+        header.setAttribute('aria-expanded',String(isOpen));
         childrenContainer.style.display = isOpen ? 'block' : 'none';
         const chevron = header.querySelector('i');
         if (chevron) {
@@ -553,6 +595,8 @@ let fileRequest = 0;
 async function openFileInViewer(filePath, startLine = null, endLine = null) {
   if (!state.repoId) return;
 
+  if (narrowStudio.matches) compactPanels(6);
+  elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
   const request = ++fileRequest;
   elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
   const normalizedPath = filePath.replace(/\\/g, '/');
@@ -599,6 +643,13 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
     elements.codeViewerBlock.className = prismClass;
     elements.codeViewerBlock.textContent = data.content;
     if (window.Prism) Prism.highlightElement(elements.codeViewerBlock);
+    if (embedded) {
+      const gutter = document.createElement('span');
+      gutter.className = 'lineNumbers';
+      gutter.setAttribute('aria-hidden','true');
+      gutter.textContent = data.content.split('\n').map((_,index)=>index+1).join('\n');
+      elements.codeViewerBlock.before(gutter);
+    }
 
     if (startLine && endLine >= startLine && endLine <= data.loc) {
       const code = elements.codeViewerBlock;
@@ -867,6 +918,12 @@ window.addEventListener('DOMContentLoaded', () => {
 for (const [buttonId, panelId] of [['toggleExplorer','explorerPanel'],['toggleCopilot','copilotPanel']]) {
   const button = document.getElementById(buttonId);
   button.addEventListener('click', () => {
+    if (embedded && narrowStudio.matches) {
+      const opening = document.getElementById(panelId).classList.contains('hidden');
+      compactPanels(6);
+      if (opening) setPanel(panelId.replace('Panel',''),true);
+      return;
+    }
     const hidden = document.getElementById(panelId).classList.toggle('hidden');
     button.setAttribute('aria-expanded', String(!hidden));
   });

@@ -1,0 +1,71 @@
+/* Only the signed-in iframe opts in. The standalone analyzer remains usable offline. */
+.studio { --surface: #fffdf7; --paper: #f5f3eb; --rule: #dcded1; --ink:#234531; color:#23362a; font-family:Inter,sans-serif }
+.studio header {height:auto;min-height:44px;padding:6px 12px;background:#eff1e8}
+.studio #topSearchBar {margin:0;min-width:0}
+.studio #repoInput {background:var(--surface);font-family:'JetBrains Mono',monospace}
+.studio #repoStatsBar {background:var(--surface);overflow-x:auto;flex:none;white-space:nowrap;padding:7px 12px}
+.studio #workspaceTools {background:var(--paper);font:11px 'JetBrains Mono',monospace;color:var(--ink)}
+.studio #workspaceTools button[aria-expanded=true],.studio #diagramTools button:hover {background:#dce8d6;border-color:#9bab91}
+.studio #workspaceTools label{display:flex;align-items:center;gap:10px;margin-left:auto}
+.studio input[type=range]{accent-color:var(--ink)}
+.studio :focus-visible{outline:2px solid #935133;outline-offset:-2px}
+.studio #architecturePanel>div:first-child{height:auto;min-height:43px;padding:6px 10px;gap:8px;flex-wrap:wrap;background:var(--surface)}
+.studio #architecturePanel .tab-btn {min-width:0;white-space:nowrap;padding:6px 10px}
+.studio .tab-btn.active{background:#e1eadb;color:var(--ink)}
+.studio #activeFilePath,.studio #codeTabLabel {font:11px 'JetBrains Mono',monospace;color:#465646;overflow-wrap:anywhere;white-space:normal}
+.studio #tabArchView{padding:14px;background-color:#f5f3ec}
+.studio #tabArchView>div{box-shadow:none;border-radius:8px;border-color:var(--rule);padding:14px;margin-top:12px}
+.studio #tabArchView>div:first-child{background:transparent;border:none;margin:0;padding:0 4px}
+.studio #tabArchView>div:first-child>div{gap:6px;flex-wrap:wrap}
+.studio #tabArchView .note,.studio #tabCodeView .note,.studio #copilotPanel>.note{display:none}
+.studio #archTitle {font:600 21px/1.15 Georgia;letter-spacing:-.04em;color:var(--ink);overflow-wrap:anywhere}
+.studio #archSummary{font-size:13px;line-height:1.6}
+.studio #tabArchView>div:nth-child(2)>div:first-child{flex-wrap:wrap;gap:8px}
+.studio #diagramTools{background:var(--surface);border:1px solid var(--rule);font-size:12px}
+.studio #mermaidContainer{background:radial-gradient(#41604935 .9px,transparent 1px) 0 0/15px 15px,#fdfcf7;border:1px solid var(--rule);border-top:none;padding-block:22px}
+.studio #mermaidContainer .node rect {rx:6;ry:6;fill:#ecf2e5!important;stroke:#82987b!important}
+.studio #mermaidContainer .node[data-source]:is(:hover,:focus,.mapped-file) rect {fill:#d0e1c4!important;stroke:#31543b!important}
+.studio #mermaidContainer .cluster rect {fill:#f2f1e8ab!important;stroke:#9baf97!important}
+.studio #explorerPanel{background:#f3f2eb;flex-basis:19%}
+.studio #fileTreeContainer {font:12px/1.55 'JetBrains Mono',monospace}
+.studio .tree-node{padding-block:7px;gap:3px;cursor:pointer}
+.studio .tree-node.active-file{background:#dae7d2;box-shadow:inset 3px 0 #476448;font-weight:600}
+.studio #tabCodeView>div:last-child,.studio #tabCodeView pre,.studio #codeViewerBlock{background:#fffdf7!important;color:#25382e!important;text-shadow:none;font:13px/24px 'JetBrains Mono',monospace;tab-size:2}
+.studio #tabCodeView pre{margin:0;padding:16px 18px 16px 65px}
+.studio #tabCodeView .token{background:none;color:#2f4e3c;text-shadow:none}
+.studio #tabCodeView :is(.keyword,.builtin,.boolean){color:#813c2b;font-weight:600}
+.studio #tabCodeView :is(.string,.attr-value){color:#266333}
+.studio #tabCodeView :is(.function,.number,.class-name){color:#814905}
+.studio #tabCodeView .comment{color:#647065}
+.studio .lineNumbers{position:absolute;left:0;top:16px;text-align:right;width:53px;line-height:24px;padding-right:12px;user-select:none;pointer-events:none;white-space:pre;color:#73786d;border-right:1px solid var(--rule);font-size:11px}
+.studio #copilotPanel{background:#fbf9f2;min-width:235px}
+.studio #copilotPanel>div:first-child{background:#e7eddf;color:var(--ink);min-height:42px}
+.studio #copilotPanel .animate-pulse{animation:none;background:#497155}
+.studio #suggestedQuestionsContainer{max-height:30%;overflow:auto;flex:none;background:#f0f1e8}
+.studio #suggestedChips button{background:var(--surface);padding:8px 9px;line-height:1.45;border-radius:7px;white-space:normal;text-align:left;font-size:12px;color:var(--ink)}
+.studio #suggestedChips button:hover{background:#e0ead6}
+.studio #chatMessages{padding:14px 11px}
+.studio #chatMessages>div>div{box-shadow:none;font-size:13px;line-height:1.65}
+.studio #chatMessages .markdown-body{font:13px/1.65 Inter,sans-serif}
+.studio #chatMessages .markdown-body pre{max-width:100%;overflow:auto;border-radius:6px;padding:10px;background:#233d30!important}
+.studio #chatMessages pre code{font:12px/1.6 'JetBrains Mono',monospace}
+.studio #chatMessages .citation-link{font:500 11px/1.5 'JetBrains Mono',monospace;color:#254c34;background:#e4eddc;border:1px solid #acbda3;border-radius:5px;padding:4px 7px}
+.studio #chatMessages .citation-link:hover{text-decoration:underline}
+.studio #chatForm{border-radius:10px;border:1px solid #aebca5;align-items:center;padding:6px;background:var(--surface)}
+.studio #chatForm:focus-within{outline:2px solid #4f725a}
+.studio #chatInput{border:none;background:none;box-shadow:none;padding:6px;font-size:13px}
+.studio #chatMessages .invitation{background:none;border:none;padding:12px 2px}
+.studio .invitation p:first-child{font:600 20px/1.15 Georgia;letter-spacing:-.03em;color:var(--ink)}
+@media(max-width:840px){
+.studio #workspaceTools label,.studio header>div:last-child{display:none}
+.studio #workspaceView{position:relative}
+.studio #workspaceView :is(#explorerPanel,#copilotPanel){position:absolute;inset:0 auto 0 0;width:min(340px,100%);max-width:100%;z-index:12;box-shadow:6px 0 20px #293d3015}
+.studio #workspaceView #copilotPanel{inset:0 0 0 auto;min-width:0}
+.studio #architecturePanel .tab-btn{font-size:11px;padding-inline:6px;white-space:normal}
+.studio #tabArchView{padding:9px}
+.studio #diagramTools{gap:4px;padding:5px}
+.studio #diagramTools button{padding:7px}
+.studio #repoStatsBar{height:32px}
+.studio #workspaceTools button{min-height:33px}
+}
+@media(prefers-reduced-motion:reduce){.studio *{animation:none!important;transition:none!important}}

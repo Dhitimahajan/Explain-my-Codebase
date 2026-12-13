@@ -61,6 +61,7 @@
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/studio.css">
 </head>
 <body class="bg-page text-charcoal font-sans h-screen flex flex-col overflow-hidden selection:bg-sage-subtle selection:text-sage">
 
@@ -368,7 +369,7 @@
       <div id="suggestedQuestionsContainer" class="p-3 border-b border-border bg-page/70 space-y-1.5">
         <div class="text-[11px] font-semibold text-charcoal-muted flex items-center space-x-1">
           <i data-lucide="lightbulb" class="w-3 h-3 text-amber-600"></i>
-          <span>Sample Questions:</span>
+          <span>Explore this repository</span>
         </div>
         <div id="suggestedChips" class="flex flex-col space-y-1"></div>
       </div>
@@ -380,9 +381,9 @@
           <div class="w-6 h-6 rounded-md bg-sage text-white flex items-center justify-center shrink-0">
             <i data-lucide="bot" class="w-3.5 h-3.5"></i>
           </div>
-          <div class="bg-surface border border-border rounded-xl rounded-tl-none p-3 text-charcoal leading-relaxed space-y-1.5 shadow-sm">
-            <p class="font-semibold text-sage">Codebase Guide Ready</p>
-            <p class="text-charcoal-muted">Ask questions about application flow, authentication routes, or database schemas. Open a source citation to inspect the matching lines.</p>
+          <div class="invitation bg-surface border border-border rounded-xl rounded-tl-none p-3 text-charcoal leading-relaxed space-y-1.5 shadow-sm">
+            <p class="font-semibold text-sage">Where should we start?</p>
+            <p class="text-charcoal-muted">Pick a question above or ask about a function. Follow a citation to see the exact lines behind the answer.</p>
           </div>
         </div>
       </div>
@@ -394,7 +395,7 @@
             <textarea 
               id="chatInput" 
               rows="2" 
-              placeholder="Ask about architectural flow, routes, models..." 
+              aria-label="Ask Codebase Copilot" placeholder="Ask about this codebase…"
               class="w-full bg-page border border-border rounded-lg p-2.5 text-xs text-charcoal placeholder-charcoal-light focus:outline-none focus:border-sage focus:ring-1 focus:ring-sage resize-none"
             ></textarea>
           </div>
