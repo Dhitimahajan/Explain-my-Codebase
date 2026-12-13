@@ -33,6 +33,7 @@ import Focus from "./Focus";
 import "./desk.css";
 import "./focus.css";
 import "./studio.css";
+import "./rhythm.css";
 import { Atlas } from "./Studio";
 import Preferences from "./Preferences";
 

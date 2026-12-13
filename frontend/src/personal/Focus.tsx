@@ -1,3 +1,5 @@
+import { Empty } from "./Studio";
+import Activity from "./Activity";
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Play, Plus, Timer as Clock, Trash2 } from "lucide-react";
 import {
@@ -53,6 +55,17 @@ export default function Focus({
   const [now, tick] = useState(Date.now);
   const t = active?.data,
     ms = t ? elapsed(t, now) : 0;
+  const previous = useRef<string | undefined>(undefined);
+  const [receipt, announce] = useState("");
+  useEffect(() => {
+    if (active) announce("");
+    else if (previous.current) {
+      const finished = s.sessions.find((r) => r.item_key === previous.current);
+      if (finished?.data.ended)
+        announce("Session recorded · " + watch(finished.data.elapsed));
+    }
+    previous.current = active?.item_key;
+  }, [active, s.sessions]);
   const expired = !!t?.limit && ms >= t.limit;
   useEffect(() => {
     tick(Date.now());
@@ -129,7 +142,13 @@ export default function Focus({
     <div className="sheet checklist">
       <div className="line">
         <div>
-          <i>one thing at a time.</i>
+          {page === 0 ? (
+            <i>one thing at a time.</i>
+          ) : (
+            <small>
+              {s.done.length} of {tasks.length} complete
+            </small>
+          )}
           <h2>Your focus list</h2>
         </div>
         <button className="solid" onClick={() => editor()}>
@@ -146,13 +165,16 @@ export default function Focus({
         <button onClick={() => sort(!asc)}>Due {asc ? "↑" : "↓"}</button>
       </div>
       {!ordered.length && (
-        <div className="quiet">
-          {tasks.length
-            ? "No tasks in this view."
-            : "What would you like to understand first?"}
-          <br />
+        <Empty
+          kind="tasks"
+          title={
+            tasks.length
+              ? "No tasks in this view."
+              : "Your focus list is clear. What’s next?"
+          }
+        >
           <button onClick={() => editor()}>+ Add a task</button>
-        </div>
+        </Empty>
       )}
       {ordered.map((r) => {
         const d = r.data;
@@ -175,14 +197,18 @@ export default function Focus({
             <div>
               <strong>{d.title}</strong>
               <div>
-                {d.repo && d.repo + " · "}
-                {d.done
-                  ? "Completed " + s.day(d.done)
-                  : d.due === today
-                    ? "Due today"
-                    : d.due
-                      ? "Due " + d.due
-                      : "No deadline"}{" "}
+                {d.repo && <code>{d.repo} · </code>}
+                <span
+                  className={!d.done && d.due && d.due < today ? "due" : ""}
+                >
+                  {d.done
+                    ? "Completed " + s.day(d.done)
+                    : d.due === today
+                      ? "Due today"
+                      : d.due
+                        ? "Due " + d.due
+                        : "No deadline"}
+                </span>{" "}
                 {d.priority !== "Normal" && <mark>{d.priority}</mark>}
               </div>
             </div>
@@ -208,7 +234,11 @@ export default function Focus({
   );
   const limit = t?.limit ?? modes[mode] * 60000;
   const timer = (
-    <div className={"sheet timer stack" + (page === 4 ? " large" : "")}>
+    <div
+      data-state={!t ? "idle" : t.started ? "running" : "paused"}
+      data-break={(t?.mode || mode).endsWith("break")}
+      className={"sheet timer stack" + (page === 4 ? " large" : "")}
+    >
       <div className="line">
         <small>
           <Clock />{" "}
@@ -228,6 +258,16 @@ export default function Focus({
               strokeDasharray={100 * (1 - ms / limit) + " 100"}
             />
           )}
+          {Array.from({ length: 60 }, (_, i) => (
+            <line
+              key={i}
+              x1="55"
+              x2="55"
+              y1="12"
+              y2={i % 5 === 0 ? 16 : 13.5}
+              transform={"rotate(" + i * 6 + " 55 55)"}
+            />
+          ))}
         </svg>
         <div>
           <small>{t?.mode || mode}</small>
@@ -236,6 +276,7 @@ export default function Focus({
           </strong>
         </div>
       </div>
+      {receipt && <div role="status">{receipt}</div>}
       {t ? (
         <>
           <div>
@@ -353,13 +394,19 @@ export default function Focus({
     </div>
   );
   const history = (
-    <div className="sheet">
+    <div className="sheet sessions">
       <h2>Session history</h2>
       <div>
         Today {duration(s.focus)} · This week {duration(s.weekly)}
       </div>
       {!s.sessions.some((r) => r.data.ended) && (
-        <p>Your first finished session will appear here.</p>
+        <Empty kind="timer" title="Make room for a little focus.">
+          {page === 4 ? (
+            "Start the timer above to record your first session."
+          ) : (
+            <a href="#focus-timer">Open the timer →</a>
+          )}
+        </Empty>
       )}
       {s.sessions
         .filter((r) => r.data.ended)
@@ -375,7 +422,7 @@ export default function Focus({
                 })}
               </div>
             </div>
-            {watch(d.elapsed)}
+            <code>{watch(d.elapsed)}</code>
           </div>
         ))}
     </div>
@@ -384,47 +431,7 @@ export default function Focus({
     <>
       {[0, 3, 4, 9].includes(page) && (
         <div className="focusGrid">
-          {page === 9 || page === 4 ? (
-            <div className="sheet stack">
-              <i>progress over perfection.</i>
-              <h2>This week</h2>
-              {[
-                ["Focus hours", +(s.weekly / 3600000).toFixed(2), p.hours],
-                ["Repositories", s.weekRepos, p.repos],
-                ["Tasks completed", s.weekTasks, p.tasks],
-              ].map(
-                ([x, n, g]) =>
-                  !!g && (
-                    <label key={x}>
-                      {x} · {n} / {g}
-                      <progress value={n} max={g} />
-                    </label>
-                  ),
-              )}
-              <div className="week">
-                {week.map((d, i) => (
-                  <div key={d}>
-                    <span>{duration(s.daily[i])}</span>
-                    <div
-                      style={{
-                        height: Math.max(
-                          2,
-                          (95 * s.daily[i]) / Math.max(1, ...s.daily),
-                        ),
-                      }}
-                    />
-                    {d.slice(5)}
-                  </div>
-                ))}
-              </div>
-              {p.goals.length > 0 && (
-                <div>Learning goals · {p.goals.join(" · ")}</div>
-              )}
-              <a href="#settings">Edit goals →</a>
-            </div>
-          ) : (
-            list
-          )}
+          {page === 9 || page === 4 ? <Activity {...{ s, p }} /> : list}
           {page === 9 ? history : timer}
         </div>
       )}

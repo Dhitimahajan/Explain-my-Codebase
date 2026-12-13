@@ -1,0 +1,274 @@
+.desk .focusGrid {
+  grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+  gap: 20px;
+}
+.desk .checklist {
+  display: flex;
+  flex-direction: column;
+}
+.desk .checklist .blank {
+  margin: auto 0;
+}
+.desk .checklist .filters {
+  border-bottom: 1px solid #dcded3;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding-bottom: 12px;
+}
+.desk .filters button {
+  font-size: 12px;
+  border: 0;
+  border-radius: 5px;
+  padding: 7px 9px;
+}
+.desk .filters button:last-child {
+  margin-left: auto;
+}
+.checklist .taskLine {
+  padding: 18px 0;
+  gap: 13px;
+}
+.checklist .taskLine:last-child {
+  border-bottom: none;
+}
+.checklist .taskLine strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+.desk .taskLine input[type="checkbox"] {
+  appearance: none;
+  margin: 0;
+  width: 21px;
+  height: 21px;
+  border: 1.4px solid #929e8c;
+  border-radius: 6px;
+  display: grid;
+  place-content: center;
+  flex: none;
+}
+.desk .taskLine input:checked {
+  background: var(--forest);
+  border-color: var(--forest);
+}
+.desk .taskLine input:checked:after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(42deg) translate(-1px, -1px);
+  animation: ink 0.2s ease-out;
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+    transform: rotate(42deg) scale(0.4);
+  }
+}
+.desk .taskLine input:hover {
+  box-shadow: 0 0 0 4px #668a631a;
+}
+.taskLine .due {
+  color: #904625;
+}
+.desk .taskLine > button[aria-label^="Focus"] {
+  background: #e8eee1;
+  border-radius: 50%;
+  color: #284b36;
+}
+.desk .taskLine > button[aria-label^="Focus"]:hover {
+  background: #cedfc7;
+}
+.desk dialog[aria-label="Task editor"] {
+  width: min(480px, 94vw);
+}
+.desk dialog form.sheet {
+  max-width: none;
+}
+.desk dialog textarea {
+  resize: vertical;
+}
+.desk .timer {
+  position: relative;
+  background: #efebe1;
+  gap: 16px;
+  align-content: start;
+}
+.desk .timer .line small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk .timer .line a {
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.desk .dial {
+  width: min(212px, 100%);
+  background: #faf8f0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #d7d8c9,
+    0 6px 16px #28433209;
+}
+.desk .dial svg {
+  stroke-width: 3.7;
+}
+.desk .dial circle + circle {
+  transition: stroke-dasharray 0.48s linear;
+  stroke: var(--forest);
+}
+.desk .dial line {
+  stroke: #85927d;
+  stroke-width: 0.5;
+}
+.desk .dial strong {
+  display: block;
+  font: 500 clamp(26px, 2.1vw, 36px) Inter;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  margin-top: 6px;
+}
+.desk .dial small {
+  font-size: 10px;
+  color: var(--green);
+}
+.desk .timer[data-state="paused"] circle + circle {
+  stroke: #ae6a36;
+}
+.desk .timer[data-state="running"] {
+  background: #e7ebdd;
+}
+.desk .timer[data-break="true"] {
+  background: #f1e4d6;
+}
+.desk .timer[data-break="true"] circle + circle {
+  stroke: var(--clay);
+}
+.timer details[open] summary {
+  margin-bottom: 8px;
+}
+.timer form .control {
+  font-size: 13px;
+  margin: 0;
+  background: #fffdf8;
+}
+.timer form .control + .control {
+  margin-top: 6px;
+}
+.desk .timer.large .dial {
+  width: min(340px, 96%);
+  margin: 18px auto;
+}
+.desk .timer.large strong {
+  font-size: clamp(28px, 3.3vw, 51px);
+}
+.desk [data-page="4"] .focusGrid {
+  grid-template-columns: minmax(0, 1.16fr) minmax(320px, 1fr);
+}
+[data-page="4"] .timer {
+  grid-area: 1/1;
+}
+.desk .timer .line:last-child button {
+  flex: auto;
+}
+.desk .activity h2 {
+  margin: 5px 0;
+}
+.desk .activity progress {
+  accent-color: var(--forest);
+  height: 9px;
+  margin-top: 8px;
+}
+.plot {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 34px,
+    #dfdfd4 35px
+  );
+  padding-top: 10px;
+}
+.desk .plot button {
+  min-height: 160px;
+  flex-direction: column;
+  justify-content: end;
+  padding: 6px 0;
+  font: 11px var(--technical);
+  background: transparent;
+  border: 0;
+}
+.desk .plot button[aria-pressed="true"] {
+  background: #dfe9d9;
+}
+.plot b {
+  background: #8aa17b;
+  width: 56%;
+  max-width: 52px;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.3s;
+}
+.plot button:is(:hover, [aria-pressed="true"]) b {
+  background: var(--pine);
+}
+.readout {
+  background: #f0eee5;
+  padding: 18px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.readout p {
+  margin: 6px 0 0;
+}
+.readout div {
+  margin-top: 8px;
+  font: 12px var(--technical);
+}
+.desk .sessions .taskLine {
+  padding-block: 18px;
+}
+.desk .sessions .taskLine > code {
+  font: 500 14px var(--technical);
+  color: var(--forest);
+}
+.desk [data-page="9"] .focusGrid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+}
+@media (max-width: 1020px) and (min-width: 901px), (max-width: 750px) {
+  .desk .canvas .focusGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checklist .taskLine {
+    gap: 6px;
+  }
+  .desk .filters button {
+    font-size: 11px;
+  }
+  .desk .taskLine button {
+    padding: 7px;
+  }
+  .desk .plot button {
+    font-size: 10px;
+  }
+}
+@media (max-width: 460px) {
+  .desk .checklist .taskLine {
+    flex-wrap: wrap;
+  }
+  .taskLine > div {
+    min-width: 84px;
+  }
+  .desk .checklist .taskLine strong {
+    font-size: 14px;
+  }
+  .desk .timer.large .dial {
+    max-width: 270px;
+  }
+  .plot {
+    gap: 1px;
+  }
+}
