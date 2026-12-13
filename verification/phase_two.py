@@ -33,6 +33,19 @@ def main():
                 assert page.locator(".note").first.evaluate("""e=>getComputedStyle(e).fontFamily.includes('Caveat') &&
                     Array.from(document.fonts).some(f=>f.family==='Caveat'&&f.weight==='700'&&f.status==='loaded')""")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (route,width)
+                if route in ("/login", "/signup"):
+                    fields = page.locator(".moduleTab")
+                    labels = ["01. Identity", "02. Security"]
+                    if route == "/signup":
+                        labels = ["00. Profile", *labels, "03. Confirmation"]
+                    expect(fields).to_have_text(labels)
+                    expect(page.locator(".connectDivider")).to_have_text("or connect with")
+                    icons = page.locator(".providerButton img")
+                    expect(icons).to_have_count(2)
+                    icons.evaluate_all("images => Promise.all(images.map(img => img.decode()))")
+                    assert icons.evaluate_all("""images => images.every(img =>
+                        img.width === 20 && img.height === 20 && img.naturalWidth > 0 &&
+                        (img.src.startsWith('data:image/svg+xml') || new URL(img.src).origin === location.origin))""")
                 if width in (1440,390):
                     page.screenshot(path=shots/f"{route.strip('/') or 'landing'}-{width}.png", full_page=route not in ("/","/demo") or width==390)
         page.goto(base)
@@ -72,8 +85,14 @@ def main():
         page.locator("#confirm").fill("mismatch-password")
         page.get_by_role("button",name="Create account").click()
         expect(page.get_by_role("alert")).to_contain_text("must match")
+        expect(page.locator("#confirm")).to_have_attribute("aria-invalid","true")
+        expect(page.locator(".moduleRow[data-error]")).to_have_count(1)
         page.get_by_role("button",name="Show Password",exact=True).click()
         expect(page.locator("#password")).to_have_attribute("type","text")
+        page.get_by_role("button",name="Hide Password",exact=True).press("Enter")
+        expect(page.locator("#password")).to_have_attribute("type","password")
+        page.locator("#confirm").fill("sample-password")
+        expect(page.locator(".moduleRow[data-error]")).to_have_count(0)
         page.goto(base+"/login")
         page.locator("#email").focus()
         expect(page.locator('.node[aria-label="Identity"]')).to_have_attribute('aria-pressed','true')
@@ -180,9 +199,14 @@ def main():
         page.get_by_role("button", name="Log out").click()
         expect(page).to_have_url(base + "/")
 
-        for name in ("Google", "GitHub"):
-            page.goto(base + "/login")
-            page.get_by_role("button", name="Continue with " + name).click()
+        for route, name in [(path, provider) for path in ("/login", "/signup") for provider in ("Google", "GitHub")]:
+            page.goto(base + route)
+            button = page.get_by_role("button", name="Continue with " + name)
+            expect(button).to_be_enabled()
+            if route == "/login":
+                button.click()
+            else:
+                button.press("Enter")
             page.wait_for_url("https://fixture.supabase.co/auth/v1/authorize*")
             query = parse_qs(urlsplit(page.url).query)
             assert query["provider"] == [name.lower()]
