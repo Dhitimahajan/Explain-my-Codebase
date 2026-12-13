@@ -83,10 +83,14 @@ Set `SUPABASE_OAUTH_PROVIDERS=google,github` once both work in the dashboard, or
 ### 7. Live acceptance checklist — pending
 
 - [x] While signed out open `/workspace` and verify redirection to login. Sign up at `/signup`, verify no access before confirmation and confirm via email. Check the user under Authentication → Users.
-- [ ] Map a public repository, open a source file and ask a question. Reload and verify the signed-in session persists. Check token refresh and expiry separately. The repository view itself may need reloading.
-- [ ] Log out, revisit `/workspace` and confirm the login redirect. Verify wrong passwords fail, the correct password works and duplicate signup creates no second identity.
-- [ ] Log out, visit `/forgot-password`, follow the email, save a new password, log out and verify the old password fails and new password succeeds.
-- [ ] From logged-out sessions complete Google and GitHub separately. Verify protected repository access and logout after each. Check cancellation fails safely.
+- [x] Map a public repository, open a source file and ask a question. Reload and verify the signed-in session persists.
+- [ ] Check token refresh and expiry separately. The repository view itself may need reloading.
+- [x] Log out, revisit `/workspace` and confirm the login redirect.
+- [ ] Verify wrong passwords fail, the correct password works and duplicate signup creates no second identity.
+- [x] Log out, visit `/forgot-password`, follow the email, save a new password and return to the workspace.
+- [ ] Confirm a fresh password login after logout. The temporary password is no longer available to retest.
+- [x] Verify GitHub login, protected repository access and logout.
+- [ ] Verify Google login, protected repository access and logout. Check cancellation fails safely.
 - [ ] Use two distinct Supabase user IDs in separate profiles. Confirm another user's repository session returns 404 and an anonymous API request returns 401. Providers sharing a verified email may link to one user.
 - [ ] Record date and outcomes only. Never record keys, passwords, tokens or callback links. Leave Phase 2 open until live checks pass.
 
@@ -147,7 +151,15 @@ Use installed Microsoft Edge on Windows or install Chromium via `python -m playw
 
 ### Authentication follow-up, 13 December 2026
 
-37 backend tests passed with GitHub enabled, including all 36 original tests and a new provider configuration test. TypeScript and the production build passed. Edge passed the Phase 2 suite including simulated SDK recovery, password update, both OAuth redirect requests, session reload and post-logout protection. Two unauthenticated requests to the running tree and architecture endpoints returned 401. The local launcher disables access logging to keep callback codes out of request logs. These results establish local behavior only. The Free hosted project is connected. The public Auth settings endpoint returned HTTP 200, with email enabled, signup allowed, confirmation required and both social providers initially disabled. The dashboard confirmed the local site URL, both redirect URLs, anonymous sign-ins off and an eight-character password minimum. The ignored .env holds the public app settings. The hosted user record confirmed the email at 02:18 after signup at 02:09. A later callback returned otp_expired. Password sign-in failed before confirmation and succeeded afterward. Chrome retained the session across reload. Live FastAPI requests mapped pypa/sampleproject, opened tests/test_simple.py and returned an add_one answer citing src/sample/simple.py lines 1–2. Logout redirected subsequent /workspace access to /login. Automatic sign-in from the first confirmation click was not observed. GitHub OAuth is registered and enabled in Supabase and the local app. The provider endpoint returned 302 to GitHub with the matching hosted callback and Chrome showed the enabled GitHub button. Live GitHub sign-in returned to the workspace. Supabase listed email and GitHub on the same identity. Protected analysis processed eight files and ten chunks from pypa/sampleproject, and logout blocked subsequent workspace navigation. The reset request returned the check-email message. Delivery and password replacement require separate verification. The Google Cloud project exists. Branding and client creation are pending. No billing was enabled.
+37 backend tests passed with GitHub enabled, including all 36 original tests and a new provider configuration test. TypeScript and the production build passed. Edge passed the Phase 2 suite including simulated SDK recovery, password update, both OAuth redirect requests, session reload and post-logout protection. Two unauthenticated requests to the running tree and architecture endpoints returned 401. The local launcher disables access logging to keep callback codes out of request logs. These results establish local behavior only.
+
+The Free hosted project is connected. The public Auth settings endpoint returned HTTP 200, with email enabled, signup allowed, confirmation required and both social providers initially disabled. The dashboard confirmed the local site URL, both redirect URLs, anonymous sign-ins off and an eight-character password minimum. The ignored .env holds the public app settings.
+
+The hosted user record confirmed the email at 02:18 after signup at 02:09. A later callback returned otp_expired. Password sign-in failed before confirmation and succeeded afterward. Chrome retained the session across reload. Live FastAPI requests mapped pypa/sampleproject, opened tests/test_simple.py and returned an add_one answer citing src/sample/simple.py lines 1–2. Logout redirected subsequent /workspace access to /login. Automatic sign-in from the first confirmation click was not observed.
+
+GitHub OAuth is registered and enabled in Supabase and the local app. The provider endpoint returned 302 to GitHub with the matching hosted callback and Chrome showed the enabled GitHub button. Live GitHub sign-in returned to the workspace. Supabase listed email and GitHub on the same identity. Protected analysis processed eight files and ten chunks from pypa/sampleproject, and logout blocked subsequent workspace navigation.
+
+The live reset email opened /reset-password. Supabase logs showed PUT /auth/v1/user returned 200 and the app returned to /workspace. A repeat backend run with live GitHub enabled passed all 37 tests. The Google Cloud project exists. Branding and client creation are pending. No billing was enabled.
 
 ### Status and limits
 
