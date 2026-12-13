@@ -1,10 +1,41 @@
 import { useEffect, useRef } from "react";
 import { settings } from "./auth";
-export default function Workspace({ repo }: { repo: string }) {
+import type { Analysis } from "./personal/model";
+export default function Workspace({
+  repo,
+  page,
+  cache,
+  record,
+}: {
+  repo: string;
+  page: number;
+  cache?: string;
+  record: (a: Analysis, cached: boolean) => void;
+}) {
+  const receive = useRef(record);
+  receive.current = record;
+  useEffect(() => {
+    if (page >= 6 && page <= 8)
+      frame.current?.contentWindow?.postMessage({ kind: "section", page }, "*");
+  }, [page]);
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
+      if (
+        event.source === frame.current?.contentWindow &&
+        event.data?.kind === "analysis"
+      ) {
+        const { result, cached } = event.data;
+        const slug = String(result.repo)
+          .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+          .replace(/\/?$/, "")
+          .replace(/\.git$/i, "")
+          .toLowerCase();
+        if (/^[a-z0-9-]{1,39}\/[\w.-]{1,100}$/.test(slug))
+          receive.current({ ...result, repo: slug }, cached);
+        return;
+      }
       const port = event.ports[0];
       if (
         event.source !== frame.current?.contentWindow ||
@@ -97,7 +128,7 @@ export default function Workspace({ repo }: { repo: string }) {
       onLoad={() => {
         if (repo)
           frame.current?.contentWindow?.postMessage(
-            { kind: "resume", repo },
+            { kind: "resume", repo, page, cache },
             "*",
           );
       }}

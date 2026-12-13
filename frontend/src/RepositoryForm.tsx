@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 
 export default function RepositoryForm({
   open,
-}: { open?: (url: string) => void } = {}) {
+  caption,
+}: { caption?: string; open?: (url: string) => void } = {}) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -63,7 +64,7 @@ export default function RepositoryForm({
           onChange={() => setError("")}
         />
         <button className="btn" disabled={busy}>
-          {busy ? "Opening…" : "Map it →"}
+          {busy ? "Opening…" : caption || "Map it →"}
         </button>
       </div>
       {error && (

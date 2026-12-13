@@ -27,6 +27,7 @@ import RepositoryForm from "../RepositoryForm";
 import Workspace from "../Workspace";
 import { defaults, statistics, duration, type Row } from "./model";
 import { useStore } from "./store";
+import Library from "./Library";
 import Focus from "./Focus";
 import Preferences from "./Preferences";
 
@@ -108,9 +109,17 @@ export default function Desk({ user }: { user: User }) {
     drawer.current?.close();
     toggle(false);
   }
-  function open(url: string) {
+  const [cache, restore] = useState<string>(),
+    [attempt, reload] = useState(0);
+  function open(
+    url: string,
+    cache?: string,
+    target = page >= 6 && page <= 8 ? page : 6,
+  ) {
     select(url);
-    go(6);
+    restore(cache);
+    reload((n) => n + 1);
+    go(target);
   }
   const alert = error && (
     <div className="warning" role="alert">
@@ -304,6 +313,23 @@ export default function Desk({ user }: { user: User }) {
           {...{ page, p, s, busy, save, error, request }}
           consume={() => taskFor("")}
         />
+        {([0, 1, 2, 5].includes(page) || (lab && !repo)) && (
+          <Library
+            key={page}
+            {...{ s, page, save, open, busy }}
+            zone={p.zone}
+            add={(slug) => {
+              taskFor(slug);
+              go(3);
+            }}
+          />
+        )}
+        {page === 9 && (
+          <p>
+            Quizzes, guided walkthroughs and interview preparation are planned
+            for Phase 6.
+          </p>
+        )}
         {page === 10 && (
           <Preferences {...{ name, save, busy, logout }} row={profile} />
         )}
@@ -318,8 +344,16 @@ export default function Desk({ user }: { user: User }) {
             <a href="/forgot-password">Request a password reset →</a>
           </div>
         )}
-        <div hidden={!lab} className="lab">
-          <Workspace key={repo} repo={repo} />
+        <div hidden={!lab || !repo} className="lab">
+          <Workspace
+            key={attempt}
+            {...{ repo, page, cache }}
+            record={(a, cached) => {
+              if (cached)
+                save("visit", a.repo, { at: a.at }, s.visits.get(a.repo));
+              else save("analysis", crypto.randomUUID(), a);
+            }}
+          />
         </div>
       </div>
     </div>

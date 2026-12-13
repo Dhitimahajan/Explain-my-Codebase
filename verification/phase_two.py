@@ -94,6 +94,8 @@ def main():
         def provider(route):
             path = urlsplit(route.request.url).path
             if path.endswith("/workspace_items"):
+                if route.request.method == "POST":
+                    return route.fulfill(json=dict(route.request.post_data_json,revision=1))
                 route.fulfill(json=[{"kind":"profile","item_key":"me","revision":1,"data":{"name":"Student"}}])
             elif path.endswith("/authorize"):
                 route.fulfill(content_type="text/html", body="Fixture OAuth provider")

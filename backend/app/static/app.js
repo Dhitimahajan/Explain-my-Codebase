@@ -192,10 +192,40 @@ elements.loadingOverlay.oncancel = event => {
   cancelButton.click();
 };
 retryButton.onclick = () => analyzeRepository(lastAnalysis);
+let destination = 6;
+function showDestination() {
+  if (!state.repoId) return;
+  if (destination === 6) switchTab('arch');
+  if (destination === 7) {
+    if (document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
+    switchTab('code');
+  }
+  if (destination === 8) {
+    if (document.getElementById('copilotPanel').classList.contains('hidden')) document.getElementById('toggleCopilot').click();
+    elements.chatInput.focus();
+  }
+}
+function recordAnalysis(status, url, data, cached) {
+  if (window.parent === window || !url) return;
+  window.parent.postMessage({kind:'analysis', cached, result:{
+    status, repo:url, at:Date.now(), id:data?.repo_id, files:data?.total_files,
+    lines:data?.total_loc, language:data?.languages?.[0]?.language,
+    summary:data?.architecture?.summary?.slice(0,800),
+    modules:Object.keys(data?.module_summary||{}).slice(0,32).map(x=>x.slice(0,100))
+  }},new URL(document.URL).origin);
+}
 window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.origin !== location.origin) return;
+  if (event.data?.kind === 'section') {
+    destination = event.data.page;
+    showDestination();
+  }
   if (event.source === window.parent && event.origin === location.origin && event.data?.kind === 'resume') {
     elements.heroRepoInput.value = event.data.repo;
-    analyzeRepository({repo_url:event.data.repo});
+    destination = event.data.page;
+    document.querySelector('header > div').hidden = true;
+    document.querySelector('header > div').style.display = 'none';
+    analyzeRepository({repo_url:event.data.repo},event.data.cache);
   }
 });
 
@@ -213,7 +243,7 @@ async function checkSystemStatus() {
 }
 
 // Ingest & Analyze Repository
-async function analyzeRepository(params) {
+async function analyzeRepository(params, cache) {
   if (state.isProcessing) return;
   state.isProcessing = true;
   analysisController = new AbortController();
@@ -230,7 +260,9 @@ async function analyzeRepository(params) {
   if (!elements.loadingOverlay.open) elements.loadingOverlay.showModal();
 
   try {
-    const res = await analyzerFetch('/api/repo/ingest', {
+    const res = cache
+      ? await analyzerFetch('/api/repo/'+encodeURIComponent(cache)+'/resume',{signal:analysisController.signal})
+      : await analyzerFetch('/api/repo/ingest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: analysisController.signal,
@@ -294,9 +326,13 @@ async function analyzeRepository(params) {
     renderSuggestedQuestions(data.suggested_questions);
     switchTab('arch');
 
+    showDestination();
+    recordAnalysis('success',data.source_url,data,!!cache);
     hideLoading();
     showToast(`Successfully analyzed ${data.repo_name}`);
   } catch (err) {
+    if (!cache) recordAnalysis(analysisController.signal.aborted?'cancelled':'failed',params.repo_url,null,false);
+    retryButton.textContent = cache ? 'Reanalyze' : 'Retry';
     analysisError.textContent = err instanceof TypeError ? 'Cannot reach the backend. Check your connection.' : err.message;
     cancelButton.disabled = false;
     cancelButton.textContent = 'Close';
