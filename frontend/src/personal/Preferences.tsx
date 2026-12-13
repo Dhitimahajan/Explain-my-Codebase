@@ -1,4 +1,15 @@
 import { useState } from "react";
+import { Atlas } from "./Studio";
+import {
+  GraduationCap,
+  Code2,
+  Briefcase,
+  GitBranch,
+  Compass,
+  Layers,
+  Check,
+} from "lucide-react";
+import "./account.css";
 import { Brand } from "../Brand";
 import { defaults, type Profile, type Row } from "./model";
 import type { Save } from "./store";
@@ -71,6 +82,20 @@ export default function Preferences({
           <div className="intro">
             <i>everyone explores code differently.</i>
             <h1>Let's make this workspace yours.</h1>
+            <div className="blueprint">
+              <small>Workspace preview</small>
+              <Atlas step={step} />
+              <code aria-live="polite">
+                {[
+                  p.role || "Your role",
+                  p.level || "Experience",
+                  p.goals.length + " goals",
+                  step === 3 && (p.hours || 0) + "h / week",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </code>
+            </div>
           </div>
         </>
       )}
@@ -100,11 +125,31 @@ export default function Preferences({
         )}
         {titles.map((title, index) =>
           first && step !== index ? null : (
-            <div key={title}>
-              <h2>{title}</h2>
+            <div className="prefBlock" key={title}>
+              <div>
+                <h2>{title}</h2>
+                <p>
+                  {
+                    [
+                      "Pick the role that fits you best.",
+                      "How familiar are you with reading code?",
+                      "Select as many as you like.",
+                      "Set weekly targets and session lengths.",
+                    ][index]
+                  }
+                </p>
+              </div>
               {index < 3 ? (
                 <div className="choices">
                   {choices[index].map((x) => {
+                    const Icon =
+                      index === 0
+                        ? [GraduationCap, Code2, Briefcase, GitBranch, Compass][
+                            choices[index].indexOf(x)
+                          ]
+                        : index === 1
+                          ? Layers
+                          : Check;
                     const selected =
                       index === 0
                         ? p.role === x
@@ -130,8 +175,9 @@ export default function Preferences({
                           )
                         }
                       >
+                        <Icon />
                         {x}
-                        <span>{selected ? "✓" : "+"}</span>
+                        <span aria-hidden="true">{selected ? "✓" : "+"}</span>
                       </button>
                     );
                   })}
@@ -162,6 +208,7 @@ export default function Preferences({
         )}
         {!first && (
           <>
+            <h2>Appearance & calendar</h2>
             <label>
               Time zone
               <select
@@ -220,6 +267,7 @@ export default function Preferences({
                 : "Save preferences"}
           </button>
           {saved && <span role="status">Preferences saved</span>}
+          {!first && <a href="#profile">Account & security →</a>}
         </div>
       </form>
     </div>

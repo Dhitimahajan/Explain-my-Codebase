@@ -1,3 +1,4 @@
+import Account from "./Account";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -361,17 +362,7 @@ export default function Desk({ user }: { user: User }) {
         {page === 10 && (
           <Preferences {...{ name, save, busy, logout }} row={profile} />
         )}
-        {page === 11 && (
-          <div className="sheet stack">
-            <h2>{name}</h2>
-            {user.email}
-            <div>
-              {[p.role, p.level, ...p.goals].filter(Boolean).join(" · ")}
-            </div>
-            <a href={hash(10)}>Edit profile →</a>
-            <a href="/forgot-password">Request a password reset →</a>
-          </div>
-        )}
+        {page === 11 && <Account {...{ name, p, s, email: user.email }} />}
         <div hidden={!lab || !repo} className="lab">
           <Workspace
             key={attempt}
