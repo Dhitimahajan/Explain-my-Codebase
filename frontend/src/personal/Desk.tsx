@@ -27,6 +27,7 @@ import RepositoryForm from "../RepositoryForm";
 import Workspace from "../Workspace";
 import { defaults, statistics, duration, type Row } from "./model";
 import { useStore } from "./store";
+import Focus from "./Focus";
 import Preferences from "./Preferences";
 
 const links = [
@@ -74,6 +75,7 @@ export default function Desk({ user }: { user: User }) {
       clearInterval(clock);
     };
   }, []);
+  const [request, taskFor] = useState("");
   const profile = rows?.find((r) => r.kind === "profile") as
     Row<"profile"> | undefined;
   const name =
@@ -298,6 +300,10 @@ export default function Desk({ user }: { user: User }) {
             ))}
           </div>
         )}
+        <Focus
+          {...{ page, p, s, busy, save, error, request }}
+          consume={() => taskFor("")}
+        />
         {page === 10 && (
           <Preferences {...{ name, save, busy, logout }} row={profile} />
         )}

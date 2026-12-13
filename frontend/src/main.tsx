@@ -7,6 +7,7 @@ import AuthPage from "./AuthPage";
 import Workspace from "./personal/Desk";
 import "./style.css";
 import "./personal/desk.css";
+import "./personal/focus.css";
 function App() {
   const path = location.pathname;
   const expiredLink = path === "/auth/callback" &&
