@@ -262,10 +262,10 @@
   margin: 30px 0;
   gap: 20px;
 }
-.desk .welcome.compact {
+.desk .welcome.labHeading {
   margin: 10px 0;
 }
-.compact h1 {
+.labHeading h1 {
   font-size: 25px;
 }
 .welcome .repoForm {

@@ -151,13 +151,13 @@
 .desk .welcome {
   margin: 26px 0 28px;
 }
-.desk .welcome.compact {
+.desk .welcome.labHeading {
   margin: 12px 0;
 }
-.desk .compact h1 {
+.desk .labHeading h1 {
   font-size: 27px;
 }
-.desk .compact i {
+.desk .labHeading i {
   font-size: 18px;
 }
 .desk .repoBar {

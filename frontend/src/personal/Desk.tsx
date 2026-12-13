@@ -300,7 +300,7 @@ export default function Desk({ user }: { user: User }) {
           className={
             page === 0
               ? "welcome heroMap"
-              : "line welcome" + (lab ? " compact" : "")
+              : "line welcome" + (lab ? " labHeading" : "")
           }
         >
           <div>
