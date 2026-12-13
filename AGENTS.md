@@ -8,7 +8,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | --- | --- | --- |
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
-| 3. The Personal Workspace | Personalized onboarding and dashboard. | Planned |
+| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Implemented on codex/phase-3-workspace, see [PHASE_3.md](PHASE_3.md) for verification limits. |
 | 4. The Architecture Engine | Advanced repository analysis and interactive visualization. | Planned |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
@@ -17,7 +17,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 ## Development rules
 
 - Work directly in the existing project. Keep working entry points and reuse implementation that already serves the task.
-- Complete and verify the current phase before starting a later one. The Phase 1 repair ends with verification. Phase 2 is complete for the requested authentication flows. Do not begin Phase 3 without a new request. Keep onboarding and dashboard work in Phase 3.
+- Complete and verify the current phase before starting a later one. The Phase 1 repair ends with verification. Phase 2 is complete for the requested authentication flows. Phase 3 is authorized on its development branch. Wait for approval before merging it or starting Phase 4.
 - Explain significant decisions in terms a second-year CSE student can follow. Show how the code behaves and how the change was tested.
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
@@ -50,7 +50,7 @@ Phase 2 uses the existing React project with FastAPI serving its production buil
 
 Preserve the forest and ivory palette, editorial serif headings, locally served Caveat 700 annotations, Inter text and JetBrains Mono code. Test narrow layouts, keyboard navigation and reduced motion. Keep timed replay confined to the labeled sample. Use real ingestion events for workspace progress. Keep repository access behind verified sessions, including when resuming the homepage URL after login.
 
-The production build, 37 backend tests with live GitHub enabled (36 original plus provider configuration) and Edge suites passed locally. Automated browsers used fixtures. Separate Chrome tests used live Supabase. Use the free hosted Supabase tier only. Keep the root .env ignored and provider secrets in Supabase. See PHASE_2.md for live results and limitations. Never share email links or callback codes. Live cloud AI remains unverified. Keep Phase 3 out of scope.
+The production build, 37 backend tests with live GitHub enabled (36 original plus provider configuration) and Edge suites passed locally. Automated browsers used fixtures. Separate Chrome tests used live Supabase. Use the free hosted Supabase tier only. Keep the root .env ignored and provider secrets in Supabase. See PHASE_2.md for live results and limitations. Never share email links or callback codes. Live cloud AI remains unverified.
 
 ## Phase 1 baseline
 
@@ -59,3 +59,9 @@ Phase 1 passes default-capture pytest, live GitHub ingestion, the React producti
 Cloud response handling has simulated coverage. Live model quality and availability remain unverified. The local trace samples static Python call sites. SQLite stores metadata and the source index is in memory.
 
 See [PHASE_1.md](PHASE_1.md) for setup, exact counts, commands and known limits. Scope future work to the requested phase.
+
+### Phase 3 personal workspace
+
+Use frontend/src/personal for the authenticated shell, preferences, focus tools and repository library. Preserve the existing analyzer iframe and server-side ownership checks. Keep the public demo independent. The Supabase Free workspace migration is applied. Keep owner IDs database-assigned, RLS enabled, the unique active-session index and revision checks intact. Never store repository source in workspace rows. Use additive migrations for schema changes.
+
+Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. The Phase 3 push approval covers individual verified commits to codex/phase-3-workspace. Keep main untouched pending explicit approval.
