@@ -126,7 +126,17 @@ def check_workspace(page, base, offline):
     if not offline:
         symbol = page.locator("#codeViewerBlock .token.function").filter(has_text="checkout")
         expect(symbol).to_be_in_viewport()
-        bounds, highlight = symbol.bounding_box(), marker.bounding_box()
+        # Smooth scrolling can advance between separate Playwright measurements.
+        bounds, highlight = symbol.evaluate(
+            """(symbol, marker) => new Promise(resolve => {
+                requestAnimationFrame(() => {
+                    const source = symbol.getBoundingClientRect();
+                    const range = marker.getBoundingClientRect();
+                    resolve([{y: source.y}, {y: range.y, height: range.height}]);
+                });
+            })""",
+            marker.element_handle(),
+        )
         assert highlight["y"] <= bounds["y"] + 1 < highlight["y"] + highlight["height"]
     page.locator("#fileTreeContainer .tree-node").filter(has_text="LICENSE.txt").click()
     expect(page.locator("#codeViewerBlock")).to_contain_text("MIT License")
