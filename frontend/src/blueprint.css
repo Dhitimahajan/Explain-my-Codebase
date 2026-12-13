@@ -1,0 +1,237 @@
+.moduleFlow {
+  --pin: 7px;
+  --rail: #a6b7a3;
+  --node: #708a72;
+  --warn: #95543e;
+  position: relative;
+  padding-left: 29px;
+  margin: 29px 0 14px;
+  color: var(--forest);
+}
+.moduleFlow::before {
+  content: "";
+  position: absolute;
+  left: var(--pin);
+  top: 28px;
+  bottom: 28px;
+  width: 1px;
+  background: var(--rail);
+}
+.moduleRow {
+  --edge: #829681;
+  --tab: #e7eddf;
+  --dot: var(--paper);
+  position: relative;
+}
+.moduleRow + .moduleRow {
+  margin-top: 27px;
+}
+.moduleRow::before,
+.moduleRow::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -22px;
+  background: var(--rail);
+  width: 22px;
+  height: 1px;
+}
+.moduleRow::after {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--node);
+  background: var(--dot);
+  border-radius: 50%;
+  transform: translate(calc(-50% + 0.5px), -50%);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.moduleRow label {
+  margin: 0;
+  cursor: text;
+}
+.moduleTab {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 13px;
+  transform: translateY(-50%);
+  border: 1px solid var(--edge);
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--tab);
+  color: var(--forest);
+  font:
+    500 11px/16px "JetBrains Mono",
+    monospace;
+  letter-spacing: 0.02em;
+}
+.fieldCaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.moduleRow .field {
+  background: var(--white);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  min-height: 56px;
+  padding-top: 5px;
+}
+.moduleRow input {
+  color: var(--ink);
+  font:
+    400 16px/24px Inter,
+    sans-serif;
+  padding: 13px 15px 10px;
+  border-radius: 6px;
+}
+.moduleRow input::placeholder {
+  color: #656f64;
+  font-size: 14px;
+  opacity: 1;
+}
+.moduleRow input:focus-visible {
+  outline: none;
+}
+.moduleRow input::-ms-reveal {
+  display: none;
+}
+.moduleRow .show {
+  min-width: 60px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  color: var(--forest);
+  font:
+    500 12px/1.4 "JetBrains Mono",
+    monospace;
+  background: linear-gradient(var(--line), var(--line)) no-repeat left
+    center/1px 20px;
+}
+.moduleRow .show:hover,
+.moduleRow .show:focus-visible {
+  background: var(--pale);
+}
+.moduleRow .show:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 1px;
+}
+.moduleRow:where(:has(input:valid:not(:placeholder-shown))) {
+  --dot: #638064;
+  --node: #486348;
+  --rail: #779171;
+  --tab: #dcead6;
+  --edge: #668363;
+}
+.moduleRow:hover {
+  --edge: var(--forest);
+}
+.moduleRow:focus-within {
+  --edge: var(--forest);
+  --rail: var(--forest);
+  --node: var(--forest);
+  --dot: var(--forest);
+  --tab: var(--forest);
+}
+.moduleRow:focus-within .moduleTab {
+  color: white;
+}
+.moduleRow:focus-within::before {
+  height: 2px;
+}
+.moduleRow:focus-within::after {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px #81987966;
+}
+.moduleRow:focus-within .field {
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 0 0 5px #6c956221;
+}
+.moduleRow[data-error] {
+  --edge: var(--warn);
+  --node: var(--warn);
+  --rail: var(--warn);
+  --dot: var(--warn);
+  --tab: #f3e3d8;
+}
+.moduleRow[data-error] .moduleTab,
+.moduleFlow ~ .error {
+  color: #82432e;
+}
+.moduleRow[data-error] .moduleTab::after {
+  content: " !";
+  font-weight: 700;
+}
+.moduleRow[data-error]:focus-within .field {
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 0 0 5px #aa694523;
+}
+.moduleFlow .strength {
+  margin: 7px 0 22px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.moduleFlow .strength small {
+  font-size: 11px;
+}
+.moduleFlow .strength meter {
+  max-width: 28%;
+  height: 9px;
+}
+.moduleFlow .strength meter::-webkit-meter-optimum-value {
+  background: var(--green);
+}
+.moduleFlow + p {
+  font-size: 14px;
+  text-align: right;
+  margin: 12px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moduleRow :is(.moduleTab, .field, .show),
+  .moduleRow::before,
+  .moduleRow::after {
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.18s ease,
+      color 0.16s ease;
+  }
+}
+@media (forced-colors: active) {
+  .moduleRow:focus-within .field {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 400px) {
+  .moduleFlow {
+    margin-top: 25px;
+    padding-left: 24px;
+    --pin: 5px;
+  }
+  .moduleRow::before,
+  .moduleRow::after {
+    left: -19px;
+  }
+  .moduleRow::before {
+    width: 19px;
+  }
+  .moduleRow .show {
+    min-width: 49px;
+    padding-inline: 6px;
+    margin-right: 5px;
+  }
+  .moduleRow input {
+    padding-inline: 11px;
+  }
+  .moduleTab {
+    left: 10px;
+  }
+}
