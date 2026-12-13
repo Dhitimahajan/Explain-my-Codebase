@@ -31,6 +31,8 @@ import Library from "./Library";
 import Focus from "./Focus";
 import "./desk.css";
 import "./focus.css";
+import "./studio.css";
+import { Atlas } from "./Studio";
 import Preferences from "./Preferences";
 
 const links = [
@@ -222,16 +224,23 @@ export default function Desk({ user }: { user: User }) {
         title={name}
         onClick={() => toggle(!menu)}
       >
-        <b>{name[0].toUpperCase()}</b>
+        <b>
+          {name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join("")
+            .toUpperCase()}
+        </b>
         <span>
           {name}
           <br />
-          {p.role || "Explorer"}
+          <em>{p.role || "Explorer"}</em>
         </span>
         <ChevronUp />
       </button>
       {menu && (
-        <div className="sheet stack">
+        <div className="sheet stack accountLinks">
           <button onClick={() => go(11)}>View profile</button>
           <button onClick={() => go(10)}>Edit preferences</button>
         </div>
@@ -255,7 +264,7 @@ export default function Desk({ user }: { user: User }) {
       <dialog ref={drawer} aria-label="Navigation">
         {sidebar}
       </dialog>
-      <div className="canvas">
+      <div className="canvas" data-page={page}>
         {alert}
         <div className="line top">
           <button
@@ -274,43 +283,57 @@ export default function Desk({ user }: { user: User }) {
               timeZone: p.zone,
             })}
           </span>
-          <a href={hash(0)}>Workspace</a> / {links[page][0]}
+          <a href={hash(0)}>Workspace</a> / {links[page][0]}{" "}
+          <a
+            className="quickProfile"
+            aria-label="My account"
+            title={name}
+            href={hash(11)}
+          >
+            <UserRound />
+          </a>
         </div>
         <div
           key={"welcome-" + page}
-          className={"line welcome" + (lab ? " compact" : "")}
+          className={
+            page === 0
+              ? "welcome heroMap"
+              : "line welcome" + (lab ? " compact" : "")
+          }
         >
           <div>
             <i>{links[page][2]}</i>
             <h1>
-              {page === 0
-                ? "Good " +
-                  (hour < 12
-                    ? "morning"
-                    : hour < 17
-                      ? "afternoon"
-                      : "evening") +
-                  ", " +
-                  name.split(/\s/)[0] +
-                  "."
-                : page === 3
-                  ? "Your focus workspace"
-                  : links[page][0]}
+              {page === 0 ? (
+                <>
+                  Good{" "}
+                  {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"},{" "}
+                  <span>{name.split(/\s/)[0]}.</span>
+                </>
+              ) : page === 3 ? (
+                "Your focus workspace"
+              ) : (
+                links[page][0]
+              )}
             </h1>
-            {!page && "What are we exploring today?"}
+            {!page && (
+              <>
+                What are we exploring today?
+                <RepositoryForm open={open} />
+              </>
+            )}
           </div>
-          {(page === 0 || page === 1 || (lab && !repo)) && (
-            <RepositoryForm open={open} />
-          )}
+          {!page && <Atlas />}
+          {(page === 1 || (lab && !repo)) && <RepositoryForm open={open} />}
         </div>
         {(page === 0 || page === 9) && (
           <div className="metrics">
-            {metrics.map(([Icon, value, label]) => (
-              <div key={label}>
+            {metrics.map(([Icon, value, label], index) => (
+              <a key={label} href={hash([1, 3, 4, 9][index])}>
                 <Icon />
                 <strong>{value}</strong>
-                {label}
-              </div>
+                <span>{label}</span>
+              </a>
             ))}
           </div>
         )}
