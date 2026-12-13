@@ -22,8 +22,16 @@ Build a codebase intelligence and interactive learning platform for students, de
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
 - Distinguish deterministic local analysis from cloud-generated explanations in the API, UI and documentation. Keep credentials in the environment or ignored local configuration. Never print or commit API keys.
-- Save changes in this Desktop project and commit each tested change separately. The latest Phase 2 brief requires fresh approval before pushing these refinements to https://github.com/Dhitimahajan/Explain-my-Codebase.git. Use the project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
+- Save changes in this Desktop project using its project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
 - For future design work, aim for a distinctive, premium developer experience. Avoid generic AI styling, black-and-blue themes, excessive gradients and glassmorphism.
+
+## Commit and push strategy for Phases 3–7
+
+- Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
+- Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
+- Before an approved push, verify the repository, branch, upstream and Git author configuration. Check that GitHub links the author to `Dhitimahajan`. Review every outgoing commit, including intermediate file versions, deleted content, screenshots and messages, for secrets and sensitive files. Resolve findings before publishing.
+- Push only with owner approval to the existing development branch `codex/v2-foundation` at https://github.com/Dhitimahajan/Explain-my-Codebase.git. Use logical fast-forward batches and preserve separate commits. Compare each remote branch tip with its intended SHA before proceeding. Stop on unexpected divergence. Verify GitHub author attribution and report the hashes, outcomes and branch link.
+- Never force-push or merge into main without separate explicit approval.
 
 ## Working map
 
