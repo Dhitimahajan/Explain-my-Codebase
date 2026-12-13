@@ -1,5 +1,7 @@
 import { useState, useRef } from "react";
 import { Bookmark, FolderGit2 } from "lucide-react";
+import { Empty } from "./Studio";
+import "./collection.css";
 import RepositoryForm from "../RepositoryForm";
 import type { Analysis, Stats } from "./model";
 import type { Save } from "./store";
@@ -92,7 +94,18 @@ export default function Library({
     open(url(a.repo), a.status === "success" ? a.id : undefined, target);
   }
   return (
-    <div className="sheet stack">
+    <div
+      className={
+        "collection stack " +
+        (home
+          ? "recent"
+          : history
+            ? "timeline"
+            : bookmarks
+              ? "bookcase"
+              : "catalog")
+      }
+    >
       {home ? (
         <div className="line">
           <h2>Recently explored</h2>
@@ -108,7 +121,7 @@ export default function Library({
               }
             />
           )}
-          <div className="choices">
+          <div className="searchTools">
             <input
               className="control"
               placeholder="Search repositories"
@@ -154,70 +167,164 @@ export default function Library({
       )}
       {notice && <span role="status">{notice}</span>}
       {!filtered.length && (
-        <div>
-          {items.length
-            ? "No matching repositories."
-            : bookmarks
-              ? "Save a public GitHub link to explore later."
-              : history
-                ? "Your analysis attempts will appear here."
-                : "Map a public GitHub repository to start exploring."}
-        </div>
+        <Empty
+          kind={
+            items.length
+              ? "library"
+              : bookmarks
+                ? "saved"
+                : history
+                  ? "history"
+                  : page === 6
+                    ? "architecture"
+                    : page === 7
+                      ? "code"
+                      : page === 8
+                        ? "chat"
+                        : "library"
+          }
+          title={
+            items.length
+              ? "No matching repositories."
+              : bookmarks
+                ? "Build your reading list."
+                : history
+                  ? "Your first analysis will appear here."
+                  : page === 6
+                    ? "Every connection begins with a repository."
+                    : page === 7
+                      ? "Choose a codebase to read."
+                      : page === 8
+                        ? "Bring a repository and a question."
+                        : "Your exploration starts here."
+          }
+        >
+          <p>
+            {items.length
+              ? "Try a different search or filter."
+              : bookmarks
+                ? "Keep a public GitHub link here until you’re ready to explore it."
+                : history
+                  ? "Return here to resume a map or retry an interrupted analysis."
+                  : "Paste a public GitHub URL above to map the modules and read their source."}
+          </p>
+          {items.length ? (
+            <button
+              onClick={() => {
+                search("");
+                set("All");
+                choose("");
+              }}
+            >
+              Clear filters
+            </button>
+          ) : history ? (
+            <a className="action" href="#my-repositories">
+              Explore repositories →
+            </a>
+          ) : (
+            <button
+              className="solid"
+              onClick={() =>
+                document
+                  .querySelector<HTMLInputElement>(
+                    ".canvas input[name=repository]",
+                  )
+                  ?.focus()
+              }
+            >
+              {bookmarks ? "Add a link" : "Choose a repository"} →
+            </button>
+          )}
+        </Empty>
       )}
-      {filtered.slice(0, home ? 3 : undefined).map((a) => (
-        <div className="taskLine repoRow" key={a.repo + a.at}>
-          <FolderGit2 />
-          <div>
-            {a.status === "success" ? (
-              <button
-                onClick={() => {
-                  select(a);
-                  dialog.current?.showModal();
-                }}
-              >
-                <strong>{a.repo}</strong>
-              </button>
-            ) : (
-              a.repo
-            )}
+      <div className="entries">
+        {filtered.slice(0, home ? 3 : undefined).map((a) => (
+          <div
+            className="taskLine repoRow"
+            data-status={a.status}
+            key={a.repo + a.at}
+          >
+            <FolderGit2 />
             <div>
-              {history && repeat(a) ? "Reanalysis · " : ""}
-              {a.status === "success" ? "Analyzed" : a.status} · {date(a.at)}{" "}
-              {"files" in a &&
-                a.files !== undefined &&
-                " · " + a.files + " files"}{" "}
-              {"language" in a && a.language}
+              {a.status === "success" ? (
+                <button
+                  aria-label={a.repo}
+                  onClick={() => {
+                    select(a);
+                    dialog.current?.showModal();
+                  }}
+                >
+                  <strong>
+                    <span>{a.repo.split("/")[0]}/</span>
+                    {a.repo.split("/")[1]}
+                  </strong>
+                </button>
+              ) : (
+                a.repo
+              )}
+              <div className="repoMeta">
+                {history && repeat(a) ? "Reanalysis · " : ""}
+                {a.status === "success" ? "Analyzed" : a.status}
+                {history ? " · " + date(a.at) : ""}
+                {"files" in a &&
+                  a.files !== undefined &&
+                  " · " + a.files + " files"}{" "}
+                {"language" in a && a.language}
+              </div>
             </div>
+            {page === 1 && "modules" in a && !!a.modules?.length && (
+              <div className="modulePrint" aria-label="Detected modules">
+                {a.modules.slice(0, 4).map((m) => (
+                  <code key={m}>{m}</code>
+                ))}
+              </div>
+            )}
+            <div className="footnote">
+              {history
+                ? a.status === "success"
+                  ? "Open the cached analysis"
+                  : "Start a new attempt"
+                : bookmarks
+                  ? "Saved " + date(saved(a.repo)!.data.at)
+                  : a.status === "success"
+                    ? "Explored " + date(s.recent(a))
+                    : ""}
+            </div>
+            <button
+              disabled={busy}
+              aria-label={(saved(a.repo) ? "Unsave " : "Save ") + a.repo}
+              onClick={() => toggle(a.repo)}
+            >
+              <Bookmark fill={saved(a.repo) ? "currentColor" : "none"} />
+            </button>
+            <button
+              className="solid"
+              onClick={() =>
+                a.status === "saved" ? open(url(a.repo)) : launch(a)
+              }
+            >
+              {a.status === "success"
+                ? "Resume"
+                : a.status === "saved"
+                  ? "Analyze"
+                  : "Retry"}
+            </button>
           </div>
-          <button
-            disabled={busy}
-            aria-label={(saved(a.repo) ? "Unsave " : "Save ") + a.repo}
-            onClick={() => toggle(a.repo)}
-          >
-            <Bookmark fill={saved(a.repo) ? "currentColor" : "none"} />
-          </button>
-          <button
-            className="solid"
-            onClick={() =>
-              a.status === "saved" ? open(url(a.repo)) : launch(a)
-            }
-          >
-            {a.status === "success"
-              ? "Resume"
-              : a.status === "saved"
-                ? "Analyze"
-                : "Retry"}
-          </button>
-        </div>
-      ))}
-      <dialog ref={dialog} aria-label="Repository details">
+        ))}
+      </div>
+      <dialog
+        className="fileDetails"
+        ref={dialog}
+        aria-label="Repository details"
+      >
         {detail && (
           <div className="sheet stack" style={{ maxWidth: 620 }}>
             <div className="line">
               <h2>{detail.repo}</h2>
               <button onClick={() => dialog.current?.close()}>Close</button>
             </div>
-            <div>
+            <div className="metaBlock">
               {detail.language} · {detail.files} files · {detail.lines} lines
               <br />
               Last analyzed {date(detail.at)}
@@ -226,12 +333,12 @@ export default function Library({
             </div>
             {detail.summary}
             <small>Architecture · detected modules</small>
-            <div className="line">
+            <div className="modulePrint">
               {detail.modules?.map((m) => (
-                <span key={m}>↳ {m}</span>
+                <code key={m}>{m}</code>
               ))}
             </div>
-            <div className="line">
+            <div className="destinations">
               <button className="solid" onClick={() => launch(detail)}>
                 Resume analysis
               </button>
