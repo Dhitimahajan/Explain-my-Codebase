@@ -74,6 +74,13 @@ def main():
         page.reload()
         expect(page.locator("h1").first).to_contain_text("Mira")
         shot("dashboard")
+        for label, filename in [("My repositories","empty-library"),("Saved repositories","empty-saved"),("Architecture lab","empty-lab"),("Learning lab","empty-learning")]:
+            page.locator("aside").get_by_text(label,exact=True).click()
+            expect(page.locator(".blank").first).to_be_visible()
+            if filename=="empty-lab":
+                assert page.locator(".repoBar").bounding_box()["height"] < 85
+            shot(filename)
+        page.locator("aside").get_by_text("Dashboard",exact=True).click()
         assert rows["profile","me"]["data"]["level"]=="Beginner"
         button("Add task")
         page.get_by_label("Task title").fill("Trace checkout")
@@ -122,12 +129,21 @@ def main():
         expect(frame.locator("#codeViewerBlock")).to_be_visible(timeout=30000)
         frame.get_by_text("main.py",exact=True).first.click()
         expect(frame.locator("#codeViewerBlock")).to_contain_text("return round(total)")
+        expect(frame.locator(".lineNumbers")).to_contain_text("121")
+        expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=10000)
         shot("code")
         nav("Codebase Copilot")
         expect(frame.locator("#chatInput")).to_be_focused()
+        frame.locator("#chatInput").fill("What does checkout do?")
+        frame.locator("#chatInput").press("Enter")
+        expect(frame.locator(".citation-link").first).to_be_visible(timeout=30000)
         shot("copilot")
+        frame.locator(".citation-link").first.click()
+        expect(frame.locator(".cited-lines")).to_be_in_viewport()
         nav("Architecture lab")
         expect(frame.locator("#diagramExpand")).to_be_visible()
+        expect(frame.locator("#statsRepoName")).to_have_text("demo/example")
+        expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=10000)
         shot("architecture")
         nav("Analysis history")
         expect(page.locator(".taskLine").get_by_text("Analyzed ·",exact=False)).to_be_visible()
@@ -140,7 +156,11 @@ def main():
         page.get_by_label("Weekly focus hours").fill("8")
         button("Save preferences")
         expect(page.get_by_text("Preferences saved")).to_be_visible()
+        page.evaluate("scrollTo(0,0)")
         shot("settings")
+        nav("Profile")
+        expect(page.locator(".portrait")).to_contain_text("Rae Silva")
+        shot("profile")
         nav("Dashboard")
         expect(page.locator("h1").first).to_contain_text("Rae")
         for title in ["Read the checkout function","Find where the total is rounded","Trace the return value"]:
@@ -159,13 +179,16 @@ def main():
         nav("Focus timer")
         shot("timer")
         nav("Learning lab")
+        page.locator(".plot button").nth(2).click()
+        expect(page.locator(".readout")).to_contain_text("Wednesday")
+        page.locator(".plot button").first.click()
         shot("learning")
         nav("Dashboard")
         shot("recent")
         print("Bookmark restoration, analyzer, cached resume and destinations passed")
         for width in (1440,1280,1024,768,390,320):
             page.set_viewport_size({"width":width,"height":860})
-            for label in ("Dashboard","Focus list","Focus timer","My repositories","Settings","Learning lab"):
+            for label in ("Dashboard","Focus list","Focus timer","My repositories","Settings","Learning lab","Saved repositories","Analysis history","Profile","Architecture lab","Code explorer","Codebase Copilot"):
                 if width <= 900:
                     button("Open navigation")
                     page.locator("dialog[open]").get_by_text(label,exact=True).click()
@@ -173,8 +196,18 @@ def main():
                     nav(label)
                 expect(page.get_by_role("link",name=label,exact=False).first if width>900 else page.locator(".top")).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(width,label)
+                if width==390 and label=="Architecture lab":
+                    expect(frame.locator("#mermaidContainer")).to_be_visible()
+                    frame.locator("#toggleExplorer").click()
+                    expect(frame.locator("#fileTreeContainer")).to_be_visible()
+                    frame.locator("#fileTreeContainer").get_by_text("main.py",exact=True).first.click()
+                    expect(frame.locator("#explorerPanel")).to_be_hidden()
+                    expect(frame.locator("#codeViewerBlock")).to_contain_text("return round(total)")
+                    shot("mobile-code")
                 if width==390 and label=="Dashboard":
                     shot("mobile")
+                if width==390 and label=="My repositories":
+                    shot("mobile-library")
         print("Settings, filters, drawer and six responsive widths passed")
         page.set_viewport_size({"width":1280,"height":900})
         button("Log out")
