@@ -170,7 +170,7 @@ def analyze(payload: IngestRequest, owner: str):
             "files_by_path": {f["path"]: f for f in scan_data["files"]},
         }
 
-        return {
+        result = {
             "status": "success",
             "repo_id": repo_id,
             "repo_name": scan_data["repo_name"],
@@ -186,6 +186,8 @@ def analyze(payload: IngestRequest, owner: str):
             "ai_provider": llm_service.active_provider,
         }
 
+        REPO_CACHE[repo_id]["result"] = result
+        return result
     except (HTTPException, Cancelled):
         raise
     except ValueError as ve:
@@ -193,6 +195,15 @@ def analyze(payload: IngestRequest, owner: str):
     except Exception as e:
         logger.exception("Repository processing failed")
         raise HTTPException(status_code=500, detail="Failed to process repository. Check the server log.")
+
+
+@router.get("/{repo_id}/resume")
+async def resume_repository(repo_id: str, owner: str = Depends(current_user)):
+    """Replay only the original ingest response. Never serialize the internal cache."""
+    entry = REPO_CACHE.get(repo_id)
+    if not entry or entry["owner"] != owner:
+        raise HTTPException(status_code=404, detail="Cached analysis unavailable. Reanalyze this repository to continue.")
+    return entry["result"]
 
 
 @router.get("/{repo_id}/tree")
