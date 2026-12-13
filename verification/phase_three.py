@@ -16,6 +16,7 @@ def main():
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         rows = {}
+        unavailable = False
         user = {"id":"fixture","email":"student@example.test","user_metadata":{"full_name":"Mira Roy"},"app_metadata":{},"aud":"authenticated"}
         token = ".".join((encode({"alg":"HS256","typ":"JWT"}),encode({"sub":"fixture","exp":int(time.time())+3600,"role":"authenticated"}),"c2ln"))
         page.route("**/api/auth/config", lambda r:r.fulfill(json={"url":"https://fixture.supabase.co","key":"sb_publishable_fixture"}))
@@ -29,6 +30,9 @@ def main():
                 return route.fulfill(json=user)
             assert req.headers.get("authorization") == "Bearer "+token
             if req.method == "GET":
+                assert parse_qs(url.query)["owner_id"] == ["eq."+user["id"]]
+                if unavailable:
+                    return route.fulfill(status=503,json={"message":"Temporarily unavailable"})
                 return route.fulfill(json=list(rows.values()))
             if req.method == "POST":
                 row = dict(req.post_data_json,revision=1)
@@ -172,6 +176,36 @@ def main():
                 if width==390 and label=="Dashboard":
                     shot("mobile")
         print("Settings, filters, drawer and six responsive widths passed")
+        page.set_viewport_size({"width":1280,"height":900})
+        button("Log out")
+        expect(page).to_have_url(base+"/")
+        previous = rows
+        rows = {}
+        user = dict(user, id="second", email="other@example.test",user_metadata={"full_name":"Kai"})
+        token = ".".join((encode({"alg":"HS256","typ":"JWT"}),encode({"sub":"second","exp":int(time.time())+3600,"role":"authenticated"}),"c2ln"))
+        unavailable = True
+        page.goto(base+"/login")
+        page.get_by_label("Email address").fill(user["email"])
+        page.locator("#password").fill("sample-password")
+        page.get_by_role("button",name="Sign in").click()
+        expect(page.get_by_role("alert")).to_contain_text("sync",timeout=30000)
+        unavailable = False
+        button("Refresh")
+        button("Skip onboarding")
+        expect(page.locator("h1")).to_contain_text("Kai")
+        expect(page.get_by_text("demo/example")).to_have_count(0)
+        expect(page.get_by_role("checkbox")).to_have_count(0)
+        assert len(rows)==1 and len(previous)>1
+        nav("Focus timer")
+        page.get_by_label("Timer mode").select_option("Short break")
+        button("Start")
+        button("Pause")
+        button("Stop")
+        expect(page.get_by_text("Today 0s · This week 0s")).to_be_visible()
+        page.reload()
+        expect(page.locator("h1")).to_have_text("Focus timer")
+        expect(page.get_by_text("Today 0s · This week 0s")).to_be_visible()
+        print("Simulated account switch, sync recovery, skip and break exclusion passed")
         assert not errors,errors
         print("Onboarding and profile restoration passed")
         browser.close()
