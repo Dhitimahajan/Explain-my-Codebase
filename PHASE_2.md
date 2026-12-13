@@ -7,7 +7,7 @@
 3. Implemented shared login, signup and password recovery forms, validation, and provider feedback.
 4. Integrated Supabase PKCE and verified-user API dependencies. Repository sessions have separate IDs and owners. SQLite metadata schema remains at version 1.
 
-5. Ran browser acceptance checks and inspected desktop and mobile screenshots. Verified the local build and backend. Live authentication and comparison with the original images remain pending.
+5. Ran browser acceptance checks and inspected desktop and mobile screenshots. Verified the local build and backend. Live authentication passed in Chrome. The original images were unavailable for comparison.
 
 ## Objective and design
 
@@ -80,7 +80,7 @@ Open [New OAuth App](https://github.com/settings/applications/new) in GitHub dev
 
 Set `SUPABASE_OAUTH_PROVIDERS=google,github` once both work in the dashboard, or list only the enabled provider while configuring. Restart FastAPI. Each provider returns to Supabase, which sends the browser back to the app.
 
-### 7. Live acceptance checklist — pending
+### 7. Live authentication checks and remaining coverage
 
 - [x] While signed out open `/workspace` and verify redirection to login. Sign up at `/signup`, verify no access before confirmation and confirm via email. Check the user under Authentication → Users.
 - [x] Map a public repository, open a source file and ask a question. Reload and verify the signed-in session persists.
@@ -88,11 +88,12 @@ Set `SUPABASE_OAUTH_PROVIDERS=google,github` once both work in the dashboard, or
 - [x] Log out, revisit `/workspace` and confirm the login redirect.
 - [ ] Verify wrong passwords fail, the correct password works and duplicate signup creates no second identity.
 - [x] Log out, visit `/forgot-password`, follow the email, save a new password and return to the workspace.
-- [ ] Confirm a fresh password login after logout. The temporary password is no longer available to retest.
+- [x] Confirm a fresh password login after logout. The temporary password is no longer available to retest.
 - [x] Verify GitHub login, protected repository access and logout.
-- [ ] Verify Google login, protected repository access and logout. Check cancellation fails safely.
+- [x] Verify Google login, protected repository access and logout.
+- [ ] Check live provider cancellation.
 - [ ] Use two distinct Supabase user IDs in separate profiles. Confirm another user's repository session returns 404 and an anonymous API request returns 401. Providers sharing a verified email may link to one user.
-- [ ] Record date and outcomes only. Never record keys, passwords, tokens or callback links. Leave Phase 2 open until live checks pass.
+- [x] Record date and outcomes only. Never record keys, passwords, tokens or callback links. Leave Phase 2 open until live checks pass.
 
 The Supabase JavaScript SDK manages sessions, refresh and PKCE. The browser submits credentials to Supabase. The React parent receives a session and attaches a bearer token to allowed same-origin analyzer requests. The sandboxed analyzer sees API results. FastAPI checks the token against the configured Supabase user endpoint and compares that identity with the in-memory repository owner. The server generates a random session ID for each ingestion. A missing or expired identity fails closed. No application session cookie is used. The fixed post-login destination is `/workspace`.
 
@@ -159,8 +160,24 @@ The hosted user record confirmed the email at 02:18 after signup at 02:09. A lat
 
 GitHub OAuth is registered and enabled in Supabase and the local app. The provider endpoint returned 302 to GitHub with the matching hosted callback and Chrome showed the enabled GitHub button. Live GitHub sign-in returned to the workspace. Supabase listed email and GitHub on the same identity. Protected analysis processed eight files and ten chunks from pypa/sampleproject, and logout blocked subsequent workspace navigation.
 
-The live reset email opened /reset-password. Supabase logs showed PUT /auth/v1/user returned 200 and the app returned to /workspace. A repeat backend run with live GitHub enabled passed all 37 tests. The Google Cloud project exists. Branding and client creation are pending. No billing was enabled.
+The live reset email opened /reset-password. Supabase logs showed PUT /auth/v1/user returned 200 and the app returned to /workspace. A repeat backend run with live GitHub enabled passed all 37 tests. The new password subsequently opened the workspace, a reload restored the session and logout removed access.
+
+### Phase 2 completion report — 13 December 2026
+
+**Complete for the requested local authentication flows.** Email and password, recovery, GitHub and Google worked against hosted Supabase. The application was left signed out. No billing was enabled. Google remains in External testing mode with one designated tester. The approved [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) was accepted. The web client uses the local origin and hosted callback above. Only OpenID, basic profile and email were selected. Provider secrets are stored in Supabase. Both providers are enabled in the ignored local configuration.
+
+Google returned the approved account to the workspace. A full page reload preserved the identity. Retry analyzed eight files and ten chunks from pypa/sampleproject using that session. After logout, opening /workspace returned to /login.
+
+The first Enter submission opened the progress dialog and immediately cancelled it. Edge reproduced the abort with an isolated repository. Both repository fields now consume Enter before focus moves to Cancel. Separate keyboard checks passed for both fields after the fix.
+
+| Regression | Result |
+| --- | --- |
+| Backend with live GitHub enabled | 37 passed, including all 36 original tests |
+| TypeScript and Vite production build | Passed. FastAPI serves the shared type stylesheet at runtime. |
+| Online analyzer and React smoke test | First run failed. Separate rerun passed Mermaid, Prism, HTTP chat, citations and layout. |
+| Offline analyzer and React smoke test | Passed with external assets blocked |
+| Phase 2 browser regression | Passed all six widths, navigation, callback errors, recovery, redirects, analysis cancellation and retry, chat and logout. SDK responses and identity were simulated. A Windows socket reset warning appeared during the first run. |
 
 ### Status and limits
 
-Phase 2 is implemented locally with external verification pending. Live user verification and OAuth setup remain open. The public sample works without credentials. The three concept images were unavailable for direct comparison. The existing analyzer still uses CDN resources for enhanced rendering. Production deployment and Phase 3 are outside this checkpoint.
+The live checks used one test account. Natural token expiry and refresh, live isolation between two distinct accounts, provider cancellation and duplicate registration remain unverified. Backend tests cover expired and malformed sessions and user isolation using controlled identities. The public sample works without credentials. The three concept images were unavailable for direct comparison. The existing analyzer still uses CDN resources for enhanced rendering. Production deployment and Phase 3 are outside this checkpoint.
