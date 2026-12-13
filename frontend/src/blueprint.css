@@ -235,3 +235,104 @@
     left: 10px;
   }
 }
+
+/* Local Google Sans Medium, distributed with /assets/GoogleSans-OFL.txt. */
+@font-face {
+  font-family: "Google Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./brands/GoogleSans-Medium.woff2") format("woff2");
+}
+.connectDivider {
+  color: #566756;
+  font:
+    500 12px/1 Inter,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border: 0;
+  margin: 18px 0 13px;
+}
+.connectDivider::before,
+.connectDivider::after {
+  content: "";
+  height: 1px;
+  background: #c7cec0;
+  flex: 1;
+}
+.connectDivider span {
+  padding: 0;
+}
+.auth .providerButton {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  column-gap: 10px;
+  font:
+    500 14px/20px "Google Sans",
+    Inter,
+    sans-serif;
+  color: #1f1f1f;
+  padding: 11px 12px;
+  min-height: 46px;
+  border: 1px solid #747775;
+  background: white;
+  margin: 6px 0;
+  border-radius: 7px;
+}
+.providerButton img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.auth .providerButton:enabled:is(:hover, :focus-visible) {
+  border-color: var(--forest);
+  background-color: #eef3e9;
+  background-image: linear-gradient(to right, white 37px, transparent 68px);
+  box-shadow: inset 0 0 0 1px var(--forest);
+}
+.auth .providerButton:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+.auth .providerButton:enabled:active {
+  background-color: #dce8d6;
+  transform: translateY(1px);
+}
+.auth .providerButton[aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+  border-color: var(--forest);
+}
+.auth .connectionSpinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #c5d4be;
+  border-top-color: var(--forest);
+  border-radius: 50%;
+  justify-self: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth .providerButton {
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease,
+      transform 0.1s ease;
+  }
+  .connectionSpinner {
+    animation: connectTurn 0.85s linear infinite;
+  }
+  @keyframes connectTurn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth .providerButton:enabled:active {
+    transform: none;
+  }
+}

@@ -4,6 +4,17 @@ import Example from "./Example";
 import { settings, callback } from "./auth";
 import "./blueprint.css";
 
+const brands = {
+  google: {
+    label: "Google",
+    logo: new URL("./brands/google.svg", import.meta.url).href,
+  },
+  github: {
+    label: "GitHub",
+    logo: new URL("./brands/github.svg", import.meta.url).href,
+  },
+};
+
 const steps = {
   name: "00. Profile",
   email: "01. Identity",
@@ -102,6 +113,7 @@ export default function AuthPage({
     [invalid, mark] = useState(false),
     [success, confirm] = useState(false);
   const [mismatch, setMismatch] = useState(false);
+  const [connecting, connect] = useState<keyof typeof brands | null>(null);
   const [busy, wait] = useState(false),
     [message, say] = useState(""),
     [error, fail] = useState("");
@@ -191,6 +203,8 @@ export default function AuthPage({
   }
   async function social(provider: "google" | "github") {
     wait(true);
+    connect(provider);
+    fail("");
     try {
       const { client } = await settings;
       if (!client) throw Error();
@@ -200,6 +214,7 @@ export default function AuthPage({
       });
       if (r.error) throw r.error;
     } catch {
+      connect(null);
       fail("Provider sign-in is unavailable.");
       wait(false);
     }
@@ -336,7 +351,7 @@ export default function AuthPage({
           <button className="btn" disabled={busy}>
             {success
               ? "Signed in"
-              : busy
+              : busy && !connecting
                 ? "Please wait…"
                 : signup
                   ? "Create account"
@@ -355,18 +370,26 @@ export default function AuthPage({
           {message && <p role="status">{message}</p>}
           {(signup || login) && (
             <>
-              <div className="divider">
-                <span>or</span>
+              <div className="divider connectDivider">
+                <span>or connect with</span>
               </div>
               {(["google", "github"] as const).map((p) => (
                 <button
                   key={p}
                   disabled={busy || !providers.includes(p)}
-                  className="social"
+                  className="social providerButton"
+                  aria-busy={connecting === p}
                   type="button"
                   onClick={() => social(p)}
                 >
-                  Continue with {p === "google" ? "Google" : "GitHub"}
+                  <img width="20" height="20" src={brands[p].logo} alt="" />
+                  <span>
+                    {connecting === p ? "Connecting to" : "Continue with"}{" "}
+                    {brands[p].label}
+                  </span>
+                  {connecting === p && (
+                    <span className="connectionSpinner" aria-hidden="true" />
+                  )}
                 </button>
               ))}
             </>
