@@ -25,13 +25,15 @@ Build a codebase intelligence and interactive learning platform for students, de
 - Save changes in this Desktop project using its project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
 - For future design work, aim for a distinctive, premium developer experience. Avoid generic AI styling, black-and-blue themes, excessive gradients and glassmorphism.
 
-## Commit and push strategy for Phases 3–7
+## Per-task Git workflow for Phases 3–7
 
 - Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
 - Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
-- Before an approved push, verify the repository, branch, upstream and Git author configuration. Check that GitHub links the author to `Dhitimahajan`. Review every outgoing commit, including intermediate file versions, deleted content, screenshots and messages, for secrets and sensitive files. Resolve findings before publishing.
-- Push only with owner approval to the existing development branch `codex/v2-foundation` at https://github.com/Dhitimahajan/Explain-my-Codebase.git. Use logical fast-forward batches and preserve separate commits. Compare each remote branch tip with its intended SHA before proceeding. Stop on unexpected divergence. Verify GitHub author attribution and report the hashes, outcomes and branch link.
-- Never force-push or merge into main without separate explicit approval.
+- Start each authorized phase from the current remote default branch in a separate development branch such as `codex/phase-3-workspace`. Verify the project-level remote is https://github.com/Dhitimahajan/Explain-my-Codebase.git and the Git author email is linked to `Dhitimahajan`.
+- For every task, review the diff, run the relevant checks, stage only related files and inspect the staged patch, screenshots and messages for secrets. Commit that task individually and immediately push that single commit to its development branch. The owner authorizes this workflow. Never batch pushes or defer them to the end of a phase.
+- Before starting the next task, verify the push succeeded, the remote branch tip equals the intended SHA and GitHub attributes the commit to `Dhitimahajan`. Stop and report unexpected divergence, failed checks or attribution problems.
+- When the phase is complete, compare against the current default branch, run the full regression suite and check mergeability. Open a pull request and merge with a regular merge commit only when tests and required checks pass and there are no conflicts. Verify every original commit remains reachable on the default branch and retain the development branch. Report the PR, merge SHA and checks.
+- Never squash, rebase, rewrite history, force-push, delete development branches or push development changes directly to the default branch. Preserve all original authors and timestamps.
 
 ## Working map
 
