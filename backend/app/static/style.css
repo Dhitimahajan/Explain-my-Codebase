@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Explain My Codebase — Warm Minimalist (Replit-Inspired) Design System
    ========================================================================== */
 
@@ -168,3 +168,63 @@ body {
   height: auto;
   border-radius: 8px;
 }
+
+/* Phase 1: bounded workspace, independent scrolling and accessible panel controls. */
+.hidden { display:none !important; }
+body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+#workspaceView { display:flex; flex:1 1 0; min-height:0; min-width:0; width:100%; overflow:hidden; --chat-width:28%; }
+#workspaceView > * { min-width:0; min-height:0; box-sizing:border-box; }
+#explorerPanel { flex:0 0 18%; max-width:260px; display:flex; flex-direction:column; overflow:hidden; }
+#architecturePanel { flex:1 1 0; display:flex; flex-direction:column; overflow:hidden; }
+#copilotPanel { flex:0 0 var(--chat-width); max-width:40%; display:flex; flex-direction:column; overflow:hidden; }
+#fileTreeContainer,#tabArchView,#chatMessages { flex:1 1 0; min-width:0; min-height:0; overflow:auto; }
+#chatMessages { overflow-x:hidden; overflow-wrap:anywhere; }
+#chatMessages > div,#chatMessages > div > div,#chatForm,#chatForm > div,.markdown-body { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.markdown-body pre,.markdown-body table { max-width:100%; overflow-x:auto; display:block; }
+.markdown-body img,.markdown-body svg { max-width:100%; height:auto; }
+.markdown-body .citation-link { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:left; margin:2px; }
+#suggestedChips { max-height:130px; overflow:auto; }
+#suggestedChips button,#activeFilePath { overflow-wrap:anywhere; min-width:0; }
+#chatInput { width:100%; box-sizing:border-box; }
+#workspaceTools,#diagramTools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px 10px; background:var(--bg-surface); border-bottom:1px solid var(--border-light); }
+#workspaceTools button,#diagramTools button { border:1px solid var(--border-light); border-radius:5px; padding:4px 9px; background:var(--bg-sidebar); color:var(--text-main); cursor:pointer; }
+#mermaidContainer { display:block; overflow:auto; max-width:100%; min-height:320px; }
+#mermaidContainer svg { display:block; max-width:none !important; height:auto; margin:0 auto; }
+#mermaidContainer pre { white-space:pre; overflow:auto; }
+#mermaidContainer.expanded { position:fixed; inset:60px 12px 12px; z-index:45; background:white; border:1px solid var(--border-light); padding:12px; }
+#diagramTools:has(+ .expanded) { position:fixed; top:8px; left:12px; z-index:46; }
+#tabCodeView { min-height:0; flex:1; overflow:hidden; display:flex; flex-direction:column; }
+#tabCodeView pre { overflow:auto; }
+@media(max-width:760px) { #explorerPanel { flex-basis:22%; } #copilotPanel { flex-basis:36%; } #workspaceTools label { display:none; } }
+
+#tabCodeView pre { position:relative; overflow:visible; min-width:100%; width:max-content; box-sizing:border-box; }
+#codeViewerBlock { display:block; line-height:1.5rem; white-space:pre; }
+.cited-lines { position:absolute; left:0; right:0; background:rgba(209, 173, 74, .18); border-left:3px solid #dfba56; pointer-events:none; }
+.answer-provider { display:block; color:var(--text-muted); margin-top:.5rem; }
+
+#loadingOverlay{position:fixed;inset:0;margin:auto;padding:clamp(18px,4vw,44px);width:min(92vw,560px);max-height:92vh;overflow:auto;color:#294635;background:#fffdf8;border:1px solid #a8b7a3;border-radius:14px;text-align:left;font:15px/1.5 Inter,sans-serif}
+#loadingOverlay::backdrop{background:rgba(246,243,236,.94)}
+#loadingTitle{font:bold clamp(28px,4vw,43px)/1.1 Georgia,serif;overflow-wrap:anywhere;margin:.2em 0 .65em}
+#stages{padding:0;list-style:none;display:grid;gap:4px}
+#stages li{padding:8px 12px;border-radius:5px;color:#686e65}
+#stages li.done{color:#47624f}
+#stages [aria-current=step]{font-weight:600;background:#e7ede1;color:#294635}
+#loadingSubtitle{font:13px "JetBrains Mono",monospace;margin:16px 0}
+#analysisError{color:#983d32;margin-bottom:15px;overflow-wrap:anywhere}
+#loadingOverlay button{padding:10px 16px;border:1px solid #47624f;border-radius:6px;margin-right:6px;cursor:pointer}
+#retryAnalysis{background:#294635;color:white}
+#loadingOverlay [hidden]{display:none}
+.note.tiny{font-size:17px;line-height:1.15;margin:2px 12px;transform:none}
+#tabArchView .note{font-size:23px}
+#architecturePanel{min-width:0}
+#codeViewerBlock{font-family:"JetBrains Mono",monospace}
+@media(max-width:900px){#tabCodeView .note{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ #stages li.done,#chatMessages>div,.note{animation:arrive .2s ease-out}
+ @keyframes arrive{from{opacity:.6;translate:0 3px}}
+}
+
+#mermaidContainer [data-source]{cursor:pointer}
+#mermaidContainer [data-source]:is(:hover,:focus,.mapped-file) rect{stroke:#47624f!important;stroke-width:3px!important;fill:#e7ede1!important}
+#archTitle{overflow-wrap:anywhere}
+#workspaceView #architecturePanel{min-width:0}

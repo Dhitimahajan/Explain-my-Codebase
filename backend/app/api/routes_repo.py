@@ -1,3 +1,7 @@
+from uuid import uuid4
+from fastapi import Depends, Header
+from app.core.progress import Cancelled, progress, stream_analysis
+from app.auth import current_user
 import os
 import shutil
 from pathlib import Path
@@ -5,9 +9,14 @@ from typing import Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.config import REPOS_DIR
+from app.config import REPOS_DIR, LOCAL_REPO_ROOT
+from app.db import record_repository
+import logging
+from hashlib import sha256
+logger = logging.getLogger(__name__)
 from app.core.ingester import clone_github_repo, scan_repository, sanitize_repo_name
 from app.core.tree_builder import build_file_tree, extract_architecture_modules
+from app.core.evidence import python_calls
 from app.core.chunker import chunk_all_files
 from app.core.vector_store import get_or_create_vector_store
 from app.core.llm_service import llm_service
@@ -57,7 +66,14 @@ async def get_sample_repositories():
 
 
 @router.post("/ingest")
-async def ingest_repository(payload: IngestRequest):
+def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user),
+                      accept: str = Header(default="")):
+    if accept == "application/x-ndjson":
+        return stream_analysis(analyze, payload, owner)
+    return analyze(payload, owner)
+
+
+def analyze(payload: IngestRequest, owner: str):
     """
     Ingests, filters, indexes a GitHub repo or local path,
     and returns its architecture overview, file tree, and metrics.
@@ -67,13 +83,15 @@ async def ingest_repository(payload: IngestRequest):
     source_url: str = ""
 
     try:
+        if sum(bool(x) for x in (payload.sample_key, payload.repo_url, payload.local_path)) != 1:
+            raise HTTPException(400, "Provide exactly one repository source.")
         if payload.sample_key:
             sample = next((s for s in SAMPLE_REPOS if s["key"] == payload.sample_key), None)
             if not sample:
                 raise HTTPException(status_code=404, detail="Sample repository not found")
             source_url = sample["url"]
             repo_path = clone_github_repo(source_url)
-            repo_id = sanitize_repo_name(source_url)
+            repo_id = repo_path.name
         elif payload.repo_url:
             source_url = payload.repo_url.strip()
             # If user pasted sample key into url input
@@ -81,49 +99,69 @@ async def ingest_repository(payload: IngestRequest):
             if sample:
                 source_url = sample["url"]
             repo_path = clone_github_repo(source_url)
-            repo_id = sanitize_repo_name(source_url)
+            repo_id = repo_path.name
         elif payload.local_path:
-            local = Path(payload.local_path)
+            if not LOCAL_REPO_ROOT:
+                raise HTTPException(403, "Local ingestion is disabled. Configure LOCAL_REPO_ROOT for local development.")
+            local = Path(payload.local_path).resolve()
+            if not local.is_relative_to(Path(LOCAL_REPO_ROOT).resolve()):
+                raise HTTPException(403, "Path is outside the configured workspace.")
             if not local.exists() or not local.is_dir():
                 raise HTTPException(status_code=400, detail=f"Local path '{payload.local_path}' does not exist.")
             repo_path = local
-            repo_id = sanitize_repo_name(local.name)
+            repo_id = sanitize_repo_name(local.name) + "_" + sha256(str(local).encode()).hexdigest()[:12]
             source_url = str(local)
         else:
             raise HTTPException(status_code=400, detail="Please provide a repo_url, sample_key, or local_path.")
 
         # 1. Scan and filter files
+        progress("scan")
         scan_data = scan_repository(repo_path)
 
         if scan_data["total_files"] == 0:
             raise HTTPException(status_code=400, detail="No readable code files found in the specified repository.")
 
         # 2. Build hierarchical file tree & module categorization
+        progress("organize", files=scan_data["total_files"],
+                 languages=[item["language"] for item in scan_data["languages"][:5]])
         file_tree = build_file_tree(scan_data["files"])
         modules = extract_architecture_modules(scan_data["files"])
 
         # 3. Chunk files & index in Vector Store
+        progress("index", modules=len(modules))
+        metadata_id = repo_id
+        repo_id = uuid4().hex
         chunks = chunk_all_files(scan_data["files"])
         vector_store = get_or_create_vector_store(repo_id)
         vector_store.index_chunks(chunks)
 
         # 4. Generate high-level architecture overview & Mermaid diagram
+        progress("draw", chunks=len(chunks))
+        call_sites = python_calls(scan_data['files'])
         arch_overview = llm_service.generate_architecture_overview(
             repo_name=scan_data["repo_name"],
             modules=modules,
             total_loc=scan_data["total_loc"],
             languages=scan_data["languages"],
+            call_sites=call_sites,
         )
 
         # 5. Generate starter questions
+        progress("prepare")
         suggested_questions = llm_service.suggest_questions(modules)
+
+        # Persist public repository metadata only; never record local filesystem paths.
+        if not payload.local_path:
+            record_repository(metadata_id, scan_data["repo_name"], source_url, scan_data["total_files"], scan_data["total_loc"])
 
         # Cache repository metadata
         REPO_CACHE[repo_id] = {
+            "owner": owner,
             "repo_id": repo_id,
             "repo_name": scan_data["repo_name"],
             "source_url": source_url,
             "scan_data": scan_data,
+            "call_sites": call_sites,
             "file_tree": file_tree,
             "modules": modules,
             "architecture": arch_overview,
@@ -148,18 +186,19 @@ async def ingest_repository(payload: IngestRequest):
             "ai_provider": llm_service.active_provider,
         }
 
-    except HTTPException:
+    except (HTTPException, Cancelled):
         raise
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to process repository: {str(e)}")
+        logger.exception("Repository processing failed")
+        raise HTTPException(status_code=500, detail="Failed to process repository. Check the server log.")
 
 
 @router.get("/{repo_id}/tree")
-async def get_repo_tree(repo_id: str):
+async def get_repo_tree(repo_id: str, owner: str = Depends(current_user)):
     """Returns the file tree for an ingested repository."""
-    if repo_id not in REPO_CACHE:
+    if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
         raise HTTPException(status_code=404, detail="Repository not found or not yet ingested.")
     return {
         "repo_id": repo_id,
@@ -169,17 +208,17 @@ async def get_repo_tree(repo_id: str):
 
 
 @router.get("/{repo_id}/architecture")
-async def get_repo_architecture(repo_id: str):
+async def get_repo_architecture(repo_id: str, owner: str = Depends(current_user)):
     """Returns the architecture overview and Mermaid diagram."""
-    if repo_id not in REPO_CACHE:
+    if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
         raise HTTPException(status_code=404, detail="Repository not found or not yet ingested.")
     return REPO_CACHE[repo_id]["architecture"]
 
 
 @router.get("/{repo_id}/file")
-async def get_file_content(repo_id: str, path: str = Query(..., description="Relative file path")):
+async def get_file_content(repo_id: str, path: str = Query(..., description="Relative file path"), owner: str = Depends(current_user)):
     """Returns file content for the in-app code viewer with traversal prevention."""
-    if repo_id not in REPO_CACHE:
+    if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
         raise HTTPException(status_code=404, detail="Repository not found.")
     
     normalized_path = path.replace("\\", "/").strip("/")

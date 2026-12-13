@@ -1,9 +1,12 @@
+from app.core.progress import progress
 import io
 import os
 import re
 import stat
 import shutil
-import subprocess
+import tempfile
+import hashlib
+import threading
 import zipfile
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
@@ -120,6 +123,8 @@ def parse_github_url(repo_url: str) -> Tuple[str, str, str]:
     if re.match(r"^[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+$", raw):
         owner, repo = raw.split("/", 1)
         repo = re.sub(r"\.git$", "", repo)
+        if owner in (".", "..") or repo in ("", ".", ".."):
+            raise ValueError("Invalid repository name.")
         return f"https://github.com/{owner}/{repo}", owner, repo
 
     parsed = re.match(r"^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+?)(?:\.git|\/)?$", raw)
@@ -127,6 +132,8 @@ def parse_github_url(repo_url: str) -> Tuple[str, str, str]:
         raise ValueError("Please provide a valid public GitHub URL (e.g. https://github.com/owner/repository).")
 
     owner, repo = parsed.group(1), parsed.group(2)
+    if owner in (".", "..") or repo in ("", ".", ".."):
+        raise ValueError("Invalid repository name.")
     return f"https://github.com/{owner}/{repo}", owner, repo
 
 
@@ -171,14 +178,16 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
                 last_error = "GitHub access was rate-limited or forbidden. Please wait a few minutes or provide a GITHUB_TOKEN."
             else:
                 last_error = f"GitHub returned HTTP status {resp.status_code} while fetching archive."
+            resp.close()
         except requests.exceptions.Timeout:
             last_error = f"Connection to GitHub timed out while downloading '{owner}/{repo}'."
         except requests.exceptions.RequestException as e:
-            last_error = f"Network error connecting to GitHub: {str(e)}"
+            last_error = "Failed to connect to GitHub. Check your internet connection and retry."
 
     if response is None:
         raise ValueError(last_error or f"Failed to download repository '{owner}/{repo}'.")
 
+    progress("download")
     # Read stream with size limit check
     max_bytes = MAX_REPO_SIZE_MB * 1024 * 1024
     total_bytes = 0
@@ -186,6 +195,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     try:
         for chunk in response.iter_content(chunk_size=65536):
+            progress()
             if chunk:
                 total_bytes += len(chunk)
                 if total_bytes > max_bytes:
@@ -218,6 +228,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     # Extract all files safely
     for member in zf.infolist():
+        progress()
         rel_path = member.filename
         if top_dir and rel_path.startswith(top_dir):
             rel_path = rel_path[len(top_dir):]
@@ -227,7 +238,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
         # Prevent Path Traversal (Zip Slip vulnerability)
         out_file = (target_dir / rel_path).resolve()
-        if not str(out_file).startswith(str(target_dir_resolved)):
+        if not out_file.is_relative_to(target_dir_resolved) or stat.S_ISLNK(member.external_attr >> 16) or "\\" in rel_path:
             raise ValueError(f"Security error: ZIP archive contains illegal traversal path '{member.filename}'.")
 
         out_file.parent.mkdir(parents=True, exist_ok=True)
@@ -237,45 +248,24 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     return target_dir
 
 
+_download_lock = threading.Lock()
+
+
 def clone_github_repo(repo_url: str) -> Path:
-    """
-    Ingests a GitHub repository.
-    Uses pure-Python HTTPS archive streaming first (100% Vercel & serverless compatible without Git).
-    Falls back to shallow git clone only if git executable is locally installed.
-    """
+    """Download into a staging directory; never reuse a partial archive."""
     clean_url, owner, repo = parse_github_url(repo_url)
-    repo_id = sanitize_repo_name(clean_url)
+    repo_id = sanitize_repo_name(clean_url) + "_" + hashlib.sha256(clean_url.lower().encode()).hexdigest()[:12]
     target_dir = REPOS_DIR / repo_id
-
-    # If already cloned/downloaded recently and has files, return cached target
-    if target_dir.exists() and any(target_dir.iterdir()):
-        return target_dir
-
-    safe_delete_tree(target_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1. Primary method: Zero-dependency HTTPS Archive Download (Works on Vercel)
-    try:
-        return download_github_zip(owner, repo, target_dir)
-    except Exception as zip_err:
-        # 2. Secondary fallback: Git CLI (only if git executable actually exists locally)
-        git_path = shutil.which("git")
-        if git_path:
-            try:
-                safe_delete_tree(target_dir)
-                target_dir.mkdir(parents=True, exist_ok=True)
-                git_url = f"{clean_url}.git"
-                git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-                cmd = ["git", "clone", "--depth", "1", "--single-branch", "--no-tags", git_url, str(target_dir)]
-                res = subprocess.run(cmd, capture_output=True, text=True, env=git_env, timeout=30)
-                if res.returncode == 0:
-                    return target_dir
-            except Exception:
-                pass
-
-        # If both fail or git is not present, raise the clear zip_err
-        safe_delete_tree(target_dir)
-        raise ValueError(str(zip_err))
+    progress("connect", repository=repo)
+    with _download_lock:
+        with tempfile.TemporaryDirectory(dir=REPOS_DIR) as temp:
+            staging = Path(temp) / "source"
+            staging.mkdir()
+            download_github_zip(owner, repo, staging)
+            progress()
+            safe_delete_tree(target_dir)
+            staging.rename(target_dir)
+    return target_dir
 
 
 def scan_repository(repo_path: Path) -> Dict[str, Any]:
@@ -290,10 +280,11 @@ def scan_repository(repo_path: Path) -> Dict[str, Any]:
         # In-place filter ignored directories
         dirs[:] = [
             d for d in dirs 
-            if d.lower() not in IGNORED_DIRS and not d.startswith(".")
+            if d.lower() not in IGNORED_DIRS and not d.startswith(".") and not (Path(root) / d).is_symlink()
         ]
 
         for file_name in files:
+            progress()
             if len(code_files) >= MAX_FILES_TO_SCAN:
                 break
 
@@ -306,6 +297,8 @@ def scan_repository(repo_path: Path) -> Dict[str, Any]:
                 continue
 
             full_path = Path(root) / file_name
+            if full_path.is_symlink() or not full_path.resolve().is_relative_to(repo_path.resolve()):
+                continue
             try:
                 file_size_kb = full_path.stat().st_size / 1024
                 if file_size_kb > MAX_FILE_SIZE_KB:

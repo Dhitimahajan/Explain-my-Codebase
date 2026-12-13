@@ -1,0 +1,42 @@
+@font-face {
+  font-family: Caveat;
+  src: url("/api/fonts/caveat.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/api/fonts/inter.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/api/fonts/jetbrains-mono.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+.note,
+.story .note {
+  font:
+    normal 700 clamp(23px, 2vw, 30px)/1.2 Caveat,
+    cursive;
+  color: #8b4513;
+  letter-spacing: normal;
+  transform: rotate(-2deg);
+  display: inline-block;
+  margin: 0 0 12px;
+}
+code,
+pre,
+small,
+.mono,
+.eyebrow,
+.example figcaption,
+.example .node text,
+.preview aside button {
+  font-family: "JetBrains Mono", monospace;
+}

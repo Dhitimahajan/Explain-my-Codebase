@@ -1,4 +1,5 @@
 import sys
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -60,6 +61,7 @@ def test_sanitize_repo_name():
     assert sanitize_repo_name("../../etc/passwd") == "______etc_passwd"
 
 
+@pytest.mark.skipif(os.getenv("RUN_LIVE_GITHUB_TESTS") != "1", reason="Live GitHub test is opt-in")
 def test_real_github_zip_download_no_git():
     """Verify real public GitHub repo download and extraction without Git binary."""
     with tempfile.TemporaryDirectory() as tmp_dir:
@@ -79,6 +81,7 @@ def test_real_github_zip_download_no_git():
         assert scan["total_files"] >= 1
 
 
+@pytest.mark.skipif(os.getenv("RUN_LIVE_GITHUB_TESTS") != "1", reason="Live GitHub test is opt-in")
 def test_nonexistent_github_repo():
     """Verify clear error message when repository does not exist."""
     with tempfile.TemporaryDirectory() as tmp_dir:
@@ -90,6 +93,7 @@ def test_nonexistent_github_repo():
         assert "not found" in str(excinfo.value).lower() or "failed" in str(excinfo.value).lower()
 
 
+@pytest.mark.skipif(os.getenv("RUN_LIVE_GITHUB_TESTS") != "1", reason="Live GitHub test is opt-in")
 def test_clone_github_repo_wrapper():
     """Verify clone_github_repo wrapper works end-to-end with real GitHub repo."""
     repo_path = clone_github_repo("https://github.com/octocat/Hello-World")

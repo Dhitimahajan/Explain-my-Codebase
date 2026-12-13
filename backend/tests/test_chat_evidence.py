@@ -1,0 +1,144 @@
+from unittest.mock import Mock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.llm_service import llm_service, LOCAL_PROVIDER
+from app.main import app
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    source = tmp_path / "example"
+    source.mkdir()
+    (source / "main.py").write_text(
+        "def double_total(total):\n    return total * 2\n\n"
+        "def checkout(total):\n    return double_total(total)\n"
+    )
+    (source / "auth.py").write_text("def login(user):\n    return user.name\n")
+    (source / "LICENSE.txt").write_text("MIT License\nPermission for authentication and checkout software.")
+    (source / "manifest.json").write_text("{}")
+    monkeypatch.setattr("app.api.routes_repo.LOCAL_REPO_ROOT", str(source))
+    client = TestClient(app)
+    response = client.post("/api/repo/ingest", json={"local_path": str(source)})
+    response.raise_for_status()
+    return client, response.json()
+
+
+def chat(repo, question):
+    client, data = repo
+    response = client.post("/api/chat/query", json={"repo_id": data["repo_id"], "query": question})
+    response.raise_for_status()
+    return response.json()
+
+
+@pytest.mark.parametrize("greeting", ["hello", " HEY there!! ", "Good morning 👋"])
+def test_greetings_bypass_search_and_cloud(repo, monkeypatch, greeting):
+    monkeypatch.setattr("app.api.routes_chat.get_or_create_vector_store",
+                        Mock(side_effect=AssertionError("unexpected retrieval")))
+    provider = Mock()
+    monkeypatch.setattr(llm_service, "openai_client", provider)
+    reply = chat(repo, greeting)
+    assert reply["answer"].startswith("Hello!")
+    assert reply["provider"] == LOCAL_PROVIDER
+    assert reply["citations"] == reply["retrieved_chunks"] == []
+    provider.chat.completions.create.assert_not_called()
+
+
+def test_mixed_greeting_and_targeted_source(repo):
+    reply = chat(repo, "Hello, what does doubleTotal do?")
+    assert "applies `*` to `total` and `2`" in reply["answer"]
+    assert "return total * 2" in reply["answer"]
+    assert not reply["answer"].startswith("Hello!")
+    ref, = reply["citations"]
+    assert (ref["file_path"], ref["start_line"], ref["end_line"]) == ("main.py", 1, 2)
+    client, data = repo
+    content = client.get(f'/api/repo/{data["repo_id"]}/file', params={"path": ref["file_path"]}).json()["content"]
+    for line in content.splitlines()[ref["start_line"]-1:ref["end_line"]]:
+        assert line in reply["answer"]
+
+
+def test_relevance_and_legal_intent(repo):
+    auth = chat(repo, "Where does authentication happen?")
+    assert auth["citations"][0]["file_path"] == "auth.py"
+    assert "user.name" in auth["answer"]
+    assert all(c["file_path"] != "LICENSE.txt" for c in auth["retrieved_chunks"])
+    license_reply = chat(repo, "Which license does this project use?")
+    assert license_reply["citations"][0]["file_path"] == "LICENSE.txt"
+    assert "MIT License" in license_reply["answer"]
+
+
+def test_unknown_topic_abstains(repo):
+    reply = chat(repo, "Where is kubernetes configured?")
+    assert reply["citations"] == reply["retrieved_chunks"] == []
+    assert "couldn't find" in reply["answer"]
+
+
+def test_trace_uses_a_real_call_without_assuming_other_layers(repo):
+    client, data = repo
+    trace = chat(repo, "Trace checkout")
+    ref, = trace["citations"]
+    assert ref["preview"] == "main.py:5-5"
+    assert "double_total" in trace["answer"]
+    assert "main.py:5-5" in data["architecture"]["sequence_diagram"]
+    assert data["architecture"]["sequence_diagram"].count("->>") == 1
+    assert "-->" not in data["architecture"]["mermaid_diagram"]
+    for topic in ["checkout", "database"]:
+        flow = client.post("/api/chat/explain-flow", json={"repo_id": data["repo_id"], "topic": topic}).json()
+        assert flow["citations"] == (trace["citations"] if topic == "checkout" else [])
+
+
+def test_no_fictional_extension_or_sequence(repo, tmp_path, monkeypatch):
+    source = tmp_path / "manifest-only"
+    source.mkdir()
+    (source / "manifest.json").write_text("{}")
+    monkeypatch.setattr("app.api.routes_repo.LOCAL_REPO_ROOT", str(source))
+    result = repo[0].post("/api/repo/ingest", json={"local_path": str(source)}).json()
+    assert result["architecture"]["sequence_diagram"] == ""
+    assert "popup" not in str(result["architecture"])
+    assert "Chrome" not in str(result["architecture"])
+
+
+@pytest.mark.parametrize("source_id", [1, 99])
+def test_provider_citations_resolve_or_fall_back(repo, monkeypatch, source_id):
+    provider = Mock()
+    provider.chat.completions.create.return_value.choices = [Mock()]
+    provider.chat.completions.create.return_value.choices[0].message.content = (
+        '[{"source": %d, "observation": "The expression doubles total."}]' % source_id
+    )
+    monkeypatch.setattr(llm_service, "openai_client", provider)
+    reply = chat(repo, "What does double_total do?")
+    assert reply["citations"][0]["preview"] == "main.py:1-2"
+    assert ("OpenAI" in reply["provider"]) == (source_id == 1)
+    assert ("return total * 2" in reply["answer"]) == (source_id != 1)
+
+
+
+def test_large_early_file_cannot_consume_entire_index(monkeypatch):
+    from app.core import chunker
+
+    monkeypatch.setattr(chunker, "MAX_TOTAL_CHUNKS", 2)
+    files = [{"path": "a.py", "language": "Python", "content": "# example\n" * 220},
+             {"path": "z.py", "language": "Python", "content": "def later(): pass"}]
+    chunks = chunker.chunk_all_files(files)
+    assert [c["file_path"] for c in chunks] == ["a.py", "z.py"]
+
+
+def test_overview_uses_scanned_files(repo):
+    reply = chat(repo, "What is the architecture of this repository?")
+    assert "4 files" in reply["answer"]
+    assert "main.py" in reply["answer"]
+    assert "LICENSE" not in reply["answer"]
+    assert "FastAPI" not in reply["answer"]
+    assert reply["provider"] == LOCAL_PROVIDER
+
+
+
+def test_license_named_source_code_remains_searchable(tmp_path, monkeypatch):
+    (tmp_path / "license.py").write_text("def calculate_quota():\n    return 10\n")
+    monkeypatch.setattr("app.api.routes_repo.LOCAL_REPO_ROOT", str(tmp_path))
+    client = TestClient(app)
+    result = client.post("/api/repo/ingest", json={"local_path": str(tmp_path)})
+    result.raise_for_status()
+    reply = chat((client, result.json()), "Where is calculate_quota defined?")
+    assert reply["citations"][0]["file_path"] == "license.py"

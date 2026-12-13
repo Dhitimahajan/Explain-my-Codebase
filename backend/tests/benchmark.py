@@ -1,10 +1,6 @@
 import sys
-import io
 import time
 from pathlib import Path
-
-if sys.platform == "win32":
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
@@ -49,4 +45,6 @@ def benchmark():
     print(f"\n🎉 FULL PIPELINE COMPLETED IN {total_time:.2f} SECONDS TOTAL!")
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        sys.stdout.reconfigure(encoding="utf-8")
     benchmark()

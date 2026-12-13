@@ -46,7 +46,8 @@ def test_invalid_repo_url_rejected():
     res2 = client.post("/api/repo/ingest", json={"repo_url": "http://169.254.169.254/secret"})
     assert res2.status_code in (400, 500)
 
-def test_local_path_ingest_and_chat():
+def test_local_path_ingest_and_chat(monkeypatch):
+    monkeypatch.setattr("app.api.routes_repo.LOCAL_REPO_ROOT", str(BASE_DIR))
     """Verify complete ingestion and chat on local backend code."""
     res = client.post("/api/repo/ingest", json={"local_path": str(BASE_DIR)})
     assert res.status_code == 200

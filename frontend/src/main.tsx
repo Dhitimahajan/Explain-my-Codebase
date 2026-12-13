@@ -1,0 +1,129 @@
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import type { Session } from "@supabase/supabase-js";
+import { settings } from "./auth";
+import Landing from "./Landing";
+import AuthPage from "./AuthPage";
+import Workspace from "./Workspace";
+import "./style.css";
+function App() {
+  const path = location.pathname;
+  const expiredLink = path === "/auth/callback" &&
+    [location.search, location.hash.slice(1)].some(
+      (params) => new URLSearchParams(params).get("error_code") === "otp_expired",
+    );
+  const [ready, setReady] = useState(false),
+    [session, setSession] = useState<Session | null>(null),
+    [configured, configure] = useState(false),
+    [providers, setProviders] = useState<string[]>([]),
+    [error, fail] = useState("");
+  useEffect(() => {
+    let unsubscribe = () => {};
+    async function start() {
+      const { client, providers } = await settings;
+      configure(!!client);
+      setProviders(providers);
+      if (path === "/auth/callback") {
+        const code = new URLSearchParams(location.search).get("code");
+        if (!client || !code) throw Error();
+        // Supabase binds the recovery event to the PKCE flow started here.
+        let recovery = false;
+        const { data } = client.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") recovery = true;
+        });
+        const result = await client.auth.exchangeCodeForSession(code)
+          .finally(() => data.subscription.unsubscribe());
+        if (result.error || !result.data.session) throw Error();
+        const user = result.data.session.user.id;
+        if (recovery) {
+          sessionStorage.setItem("recovery", user);
+        } else {
+          const saved = localStorage.getItem("verificationRepository");
+          if (saved) {
+            localStorage.removeItem("verificationRepository");
+            try {
+              const pending = JSON.parse(saved);
+              if (pending.user === user && pending.expires > Date.now() &&
+                  !sessionStorage.getItem("pendingRepository")) {
+                sessionStorage.setItem("pendingRepository", pending.repo);
+              }
+            } catch {
+              // An unreadable hint must never block an authenticated session.
+            }
+          }
+        }
+        location.replace(recovery ? "/reset-password" : "/workspace");
+        return;
+      }
+      if (client) {
+        const { data } = client.auth.onAuthStateChange((event, next) => {
+          if (event === "SIGNED_OUT") {
+            sessionStorage.removeItem("recovery");
+            sessionStorage.removeItem("pendingRepository");
+            localStorage.removeItem("verificationRepository");
+            if (path === "/workspace") {
+              location.replace("/");
+              return;
+            }
+          }
+          setSession(next);
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
+        const result = await client.auth.getSession();
+        setSession(result.data.session);
+      }
+      setReady(true);
+    }
+    start().catch(() => {
+      fail(
+        "This session or email link could not be opened. Request a fresh link or sign in again.",
+      );
+      setReady(true);
+    });
+    return () => unsubscribe();
+  }, [path]);
+  useEffect(() => {
+    if (ready && path === "/workspace" && !session) location.replace("/login");
+  }, [ready, path, session]);
+  if (path === "/" || path === "/demo") return <Landing session={!!session} />;
+  if (
+    error ||
+    (path === "/reset-password" &&
+      ready &&
+      (!session || sessionStorage.getItem("recovery") !== session.user.id))
+  )
+    return (
+      <main>
+        <section>
+          <h2>Link unavailable.</h2>
+          {expiredLink ? (
+            <>
+              <p>This email link has expired or was already used. If you confirmed your email, try signing in. For a password reset, request a fresh link.</p>
+              <a className="btn" href="/login">Sign in</a>{" "}
+              <a href="/forgot-password">Request a recovery link</a>
+            </>
+          ) : (
+            <>
+              <p>{error || "Open the recovery link from your email."}</p>
+              <a className="btn" href="/forgot-password">
+                Request a recovery link
+              </a>{" "}
+              <a href="/login">Sign in</a>
+            </>
+          )}
+        </section>
+      </main>
+    );
+  if (!ready || path === "/auth/callback")
+    return <p role="status">Opening your session…</p>;
+  if (path === "/workspace")
+    return session ? (
+      <Workspace email={session.user.email || "Workspace"} />
+    ) : null;
+  if (
+    ["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)
+  )
+    return <AuthPage configured={configured} providers={providers} />;
+  return <a href="/">Page unavailable · Return home</a>;
+}
+createRoot(document.getElementById("root")!).render(<App />);

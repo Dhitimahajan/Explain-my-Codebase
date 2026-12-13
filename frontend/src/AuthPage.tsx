@@ -1,0 +1,340 @@
+import { useState, type FormEvent } from "react";
+import { Brand } from "./Brand";
+import Example from "./Example";
+import { settings, callback } from "./auth";
+function Field({
+  name,
+  title,
+  type = "text",
+  auto,
+}: {
+  name: string;
+  title: string;
+  type?: string;
+  auto: string;
+}) {
+  const [visible, set] = useState(false);
+  return (
+    <>
+      <label htmlFor={name}>{title}</label>
+      <div className="field">
+        <input
+          required
+          id={name}
+          name={name}
+          autoComplete={auto}
+          type={visible ? "text" : type}
+          minLength={auto === "new-password" ? 8 : undefined}
+        />
+        {type === "password" && (
+          <button
+            className="show"
+            type="button"
+            aria-label={(visible ? "Hide " : "Show ") + title}
+            onClick={() => set(!visible)}
+          >
+            {visible ? "Hide" : "Show"}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+export default function AuthPage({
+  configured,
+  providers,
+}: {
+  configured: boolean;
+  providers: string[];
+}) {
+  const path = location.pathname,
+    signup = path === "/signup",
+    forgot = path === "/forgot-password",
+    reset = path === "/reset-password",
+    login = path === "/login";
+  const title = signup
+    ? "Create your account."
+    : forgot
+      ? "Recover your account."
+      : reset
+        ? "Choose a new password."
+        : "Welcome back.";
+  const [field, focus] = useState(""),
+    [strength, rate] = useState(0),
+    [invalid, mark] = useState(false),
+    [success, confirm] = useState(false);
+  const [busy, wait] = useState(false),
+    [message, say] = useState(""),
+    [error, fail] = useState("");
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    mark(false);
+    fail("");
+    say("");
+    const data = new FormData(e.currentTarget),
+      value = (n: string) => String(data.get(n) || ""),
+      email = value("email").trim(),
+      password = value("password");
+    if (signup && !value("name").trim()) {
+      fail("Enter your full name.");
+      return;
+    }
+    if ((signup || reset) && password !== value("confirm")) {
+      focus("confirm");
+      mark(true);
+      fail("The passwords must match.");
+      return;
+    }
+    const { client } = await settings;
+    if (!client) {
+      fail(
+        "Account access requires a configured Supabase project. You can explore the public demo.",
+      );
+      return;
+    }
+    wait(true);
+    try {
+      if (forgot) {
+        const r = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: callback + "?flow=recovery",
+        });
+        if (r.error) throw r.error;
+        say("If an account exists, check your email for a recovery link.");
+      } else if (reset) {
+        const r = await client.auth.updateUser({ password });
+        if (r.error) throw r.error;
+        sessionStorage.removeItem("recovery");
+        location.replace("/workspace");
+      } else if (signup) {
+        const r = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: callback,
+            data: { full_name: value("name").trim() },
+          },
+        });
+        if (r.error) throw r.error;
+        if (r.data.session) location.replace("/workspace");
+        else {
+          // Verification emails can open a new tab, which has separate session storage.
+          const repo = sessionStorage.getItem("pendingRepository");
+          if (repo && r.data.user?.id) {
+            localStorage.setItem("verificationRepository", JSON.stringify({
+              repo, user: r.data.user.id, expires: Date.now() + 3600000,
+            }));
+          }
+          say("Check your email to continue if verification is required.");
+        }
+      } else {
+        const r = await client.auth.signInWithPassword({ email, password });
+        if (r.error || !r.data.session) throw Error();
+        confirm(true);
+        await new Promise((resolve) => setTimeout(resolve, 220));
+        location.replace("/workspace");
+      }
+    } catch {
+      mark(true);
+      fail(
+        login
+          ? "Sign-in failed. Check your details and connection."
+          : "This request could not be completed. Check your details or request a fresh link.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  async function social(provider: "google" | "github") {
+    wait(true);
+    try {
+      const { client } = await settings;
+      if (!client) throw Error();
+      const r = await client.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: callback },
+      });
+      if (r.error) throw r.error;
+    } catch {
+      fail("Provider sign-in is unavailable.");
+      wait(false);
+    }
+  }
+  return (
+    <main className={success ? "auth connected" : "auth"}>
+      <aside className="story">
+        <Brand />
+        <div className="note">
+          {signup
+            ? "every developer starts somewhere."
+            : login
+              ? "back for another deep dive?"
+              : "happens to the best of us."}
+        </div>
+        <h1>
+          {signup ? (
+            <>
+              Start exploring codebases <em>with clarity.</em>
+            </>
+          ) : (
+            <>
+              Turn unfamiliar repositories into <em>visual understanding.</em>
+            </>
+          )}
+        </h1>
+        <p className="lead">
+          Explore the architecture, follow the code and see how software works
+          from the inside.
+        </p>
+        <Example compact field={field} invalid={invalid} />
+      </aside>
+      <div className="formside">
+        <form
+          aria-busy={busy}
+          className={success ? "confirmed" : ""}
+          onSubmit={submit}
+          onInvalid={(e) => {
+            focus((e.target as HTMLInputElement).name);
+            mark(true);
+          }}
+          onFocus={(e) => {
+            if (e.target instanceof HTMLInputElement) focus(e.target.name);
+          }}
+          onInput={(e) => {
+            const input = e.target as HTMLInputElement;
+            const form = e.currentTarget;
+            const confirmation = form.elements.namedItem(
+              "confirm",
+            ) as HTMLInputElement | null;
+            const password = form.elements.namedItem(
+              "password",
+            ) as HTMLInputElement | null;
+            const mismatch =
+              !!confirmation?.value && confirmation.value !== password?.value;
+            mark(mismatch);
+            fail(mismatch ? "The passwords must match." : "");
+            if (input.name === "password") {
+              const v = input.value;
+              rate(
+                v.length < 8
+                  ? 0
+                  : 1 +
+                      Number(v.length >= 12) +
+                      Number(/[a-z]/i.test(v) && /[^a-z]/i.test(v)),
+              );
+            }
+          }}
+        >
+          <h2>{title}</h2>
+          {location.search === "?expired=1" && (
+            <p role="alert">Your session expired. Sign in to continue.</p>
+          )}
+          <p>
+            {forgot
+              ? "Enter the email address associated with your account."
+              : reset
+                ? "Use at least eight characters."
+                : signup
+                  ? "Create a workspace for exploring public repositories."
+                  : "Sign in to your repository workspace."}
+          </p>
+          {signup && <Field name="name" title="Full name" auto="name" />}
+          {!reset && (
+            <Field
+              name="email"
+              title="Email address"
+              type="email"
+              auto="email"
+            />
+          )}
+          {!forgot && (
+            <Field
+              name="password"
+              title="Password"
+              type="password"
+              auto={login ? "current-password" : "new-password"}
+            />
+          )}
+          {(signup || reset) && (
+            <>
+              <div className="strength">
+                <meter
+                  min="0"
+                  max="3"
+                  value={strength}
+                  aria-label="Password strength"
+                />
+                <small>
+                  {
+                    ["At least 8 characters", "Basic", "Moderate", "Strong"][
+                      strength
+                    ]
+                  }
+                </small>
+              </div>
+              <Field
+                name="confirm"
+                title="Confirm password"
+                type="password"
+                auto="new-password"
+              />
+            </>
+          )}
+          {login && (
+            <p>
+              <a href="/forgot-password">Forgot password?</a>
+            </p>
+          )}
+          <button className="btn" disabled={busy}>
+            {success
+              ? "Signed in"
+              : busy
+                ? "Please wait…"
+                : signup
+                  ? "Create account"
+                  : forgot
+                    ? "Send recovery link"
+                    : reset
+                      ? "Save password"
+                      : "Sign in"}{" "}
+            →
+          </button>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {message && <p role="status">{message}</p>}
+          {(signup || login) && (
+            <>
+              <div className="divider">
+                <span>or</span>
+              </div>
+              {(["google", "github"] as const).map((p) => (
+                <button
+                  key={p}
+                  disabled={busy || !providers.includes(p)}
+                  className="social"
+                  type="button"
+                  onClick={() => social(p)}
+                >
+                  Continue with {p === "google" ? "Google" : "GitHub"}
+                </button>
+              ))}
+            </>
+          )}
+          {!configured && (
+            <p className="notice">
+              Account access is awaiting configuration.{" "}
+              <a href="/demo">Explore the demo</a>
+            </p>
+          )}
+          <p>
+            <a href={login ? "/signup" : "/login"}>
+              {login ? "Create an account" : "Back to sign in"}
+            </a>
+          </p>
+        </form>
+      </div>
+    </main>
+  );
+}

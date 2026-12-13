@@ -1,5 +1,6 @@
 import re
-from typing import List, Dict, Any
+from collections import deque
+from typing import List, Dict, Any, Iterator
 
 SYMBOL_PATTERNS = [
     # Python
@@ -40,11 +41,11 @@ def detect_symbol(line: str) -> str:
     return ""
 
 
-def chunk_code_file(
+def _iter_chunks(
     file_info: Dict[str, Any],
     max_lines_per_chunk: int = 70,
     overlap_lines: int = 10
-) -> List[Dict[str, Any]]:
+) -> Iterator[Dict[str, Any]]:
     """
     Chunks code files intelligently preserving function/class context and line numbers.
     """
@@ -55,7 +56,7 @@ def chunk_code_file(
     language = file_info.get("language", "")
 
     if total_lines == 0:
-        return []
+        return
 
     # If small file, return single chunk with symbol detection
     if total_lines <= max_lines_per_chunk + 20:
@@ -66,7 +67,7 @@ def chunk_code_file(
                 small_sym = s
                 break
 
-        return [{
+        yield {
             "chunk_id": f"{file_path}:1-{total_lines}",
             "file_path": file_path,
             "language": language,
@@ -75,9 +76,9 @@ def chunk_code_file(
             "symbol": small_sym or "Module",
             "content": content,
             "preview": f"{file_path}:1-{total_lines}",
-        }]
+        }
+        return
 
-    chunks: List[Dict[str, Any]] = []
     current_start = 0
 
     while current_start < total_lines:
@@ -98,7 +99,7 @@ def chunk_code_file(
         start_line_1idx = current_start + 1
         end_line_1idx = current_end
 
-        chunks.append({
+        yield {
             "chunk_id": f"{file_path}:{start_line_1idx}-{end_line_1idx}",
             "file_path": file_path,
             "language": language,
@@ -107,22 +108,26 @@ def chunk_code_file(
             "symbol": primary_symbol,
             "content": chunk_content,
             "preview": f"{file_path}:{start_line_1idx}-{end_line_1idx}",
-        })
+        }
 
         if current_end >= total_lines:
             break
 
         current_start = max(current_start + 1, current_end - overlap_lines)
 
-    return chunks
+
+def chunk_code_file(file_info, max_lines_per_chunk=70, overlap_lines=10):
+    return list(_iter_chunks(file_info, max_lines_per_chunk, overlap_lines))
 
 
 def chunk_all_files(code_files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Chunks all scanned repository code files with a safety cap for instant performance."""
-    all_chunks: List[Dict[str, Any]] = []
-    for file in code_files:
-        if len(all_chunks) >= MAX_TOTAL_CHUNKS:
-            break
-        chunks = chunk_code_file(file)
-        all_chunks.extend(chunks)
-    return all_chunks[:MAX_TOTAL_CHUNKS]
+    """Share the index budget across files before taking extra chunks from long ones."""
+    pending = deque(_iter_chunks(file) for file in code_files)
+    chunks = []
+    while pending and len(chunks) < MAX_TOTAL_CHUNKS:
+        source = pending.popleft()
+        chunk = next(source, None)
+        if chunk is not None:
+            chunks.append(chunk)
+            pending.append(source)
+    return chunks

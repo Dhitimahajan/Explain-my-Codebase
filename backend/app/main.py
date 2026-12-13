@@ -7,8 +7,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
 
@@ -16,6 +15,10 @@ from app.config import DEBUG, HOST, PORT
 from app.api.routes_repo import router as repo_router, REPO_CACHE
 from app.api.routes_chat import router as chat_router
 from app.core.llm_service import llm_service
+from app.auth import public_config
+from app.db import check_database
+import logging
+import sqlite3
 
 app = FastAPI(
     title="Explain My Codebase API",
@@ -23,30 +26,29 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS Middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
+# Same-origin frontend: cross-origin access is not enabled.
 # Include API Routers
 app.include_router(repo_router)
 app.include_router(chat_router)
 
 
 @app.get("/api/status")
-async def get_system_status():
+def get_system_status():
     """Returns the current system health and AI provider configuration."""
+    try:
+        check_database()
+        database_status = "ready"
+    except (OSError, sqlite3.Error):
+        logging.getLogger(__name__).exception("Database unavailable")
+        database_status = "unavailable"
     return {
-        "status": "healthy",
+        "database": database_status,
+        "status": "healthy" if database_status == "ready" else "degraded",
         "app_name": "Explain My Codebase",
         "ai_provider": llm_service.active_provider,
         "is_configured": llm_service.is_configured,
         "cached_repos_count": len(REPO_CACHE),
-        "cached_repos": list(REPO_CACHE.keys()),
+        
     }
 
 
@@ -55,13 +57,47 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-    @app.get("/")
+    @app.get("/analyzer-shell")
     async def serve_root():
-        return FileResponse(str(STATIC_DIR / "index.html"))
+        return FileResponse(str(STATIC_DIR / "index.html"), headers={"Content-Security-Policy": "frame-ancestors 'self'"})
 
     @app.get("/database_finder_bydhiti")
     async def serve_legacy_redirect():
         return RedirectResponse(url="/")
+
+
+DIST = BACKEND_DIR.parent / "frontend" / "dist"
+app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), name="frontend-assets")
+app.get("/api/auth/config")(public_config)
+
+
+@app.get("/api/fonts/{family}.woff2")
+def font(family: str):
+    if family not in {"caveat", "inter", "jetbrains-mono"}:
+        raise HTTPException(404)
+    # Sandboxed analyzer frames have an opaque origin. Only fonts are public here.
+    return FileResponse(STATIC_DIR / "fonts" / (family + ".woff2"),
+                        media_type="font/woff2", headers={"Access-Control-Allow-Origin": "*"})
+
+
+@app.get("/mark.svg")
+def favicon():
+    return FileResponse(DIST / "mark.svg")
+
+
+@app.get("/")
+@app.get("/demo")
+@app.get("/login")
+@app.get("/signup")
+@app.get("/workspace")
+@app.get("/forgot-password")
+@app.get("/reset-password")
+@app.get("/auth/callback")
+def frontend_page():
+    if not (DIST / "index.html").is_file():
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse("Build the frontend with npm ci and npm run build in frontend/.", status_code=503)
+    return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 if __name__ == "__main__":
