@@ -790,6 +790,8 @@ elements.heroAnalyzeBtn.addEventListener('click', () => {
 
 elements.heroRepoInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
+    // Opening the dialog focuses Cancel. Consume Enter before focus moves.
+    e.preventDefault();
     const url = elements.heroRepoInput.value.trim();
     if (!url) return showToast('Please enter a GitHub repository URL.', 'error');
     analyzeRepository({ repo_url: url });
@@ -804,6 +806,7 @@ elements.analyzeBtn.addEventListener('click', () => {
 
 elements.repoInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
+    e.preventDefault();
     const url = elements.repoInput.value.trim();
     if (!url) return showToast('Please enter a GitHub repository URL.', 'error');
     analyzeRepository({ repo_url: url });

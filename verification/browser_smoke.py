@@ -68,7 +68,10 @@ def serve(react):
 def check_workspace(page, base, offline):
     page.goto(base + "/analyzer-shell", wait_until="domcontentloaded", timeout=90000)
     page.locator("#heroRepoInput").fill("https://github.com/demo/example")
-    page.locator("#heroAnalyzeBtn").click()
+    if offline:
+        page.locator("#heroRepoInput").press("Enter")
+    else:
+        page.locator("#heroAnalyzeBtn").click()
     expect(page.locator("#workspaceView")).to_be_visible()
     expect(page.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
     panel = page.locator("#mermaidContainer")
