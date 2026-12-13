@@ -71,3 +71,42 @@ Implementation and automated checks passed on the development branch. Full live 
 The local visual review copy is in verification/build/phase3 (ignored). It includes recent.png for a populated dashboard, dashboard.png for an empty account, mobile.png, onboarding.png, focus.png, list.png, timer.png, library.png, details.png, saved.png, history.png, architecture.png, code.png, copilot.png, learning.png and settings.png. Screenshots show fixture identities only. Review caught an inherited login form width and a timer background override. The corrected views passed the rerun.
 
 Live authenticated workspace persistence, two distinct hosted users and natural token expiry remain unverified. Phase 2 live sign-in evidence is historical. For acceptance, sign in, save onboarding choices, add a task and bookmark, then reload and confirm they persist. Use a separate authorized account in another browser profile and check its workspace is independent. Verify that a session still works through a natural token refresh. No production deployment, main merge, live cloud model test or Phase 4 work was performed.
+
+## Phase 3.7 — The Developer Studio
+
+14 December 2026 · local review on `codex/phase-3-workspace`. The owner has paused additional pushes until visual approval. No merge, deployment, schema change, AI upgrade or Phase 4 work.
+
+### Visual review and implementation
+
+The reference pass used the running React build with FastAPI and Edge. It covered the homepage, demo, login, signup and analysis progress dialog, followed by the original workspace screens. The public product pairs large serif headings with ink notes, small working diagrams and a restricted color palette. The old workspace repeated a single table layout, lacked a clear first-use experience and gave the code viewer a dark theme. Public page implementations remain unchanged.
+
+| Area | Changes |
+| --- | --- |
+| Shared shell and dashboard | Desk.tsx, Studio.tsx and studio.css extend the ivory paper, forest ink, sage selections, JetBrains Mono labels and local Caveat 700 notes. The shortcut diagram responds to hover and keyboard focus. Its three links lead to actual studio destinations. Metrics link to the records behind them. |
+| Onboarding and identity | Preferences.tsx, Account.tsx and account.css provide a two-column setup with an evolving summary, selected choice cards, a profile monogram, real weekly activity and grouped editable settings. No extra personal data is required. |
+| Focus tools | Focus.tsx and rhythm.css add ink checkmarks, deadline emphasis, a graduated timer dial, distinct pause and break states and a receipt after a session saves. The existing timestamp model and database constraints remain in force. |
+| Learning Lab | Activity.tsx derives daily details from recorded sessions, completions and successful analyses. Choose a day by pointer or keyboard to inspect it. Bar heights are relative to the busiest day of the current week. Empty days keep a baseline and a zero label. |
+| Projects | Library.tsx and collection.css separate a module preview, saved reading list, recent activity and chronological history. The detail panel exposes supported actions. Module labels are drawn directly from analysis metadata without inferred edges. |
+| Technical views | backend/app/static/studio.css, index.html and app.js refine the dotted Mermaid canvas, panel controls, tree navigation, source gutter, syntax palette, Copilot introduction, composer, question buttons and citations. The server, renderer, retrieval and auth code remain unchanged. |
+| Empty states | Empty uses small SVG plates, an appropriate symbol and a working next step. No activity is prefilled. Illustrations are independent of measured activity. |
+
+At narrower widths the drawer replaces the rail, tools stack, and the embedded explorer and chat open one at a time below 841px. Selecting a file or citation returns the available width to the source. Keyboard users can use Enter or Space on files and folders and Escape in the compact workspace. Reduced motion is supported. Studio styling is scoped separately from public illustration classes.
+
+Screenshot review exposed a height collision from a shared illustration class, overlapping settings controls, a cache suffix in the displayed project title and transient toast coverage. The lab now has a scoped heading, settings actions follow the form, public GitHub labels use the owner and repository, and captures wait until notifications clear.
+
+### Regression evidence
+
+- TypeScript and Vite production build passed. FastAPI supplies the font stylesheet at runtime.
+- 34 passed offline and three online-only cases skipped. The live GitHub ingestion run passed five tests, including the three skipped cases. This covers 37 distinct backend tests. Python and JavaScript syntax passed.
+- Both Phase 1 browser modes passed, including source citations, alignment and layout with external assets blocked and with Mermaid and Prism loaded.
+- Phase 2 Edge checks passed, including public screens, auth and recovery simulations, session restoration, handoff, cancellation, retry, citation and logout.
+- Phase 3 Edge checks passed with fixture identities and source in both reduced-motion and normal-motion runs. The suite exercised onboarding, task CRUD, filters, persistent timer state, breaks, saved projects, resume, profile edits, daily chart selection, account changes and sync recovery. It checked page overflow on 12 destinations at 1440, 1280, 1024, 768, 390 and 320 pixels and opened a source file through the 390px panel. It also checked the line gutter and a Copilot citation.
+- Node calendar and duration tests and PGlite policy tests passed. Local SQL covers two simulated owners, forbidden writes, anonymous denial, stale updates and unique unfinished timers. The hosted REST endpoint and protected local resume API each returned HTTP 401 for both anonymous and malformed bearer requests.
+
+Run the existing verification commands above. The latest fixture captures are in frontend/dist/phase3 until the next production build. An ignored review copy in verification/build/studio/index.html links to 22 full-size PNGs including mobile, profile, project detail, code, conversation and empty states. The generated review copy is local only and does not expose real account information.
+
+### Opt-in live acceptance
+
+With an authorized fresh test account and a distinct second login, run `.venv\Scripts\python.exe verification/live_studio.py` from the root while the local server is running. Use the separate Edge window. Sign into the fresh account and leave onboarding untouched. The script checks for an empty workspace before saving preferences, one task, one short session and a public pypa/sampleproject analysis and bookmark. It leaves the sample records on that test account. Sign back into that same account after logout and then use the distinct second login at the next prompt. The script compares visible activity and issues a read for the original owner using the second session. The second account receives no test writes. The local progress log is verification/build/studio-live.txt. Do not share tokens or email confirmation links.
+
+The first-account sequence through repeat login passed a fixture rehearsal. The live test window opened, but the first interactive sign-in has not been confirmed. Live persistence, re-login and isolation between distinct hosted accounts remain pending. No claim of live cloud answer quality or natural token refresh is made. The redesign is ready for owner review, with visual approval outstanding.
