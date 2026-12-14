@@ -22,9 +22,16 @@ def verify(browser):
     page.set_default_timeout(30000)
     owner = None
     records = []
+    methods = set()
     def observe(response):
         nonlocal owner
         url = urlsplit(response.url)
+        if url.path == "/auth/v1/authorize":
+            provider = parse_qs(url.query).get("provider", [""])[0]
+            if provider in ("google", "github"):
+                methods.add(provider)
+        if url.path == "/auth/v1/token" and response.status == 200 and parse_qs(url.query).get("grant_type")==["password"]:
+            methods.add("password")
         if url.path != "/rest/v1/workspace_items" or response.request.method != "GET":
             return
         if response.status != 200:
@@ -38,9 +45,11 @@ def verify(browser):
     def nav(name):
         page.locator("aside").get_by_text(name,exact=True).click()
     def account():
+        methods.clear()
         page.goto(BASE+"/login")
         page.locator(".desk .setup form, .gridDesk").first.wait_for(timeout=1200000)
         assert owner
+        status("Workspace reached. Observed sign-in methods: "+", ".join(sorted(methods)))
     def reload():
         page.reload()
         page.locator(".gridDesk").wait_for()
@@ -48,6 +57,8 @@ def verify(browser):
     def out():
         btn("Log out").click()
         expect(page).to_have_url(BASE+"/")
+        page.goto(BASE+"/workspace")
+        expect(page).to_have_url(BASE+"/login")
     status("Sign in with a fresh account, stop at onboarding")
     account()
     if records or not page.locator(".setup form").count():
@@ -113,6 +124,7 @@ def verify(browser):
     kinds = {r["kind"] for r in records}
     assert {"task","session","bookmark","profile","analysis"} <= kinds
     assert any(r["kind"]=="analysis" and r["data"]["status"]=="success" for r in records)
+    saved = {(r["kind"],r["item_key"]) for r in records if r["kind"] in ("bookmark","analysis","session")}
     status("Live bookmark and repository analysis persisted. Logging out.")
     out()
     owner = None
@@ -120,13 +132,28 @@ def verify(browser):
     account()
     assert owner==original and kinds<={r["kind"] for r in records}
     assert any(r["item_key"]==task["item_key"] and r["data"]["done"] for r in records)
-    status("First account restored after logout. Testing second identity.")
+    assert saved <= {(r["kind"],r["item_key"]) for r in records}
+    profile = next(r["data"] for r in records if r["kind"]=="profile")
+    assert profile["hours"]==6 and profile["role"]=="Student" and profile["level"]=="Beginner"
+    assert "Learn software architecture" in profile["goals"]
+    assert any(r["kind"]=="session" and r["data"]["elapsed"]==elapsed for r in records)
+    btn("Completed · 1").click()
+    btn("Edit "+title).click()
+    page.once("dialog",lambda dialog: dialog.accept() if dialog.message=="Delete this task?" else dialog.dismiss())
+    btn("Delete").click()
+    page.locator("dialog[open]").wait_for(state="hidden")
+    reload()
+    assert not any(r["kind"]=="task" for r in records)
+    status("Profile, session, task restoration and task deletion passed. Testing second identity.")
     out()
     owner = None
     status("Sign in with the SECOND account and leave it untouched")
     account()
-    assert owner!=original and not any(r["item_key"]==task["item_key"] for r in records)
+    assert owner!=original
+    private = {key for kind,key in saved if kind in ("analysis","session")}
+    assert private.isdisjoint(r["item_key"] for r in records)
     expect(page.get_by_text(title)).to_have_count(0)
+    assert not any(title in str(r["data"]) for r in records)
     # Repeat only the app's workspace read under the second session. The
     # application uses the same Supabase origin. No token is read by this test.
     checked = []
@@ -143,6 +170,8 @@ def verify(browser):
     page.reload()
     page.locator(".desk .setup form, .gridDesk").first.wait_for()
     assert checked and all(checked)
+    page.unroute("**/rest/v1/workspace_items?*",check_policy)
+    out()
     status("PASS. Second identity saw no first-owner rows in UI or direct hosted REST read.")
 
 
