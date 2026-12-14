@@ -55,7 +55,7 @@ Phase 2 regenerates its own screenshots. Phase 3 writes fixture screenshots to f
 
 ## Verification and limitations
 
-Implementation and automated checks passed on the development branch. Full live acceptance remains open.
+Implementation and automated checks passed on the development branch. Public deployment remains blocked by three live checks.
 
 | Check | Result on 13 December 2026 |
 | --- | --- |
@@ -111,7 +111,7 @@ With an authorized fresh test account and a distinct second login, run `.venv\Sc
 
 ## Final verification report, 14 December 2026
 
-**Implementation and automated regression checks passed. Full live acceptance remains open.** The design is approved. This report records the existing regression runs and the subsequent hosted checks. No runtime or visual changes were made during final verification.
+**Implementation and automated regression checks passed. Public deployment remains blocked by three live checks.** The owner approved the Phase 3 implementation and acknowledged the outstanding checks. This report records the existing regression runs and the subsequent hosted checks. No runtime or visual changes were made during final verification.
 
 | Evidence | Result |
 | --- | --- |
@@ -134,6 +134,14 @@ With an authorized fresh test account and a distinct second login, run `.venv\Sc
 **Independent browser-session isolation for Account B remains unverified.** The hosted database test supplied claims directly. No second independent browser session completed the cross-owner API check. The second interactive login timed out after an institutional Google account required administrator review. The hosted check covered reads. Cross-owner changes and deletes were tested only in local PostgreSQL.
 
 Live Google and GitHub sign-in after the refinements remain open. Earlier Phase 2 results are historical. Natural token refresh and cloud answer quality remain unverified.
+
+### Mandatory checks before public deployment
+
+Do not deploy publicly until all three checks pass. Record the date, tested commit and result for each without storing credentials or identifiable screenshots.
+
+- [ ] **Independent browser-session isolation.** Use two distinct authorized Supabase accounts in separate browser profiles. Verify that each sees its own known workspace data and cannot read the other account’s rows through either the UI or the authenticated API. Test both directions. The earlier SQL check alone does not satisfy this requirement.
+- [ ] **Live Google authentication.** Sign in through Google on the current build, complete the callback, open the protected workspace, reload to verify session restoration, then log out and confirm the workspace redirects to login.
+- [ ] **Live GitHub authentication.** Repeat the full sign-in, callback, protected workspace, reload, logout and signed-out redirect checks using GitHub.
 
 ### Delivery
 

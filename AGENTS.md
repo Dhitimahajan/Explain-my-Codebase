@@ -8,7 +8,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | --- | --- | --- |
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
-| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Design approved. Hosted read policies passed. Independent browser-session isolation remains open. See [PHASE_3.md](PHASE_3.md). |
+| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Advanced repository analysis and interactive visualization. | Planned |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
@@ -76,4 +76,8 @@ Review the latest Edge captures after running verification/phase_three.py. Verif
 
 ### Phase 3 verification checkpoint, 14 December 2026
 
-37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Separately, the first dedicated hosted account passed password re-login, protected redirects, workspace persistence, task deletion, timer and goal checks. Hosted read isolation passed with two actual Auth user IDs and transaction-local claims under the authenticated database role. Do not count that as two independent browser logins. Keep Phase 3 open for a second authenticated session and live Google and GitHub checks after the refinements. Do not repeat account A's writes. See [PHASE_3.md](PHASE_3.md) for evidence and limitations. The temporary Auth user was removed. Any further live isolation test requires a distinct, authorized test identity.
+37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Separately, the first dedicated hosted account passed password re-login, protected redirects, workspace persistence, task deletion, timer and goal checks. Hosted read isolation passed with two actual Auth user IDs and transaction-local claims under the authenticated database role. Do not count that as two independent browser logins. The owner approved the Phase 3 implementation with these limitations. Do not repeat account A's writes. See [PHASE_3.md](PHASE_3.md) for evidence and limitations. The temporary Auth user was removed. Any further live isolation test requires a distinct, authorized test identity.
+
+### Mandatory checks before public deployment
+
+Block public deployment until independent two-account browser-session isolation, live Google authentication and live GitHub authentication all pass. Record evidence for each in the [Phase 3 checklist](PHASE_3.md#mandatory-checks-before-public-deployment). Fixture tests, SQL claims and earlier Phase 2 results cannot close these checks.
