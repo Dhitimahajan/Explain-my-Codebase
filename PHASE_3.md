@@ -70,11 +70,11 @@ Implementation and automated checks passed on the development branch. Full live 
 
 The local visual review copy is in verification/build/phase3 (ignored). It includes recent.png for a populated dashboard, dashboard.png for an empty account, mobile.png, onboarding.png, focus.png, list.png, timer.png, library.png, details.png, saved.png, history.png, architecture.png, code.png, copilot.png, learning.png and settings.png. Screenshots show fixture identities only. Review caught an inherited login form width and a timer background override. The corrected views passed the rerun.
 
-Live authenticated workspace persistence, two distinct hosted users and natural token expiry remain unverified. Phase 2 live sign-in evidence is historical. For acceptance, sign in, save onboarding choices, add a task and bookmark, then reload and confirm they persist. Use a separate authorized account in another browser profile and check its workspace is independent. Verify that a session still works through a natural token refresh. No production deployment, main merge, live cloud model test or Phase 4 work was performed.
+These are the 13 December baseline results. The final verification section below records the later hosted checks and remaining limits.
 
 ## Phase 3.7 — The Developer Studio
 
-14 December 2026 · local review on `codex/phase-3-workspace`. The owner approved the final design. Pushes remain paused pending separate approval. No merge, deployment, schema change, AI upgrade or Phase 4 work.
+14 December 2026 · local review on `codex/phase-3-workspace`. The owner approved the final design. The owner later authorized individual pushes to this development branch. No merge, deployment, schema change, AI upgrade or Phase 4 work.
 
 ### Visual review and implementation
 
@@ -109,9 +109,9 @@ Run the existing verification commands above. The latest fixture captures are in
 
 With an authorized fresh test account and a distinct second login, run `.venv\Scripts\python.exe verification/live_studio.py` from the root while the local server is running. Use the separate Edge window. Sign into the fresh account and leave onboarding untouched. The script checks for an empty workspace before saving preferences, one task, one short session and a public pypa/sampleproject analysis and bookmark. After re-login it deletes only the generated task and checks deletion after reload. The profile, session and repository activity remain on that test account. Sign back into that same account after logout and then use the distinct second login at the next prompt. The script compares visible activity and issues a read for the original owner using the second session. The second account receives no test writes. The local progress log is verification/build/studio-live.txt. Do not share tokens or email confirmation links.
 
-## Final verification checkpoint, 14 December 2026
+## Final verification report, 14 December 2026
 
-**Design approved. Live acceptance open.** No runtime or design changes were needed in this verification pass.
+**Implementation and automated regression checks passed. Full live acceptance remains open.** The design is approved. This report records the existing regression runs and the subsequent hosted checks. No runtime or visual changes were made during final verification.
 
 | Evidence | Result |
 | --- | --- |
@@ -126,7 +126,15 @@ With an authorized fresh test account and a distinct second login, run `.venv\Sc
 
 - **Account A passed the live persistence checks.** Edge reached an empty workspace. The test saved onboarding choices and a six-hour weekly target, created and edited a task, completed it, and ran the focus timer across navigation and reload. The stopped session recorded 4,554 ms and the weekly total matched. A public repository bookmark and successful analysis persisted.
 - **Password re-login passed.** Logout redirected a protected workspace request to login. The same owner restored the profile, goals, session, completed task, bookmark and analysis. Deleting the generated task survived reload. The first login observed both a Google attempt and a password response. This does not establish Google success.
-- **Hosted database read isolation passed in both directions.** In the existing Supabase project, a transaction identified A uniquely by its sample session, goal and analysis, and checked the temporary Auth user B by exact ID and email. B was distinct and had no workspace rows. Under the authenticated database role, the test set transaction-local claims for each real ID, verified auth.uid() and active row-level security, and used the same workspace table as the app. B could read a temporary task it inserted and zero A rows. A could read its known session and zero B rows. The SQL result was “both owners passed”. The transaction rolled back the task. Deletion of the temporary Auth user is pending confirmation.
-- **Scope.** The SQL test supplied claims directly. It did not use two independently issued browser sessions or exercise cross-owner updates and deletes on hosted data. The second browser login timed out after an institutional Google account required administrator review. Live Google and GitHub sign-in after the refinements and the two-session API check remain open. Earlier Phase 2 results are historical. Natural token refresh and cloud answer quality remain unverified.
+- **Hosted database read isolation passed in both directions.** In the existing Supabase project, a transaction identified A uniquely by its sample session, goal and analysis, and checked the temporary Auth user B by exact ID and email. B was distinct and had no workspace rows. Under the authenticated database role, the test set transaction-local claims for each real ID, verified auth.uid() and active row-level security, and used the same workspace table as the app. B could read a temporary task it inserted and zero A rows. A could read its known session and zero B rows. The SQL result was “both owners passed”. The transaction rolled back the task.
+- **Cleanup verified.** The dashboard identified B by both the generated address and exact user ID. After deletion and a fresh load of the Supabase Auth user list, B was absent and both pre-existing IDs were still present. The test task had already been rolled back. No other account or workspace record was targeted for cleanup.
 
-Phase 3 remains open. No push, merge, deployment or Phase 4 work.
+### Remaining limitations
+
+**Independent browser-session isolation for Account B remains unverified.** The hosted database test supplied claims directly. No second independent browser session completed the cross-owner API check. The second interactive login timed out after an institutional Google account required administrator review. The hosted check covered reads. Cross-owner changes and deletes were tested only in local PostgreSQL.
+
+Live Google and GitHub sign-in after the refinements remain open. Earlier Phase 2 results are historical. Natural token refresh and cloud answer quality remain unverified.
+
+### Delivery
+
+The 16 original commits from `d9034b1` through `9078e3c` were pushed individually to [codex/phase-3-workspace](https://github.com/Dhitimahajan/Explain-my-Codebase/tree/codex/phase-3-workspace). Each remote tip matched its local SHA, and GitHub attributed each commit to `Dhitimahajan`. No history was rewritten. No merge into main, deployment or Phase 4 work was performed.

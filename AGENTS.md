@@ -8,7 +8,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | --- | --- | --- |
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
-| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio refinement local on codex/phase-3-workspace. Design approved. Hosted acceptance and push approval pending. See [PHASE_3.md](PHASE_3.md). |
+| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Design approved. Hosted read policies passed. Independent browser-session isolation remains open. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Advanced repository analysis and interactive visualization. | Planned |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
@@ -27,7 +27,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 
 ## Per-task Git workflow for Phases 3–7
 
-**Current exception, 14 December 2026.** The owner approved the visual design and explicitly withheld push permission. Keep all changes local until separate push approval. This overrides immediate push instructions below. After approval, push each existing local commit separately in chronological order, verifying each SHA and attribution. No batch push, rebase, force push or merge without approval.
+**Phase 3, 14 December 2026.** The owner approved individual pushes to `codex/phase-3-workspace`. Keep main untouched and wait for separate approval before any merge or Phase 4 work.
 
 - Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
 - Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
@@ -66,7 +66,7 @@ See [PHASE_1.md](PHASE_1.md) for setup, exact counts, commands and known limits.
 
 Use frontend/src/personal for the authenticated shell, preferences, focus tools and repository library. Preserve the existing analyzer iframe and server-side ownership checks. Keep the public demo independent. The Supabase Free workspace migration is applied. Keep owner IDs database-assigned, RLS enabled, the unique active-session index and revision checks intact. Never store repository source in workspace rows. Use additive migrations for schema changes.
 
-Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. The owner paused all additional pushes for Phase 3.7. Keep every new commit local until explicit push approval. Keep main untouched pending explicit merge approval.
+Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. Keep main untouched pending explicit merge approval.
 
 ### Phase 3.7 Developer Studio
 
@@ -76,4 +76,4 @@ Review the latest Edge captures after running verification/phase_three.py. Verif
 
 ### Phase 3 verification checkpoint, 14 December 2026
 
-37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Separately, the first dedicated hosted account passed password re-login, protected redirects, workspace persistence, task deletion, timer and goal checks. Hosted read isolation passed with two actual Auth user IDs and transaction-local claims under the authenticated database role. Do not count that as two independent browser logins. Keep Phase 3 open for a second authenticated session and live Google and GitHub checks after the refinements. Do not repeat account A's writes. See [PHASE_3.md](PHASE_3.md) for evidence and limitations. Keep commits local pending explicit push approval.
+37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Separately, the first dedicated hosted account passed password re-login, protected redirects, workspace persistence, task deletion, timer and goal checks. Hosted read isolation passed with two actual Auth user IDs and transaction-local claims under the authenticated database role. Do not count that as two independent browser logins. Keep Phase 3 open for a second authenticated session and live Google and GitHub checks after the refinements. Do not repeat account A's writes. See [PHASE_3.md](PHASE_3.md) for evidence and limitations. The temporary Auth user was removed. Any further live isolation test requires a distinct, authorized test identity.
