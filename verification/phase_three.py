@@ -210,6 +210,16 @@ def main():
                     shot("mobile-library")
         print("Settings, filters, drawer and six responsive widths passed")
         page.set_viewport_size({"width":1280,"height":900})
+        nav("Dashboard")
+        # Exercise the rendered percentage against the saved eight-hour target.
+        original_ms = sessions[0]["elapsed"]
+        for minutes, percent in [(119, 24), (120, 25), (480, 100), (510, 100)]:
+            sessions[0]["elapsed"] = minutes * 60000
+            page.reload()
+            expect(page.locator("aside .goal progress")).to_have_attribute("value", str(percent))
+        sessions[0]["elapsed"] = original_ms
+        page.reload()
+        expect(page.locator("aside .goal progress")).to_have_attribute("value", "0")
         button("Log out")
         expect(page).to_have_url(base+"/")
         previous = rows
