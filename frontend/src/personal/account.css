@@ -1,0 +1,202 @@
+.desk .setup {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  column-gap: 7vw;
+  align-content: start;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0 6vw 5vh;
+  background: linear-gradient(90deg, #e8eddf 0 46%, var(--paper) 46%);
+}
+.desk .setup > .line {
+  grid-column: 1/-1;
+  padding: 3vh 0;
+}
+.desk .setup .intro {
+  text-align: left;
+  margin: 10vh 0 4vh;
+  max-width: 490px;
+}
+.desk .setup h1 {
+  font-size: clamp(44px, 4.5vw, 76px);
+  margin: 20px 0 34px;
+}
+.desk .setup .atlas {
+  max-width: 360px;
+  margin: 22px auto 32px;
+}
+.desk .blueprint {
+  background: var(--white);
+  border: 1px solid #b7bea9;
+  border-radius: 7px;
+  padding: 16px 20px;
+  box-shadow: -6px 6px #d4ddca;
+}
+.blueprint code {
+  display: block;
+  background: var(--forest);
+  color: #f5f3dc;
+  margin: 0 -20px -16px;
+  padding: 14px 20px;
+  font-size: 12px;
+}
+.desk .setup form {
+  background: none;
+  border: 0;
+  max-width: 570px;
+  align-self: center;
+  margin: 6vh auto auto;
+  padding-inline: 0;
+  gap: 26px;
+}
+.desk .setup form h2 {
+  font-size: clamp(30px, 2.5vw, 42px);
+  margin: 10px 0;
+}
+.desk .setup form .choices {
+  grid-template-columns: 1fr;
+}
+.desk .setup form progress {
+  width: 60%;
+  height: 8px;
+}
+.desk .prefBlock p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk .prefBlock .choices button {
+  background: #fffdf7;
+  gap: 12px;
+  min-height: 52px;
+  font-size: 14px;
+  padding: 12px 15px;
+}
+.desk .prefBlock button[aria-pressed="true"] {
+  background: #dce8d4;
+  border-color: #6c8667;
+}
+.desk .prefBlock button:hover {
+  border-color: #47624f;
+}
+.desk .prefBlock button span {
+  margin-left: auto;
+}
+.desk .preferences {
+  max-width: none;
+}
+.desk .preferences form {
+  gap: 0;
+  padding-block: 8px;
+}
+.preferences form > :is(.prefBlock, label) {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.preferences .prefBlock {
+  display: grid;
+  grid-template-columns: minmax(140px, 28%) 1fr;
+  gap: 26px;
+}
+.desk .preferences .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk .preferences .choices button {
+  font-size: 13px;
+  justify-content: flex-start;
+}
+.preferences form > label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.desk .preferences form > label :is(input:not([type="checkbox"]), select) {
+  max-width: 66%;
+  margin-left: auto;
+}
+.preferences form > .line {
+  position: static;
+  bottom: 0;
+  background: var(--white);
+  padding: 16px 0;
+}
+.desk .portrait {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+}
+.idPage {
+  background:
+    radial-gradient(#29463520 0.8px, transparent 1px) 0 0/16px 16px,
+    #e5eadc;
+  padding: 48px 18px;
+  text-align: center;
+  border-radius: 12px;
+  align-content: center;
+}
+.idPage .monogram {
+  background: var(--forest);
+  font: 52px Georgia;
+  color: #f4e9cf;
+  width: 128px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  outline: 1px dashed #647960;
+  outline-offset: 9px;
+  margin: 0 auto 35px;
+}
+.interest {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 14px;
+}
+.interest code {
+  color: var(--rust);
+}
+@media (max-width: 1050px) {
+  .preferences .prefBlock,
+  .desk .portrait {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .desk .setup {
+    display: block;
+    padding: 0 5vw 42px;
+    background: var(--paper);
+  }
+  .desk .setup .intro {
+    margin: 15px auto;
+  }
+  .desk .setup h1 {
+    font-size: 36px;
+    margin: 8px 0 16px;
+  }
+  .setup .blueprint .atlas,
+  .setup .blueprint small {
+    display: none;
+  }
+  .desk .setup form {
+    padding: 0;
+    margin: 30px auto;
+  }
+  .desk .setup .brand {
+    font-size: 16px;
+  }
+  .desk .preferences .choices {
+    grid-template-columns: 1fr;
+  }
+  .desk .portrait {
+    gap: 15px;
+  }
+  .desk .preferences form > label {
+    flex-wrap: wrap;
+  }
+  .desk .preferences form > label :is(input:not([type="checkbox"]), select) {
+    max-width: 100%;
+  }
+}

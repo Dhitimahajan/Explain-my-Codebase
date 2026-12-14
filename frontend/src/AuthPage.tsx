@@ -2,33 +2,82 @@ import { useState, type FormEvent } from "react";
 import { Brand } from "./Brand";
 import Example from "./Example";
 import { settings, callback } from "./auth";
+import "./blueprint.css";
+
+const brands = {
+  google: {
+    label: "Google",
+    logo: new URL("./brands/google.svg", import.meta.url).href,
+  },
+  github: {
+    label: "GitHub",
+    logo: new URL("./brands/github.svg", import.meta.url).href,
+  },
+};
+
+const steps = {
+  name: "00. Profile",
+  email: "01. Identity",
+  password: "02. Security",
+  confirm: "03. Confirmation",
+};
 function Field({
   name,
   title,
   type = "text",
   auto,
+  mismatch = false,
 }: {
-  name: string;
+  name: keyof typeof steps;
+  mismatch?: boolean;
   title: string;
   type?: string;
   auto: string;
 }) {
   const [visible, set] = useState(false);
+  const blueprint =
+    location.pathname === "/login" || location.pathname === "/signup";
+  const [touched, touch] = useState(false);
+  const [valid, validate] = useState(false);
+  function inspect(input: HTMLInputElement) {
+    validate(input.validity.valid && (name !== "name" || !!input.value.trim()));
+  }
+  const problem = blueprint && (mismatch || (touched && !valid));
   return (
-    <>
-      <label htmlFor={name}>{title}</label>
+    <div
+      className={blueprint ? "moduleRow" : undefined}
+      data-error={problem || undefined}
+    >
+      <label htmlFor={name}>
+        {blueprint && (
+          <span className="moduleTab" aria-hidden="true">
+            {steps[name]}
+          </span>
+        )}
+        <span className={blueprint ? "fieldCaption" : undefined}>{title}</span>
+      </label>
       <div className="field">
         <input
           required
           id={name}
           name={name}
           autoComplete={auto}
+          placeholder={blueprint ? title : undefined}
+          aria-invalid={problem || undefined}
+          aria-describedby={mismatch ? "auth-error" : undefined}
+          onInvalid={() => touch(true)}
+          onBlur={(e) => {
+            inspect(e.currentTarget);
+            touch(true);
+          }}
+          onInput={(e) => inspect(e.currentTarget)}
           type={visible ? "text" : type}
           minLength={auto === "new-password" ? 8 : undefined}
         />
         {type === "password" && (
           <button
             className="show"
+            aria-controls={name}
             type="button"
             aria-label={(visible ? "Hide " : "Show ") + title}
             onClick={() => set(!visible)}
@@ -37,7 +86,7 @@ function Field({
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 export default function AuthPage({
@@ -63,6 +112,8 @@ export default function AuthPage({
     [strength, rate] = useState(0),
     [invalid, mark] = useState(false),
     [success, confirm] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
+  const [connecting, connect] = useState<keyof typeof brands | null>(null);
   const [busy, wait] = useState(false),
     [message, say] = useState(""),
     [error, fail] = useState("");
@@ -80,6 +131,7 @@ export default function AuthPage({
       return;
     }
     if ((signup || reset) && password !== value("confirm")) {
+      setMismatch(true);
       focus("confirm");
       mark(true);
       fail("The passwords must match.");
@@ -120,9 +172,14 @@ export default function AuthPage({
           // Verification emails can open a new tab, which has separate session storage.
           const repo = sessionStorage.getItem("pendingRepository");
           if (repo && r.data.user?.id) {
-            localStorage.setItem("verificationRepository", JSON.stringify({
-              repo, user: r.data.user.id, expires: Date.now() + 3600000,
-            }));
+            localStorage.setItem(
+              "verificationRepository",
+              JSON.stringify({
+                repo,
+                user: r.data.user.id,
+                expires: Date.now() + 3600000,
+              }),
+            );
           }
           say("Check your email to continue if verification is required.");
         }
@@ -146,6 +203,8 @@ export default function AuthPage({
   }
   async function social(provider: "google" | "github") {
     wait(true);
+    connect(provider);
+    fail("");
     try {
       const { client } = await settings;
       if (!client) throw Error();
@@ -155,6 +214,7 @@ export default function AuthPage({
       });
       if (r.error) throw r.error;
     } catch {
+      connect(null);
       fail("Provider sign-in is unavailable.");
       wait(false);
     }
@@ -210,6 +270,7 @@ export default function AuthPage({
             ) as HTMLInputElement | null;
             const mismatch =
               !!confirmation?.value && confirmation.value !== password?.value;
+            setMismatch(mismatch);
             mark(mismatch);
             fail(mismatch ? "The passwords must match." : "");
             if (input.name === "password") {
@@ -237,48 +298,51 @@ export default function AuthPage({
                   ? "Create a workspace for exploring public repositories."
                   : "Sign in to your repository workspace."}
           </p>
-          {signup && <Field name="name" title="Full name" auto="name" />}
-          {!reset && (
-            <Field
-              name="email"
-              title="Email address"
-              type="email"
-              auto="email"
-            />
-          )}
-          {!forgot && (
-            <Field
-              name="password"
-              title="Password"
-              type="password"
-              auto={login ? "current-password" : "new-password"}
-            />
-          )}
-          {(signup || reset) && (
-            <>
-              <div className="strength">
-                <meter
-                  min="0"
-                  max="3"
-                  value={strength}
-                  aria-label="Password strength"
-                />
-                <small>
-                  {
-                    ["At least 8 characters", "Basic", "Moderate", "Strong"][
-                      strength
-                    ]
-                  }
-                </small>
-              </div>
+          <div className={signup || login ? "moduleFlow" : undefined}>
+            {signup && <Field name="name" title="Full name" auto="name" />}
+            {!reset && (
               <Field
-                name="confirm"
-                title="Confirm password"
-                type="password"
-                auto="new-password"
+                name="email"
+                title="Email address"
+                type="email"
+                auto="email"
               />
-            </>
-          )}
+            )}
+            {!forgot && (
+              <Field
+                name="password"
+                title="Password"
+                type="password"
+                auto={login ? "current-password" : "new-password"}
+              />
+            )}
+            {(signup || reset) && (
+              <>
+                <div className="strength">
+                  <meter
+                    min="0"
+                    max="3"
+                    value={strength}
+                    aria-label="Password strength"
+                  />
+                  <small>
+                    {
+                      ["At least 8 characters", "Basic", "Moderate", "Strong"][
+                        strength
+                      ]
+                    }
+                  </small>
+                </div>
+                <Field
+                  name="confirm"
+                  mismatch={mismatch}
+                  title="Confirm password"
+                  type="password"
+                  auto="new-password"
+                />
+              </>
+            )}
+          </div>
           {login && (
             <p>
               <a href="/forgot-password">Forgot password?</a>
@@ -287,7 +351,7 @@ export default function AuthPage({
           <button className="btn" disabled={busy}>
             {success
               ? "Signed in"
-              : busy
+              : busy && !connecting
                 ? "Please wait…"
                 : signup
                   ? "Create account"
@@ -299,25 +363,33 @@ export default function AuthPage({
             →
           </button>
           {error && (
-            <p role="alert" className="error">
+            <p id="auth-error" role="alert" className="error">
               {error}
             </p>
           )}
           {message && <p role="status">{message}</p>}
           {(signup || login) && (
             <>
-              <div className="divider">
-                <span>or</span>
+              <div className="divider connectDivider">
+                <span>or connect with</span>
               </div>
               {(["google", "github"] as const).map((p) => (
                 <button
                   key={p}
                   disabled={busy || !providers.includes(p)}
-                  className="social"
+                  className="social providerButton"
+                  aria-busy={connecting === p}
                   type="button"
                   onClick={() => social(p)}
                 >
-                  Continue with {p === "google" ? "Google" : "GitHub"}
+                  <img width="20" height="20" src={brands[p].logo} alt="" />
+                  <span>
+                    {connecting === p ? "Connecting to" : "Continue with"}{" "}
+                    {brands[p].label}
+                  </span>
+                  {connecting === p && (
+                    <span className="connectionSpinner" aria-hidden="true" />
+                  )}
                 </button>
               ))}
             </>

@@ -8,7 +8,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | --- | --- | --- |
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
-| 3. The Personal Workspace | Personalized onboarding and dashboard. | Planned |
+| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Advanced repository analysis and interactive visualization. | Planned |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
@@ -17,7 +17,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 ## Development rules
 
 - Work directly in the existing project. Keep working entry points and reuse implementation that already serves the task.
-- Complete and verify the current phase before starting a later one. The Phase 1 repair ends with verification. Phase 2 is complete for the requested authentication flows. Do not begin Phase 3 without a new request. Keep onboarding and dashboard work in Phase 3.
+- Complete and verify the current phase before starting a later one. The Phase 1 repair ends with verification. Phase 2 is complete for the requested authentication flows. Phase 3 is authorized on its development branch. Wait for approval before merging it or starting Phase 4.
 - Explain significant decisions in terms a second-year CSE student can follow. Show how the code behaves and how the change was tested.
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
@@ -26,6 +26,8 @@ Build a codebase intelligence and interactive learning platform for students, de
 - For future design work, aim for a distinctive, premium developer experience. Avoid generic AI styling, black-and-blue themes, excessive gradients and glassmorphism.
 
 ## Per-task Git workflow for Phases 3–7
+
+**Phase 3, 14 December 2026.** The owner approved individual pushes to `codex/phase-3-workspace`. Keep main untouched and wait for separate approval before any merge or Phase 4 work.
 
 - Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
 - Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
@@ -50,7 +52,7 @@ Phase 2 uses the existing React project with FastAPI serving its production buil
 
 Preserve the forest and ivory palette, editorial serif headings, locally served Caveat 700 annotations, Inter text and JetBrains Mono code. Test narrow layouts, keyboard navigation and reduced motion. Keep timed replay confined to the labeled sample. Use real ingestion events for workspace progress. Keep repository access behind verified sessions, including when resuming the homepage URL after login.
 
-The production build, 37 backend tests with live GitHub enabled (36 original plus provider configuration) and Edge suites passed locally. Automated browsers used fixtures. Separate Chrome tests used live Supabase. Use the free hosted Supabase tier only. Keep the root .env ignored and provider secrets in Supabase. See PHASE_2.md for live results and limitations. Never share email links or callback codes. Live cloud AI remains unverified. Keep Phase 3 out of scope.
+The production build, 37 backend tests with live GitHub enabled (36 original plus provider configuration) and Edge suites passed locally. Automated browsers used fixtures. Separate Chrome tests used live Supabase. Use the free hosted Supabase tier only. Keep the root .env ignored and provider secrets in Supabase. See PHASE_2.md for live results and limitations. Never share email links or callback codes. Live cloud AI remains unverified.
 
 ## Phase 1 baseline
 
@@ -59,3 +61,23 @@ Phase 1 passes default-capture pytest, live GitHub ingestion, the React producti
 Cloud response handling has simulated coverage. Live model quality and availability remain unverified. The local trace samples static Python call sites. SQLite stores metadata and the source index is in memory.
 
 See [PHASE_1.md](PHASE_1.md) for setup, exact counts, commands and known limits. Scope future work to the requested phase.
+
+### Phase 3 personal workspace
+
+Use frontend/src/personal for the authenticated shell, preferences, focus tools and repository library. Preserve the existing analyzer iframe and server-side ownership checks. Keep the public demo independent. The Supabase Free workspace migration is applied. Keep owner IDs database-assigned, RLS enabled, the unique active-session index and revision checks intact. Never store repository source in workspace rows. Use additive migrations for schema changes.
+
+Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. Keep main untouched pending explicit merge approval.
+
+### Phase 3.7 Developer Studio
+
+Preserve the approved Developer Studio, blueprint fields, branded authentication controls, homepage and demo. Keep studio CSS scoped to the authenticated tree or the embedded analyzer. Reuse the existing fonts, private store, session calculations and sandboxed API bridge. Never draw dependencies from a list of modules. The shortcut illustration is for navigation, and empty-state art carries no activity data. Preserve copy and citation accuracy by keeping the line-number gutter separate from source text.
+
+Review the latest Edge captures after running verification/phase_three.py. Verify both empty and populated screens, loading, keyboard access, reduced motion, six widths and mobile panel switching. Keep live accounts, credentials and identifiable captures out of the repository. Live testing needs the owner's interactive sign-in, an empty first test account and a second distinct login. Do not run the writing test on existing personal records. No Phase 4 work is authorized.
+
+### Phase 3 verification checkpoint, 14 December 2026
+
+37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Separately, the first dedicated hosted account passed password re-login, protected redirects, workspace persistence, task deletion, timer and goal checks. Hosted read isolation passed with two actual Auth user IDs and transaction-local claims under the authenticated database role. Do not count that as two independent browser logins. The owner approved the Phase 3 implementation with these limitations. Do not repeat account A's writes. See [PHASE_3.md](PHASE_3.md) for evidence and limitations. The temporary Auth user was removed. Any further live isolation test requires a distinct, authorized test identity.
+
+### Mandatory checks before public deployment
+
+Block public deployment until independent two-account browser-session isolation, live Google authentication and live GitHub authentication all pass. Record evidence for each in the [Phase 3 checklist](PHASE_3.md#mandatory-checks-before-public-deployment). Fixture tests, SQL claims and earlier Phase 2 results cannot close these checks.

@@ -1,12 +1,41 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { settings } from "./auth";
-import { Brand } from "./Brand";
-export default function Workspace({ email }: { email: string }) {
-  const frame = useRef<HTMLIFrameElement>(null),
-    [error, say] = useState("");
+import type { Analysis } from "./personal/model";
+export default function Workspace({
+  repo,
+  page,
+  cache,
+  record,
+}: {
+  repo: string;
+  page: number;
+  cache?: string;
+  record: (a: Analysis, cached: boolean) => void;
+}) {
+  const receive = useRef(record);
+  receive.current = record;
+  useEffect(() => {
+    if (page >= 6 && page <= 8)
+      frame.current?.contentWindow?.postMessage({ kind: "section", page }, "*");
+  }, [page]);
+  const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
+      if (
+        event.source === frame.current?.contentWindow &&
+        event.data?.kind === "analysis"
+      ) {
+        const { result, cached } = event.data;
+        const slug = String(result.repo)
+          .replace(/^https?:\/\/(www\.)?github\.com\//i, "")
+          .replace(/\/?$/, "")
+          .replace(/\.git$/i, "")
+          .toLowerCase();
+        if (/^[a-z0-9-]{1,39}\/[\w.-]{1,100}$/.test(slug))
+          receive.current({ ...result, repo: slug }, cached);
+        return;
+      }
       const port = event.ports[0];
       if (
         event.source !== frame.current?.contentWindow ||
@@ -93,41 +122,19 @@ export default function Workspace({ email }: { email: string }) {
       pending.forEach((controller) => controller.abort());
     };
   }, []);
-  async function logout() {
-    try {
-      const { client } = await settings;
-      const result = await client?.auth.signOut({ scope: "local" });
-      if (result?.error) throw Error();
-      location.replace("/");
-    } catch {
-      say("Sign-out failed. Please try again.");
-    }
-  }
   return (
-    <div className="workspace">
-      <header>
-        <Brand />
-        <span>{email}</span>
-        <button className="outline" onClick={logout}>
-          Log out
-        </button>
-      </header>
-      {error && <p role="alert">{error}</p>}
-      <iframe
-        ref={frame}
-        onLoad={() => {
-          const saved = sessionStorage.getItem("pendingRepository");
-          if (saved && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(saved)) {
-            frame.current?.contentWindow?.postMessage(
-              { kind: "resume", repo: saved },
-              "*",
-            );
-          }
-        }}
-        title="Repository analyzer"
-        src="/analyzer-shell"
-        sandbox="allow-scripts allow-downloads"
-      />
-    </div>
+    <iframe
+      ref={frame}
+      onLoad={() => {
+        if (repo)
+          frame.current?.contentWindow?.postMessage(
+            { kind: "resume", repo, page, cache },
+            "*",
+          );
+      }}
+      title="Repository analyzer"
+      src={repo?"/analyzer-shell":"about:blank"}
+      sandbox="allow-scripts allow-downloads"
+    />
   );
 }

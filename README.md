@@ -1,7 +1,7 @@
 # Explain My Codebase
 ### GitHub repository architecture and interactive learning
 
-Run `START_APP.bat` on Windows with Node.js, npm and Python installed. For manual setup, run `npm ci` and `npm run build` in `frontend/` before starting the backend. The homepage and [interactive sample](http://127.0.0.1:8000/demo) are public. The analyzer requires Supabase authentication. See [Phase 2 setup and verification](PHASE_2.md).
+Run `START_APP.bat` on Windows with Node.js, npm and Python installed. For manual setup, run `npm ci` and `npm run build` in `frontend/` before starting the backend. The homepage and [interactive sample](http://127.0.0.1:8000/demo) are public. The analyzer requires Supabase authentication. See [Phase 2 setup and verification](PHASE_2.md). The [personal workspace](PHASE_3.md) also requires the workspace migration. Sign in to manage focus sessions, learning targets, saved public repositories and analysis history.
 
 **Understand any codebase without getting lost in hundreds of files.**
 

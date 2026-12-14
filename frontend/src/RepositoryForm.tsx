@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 
-export default function RepositoryForm() {
+export default function RepositoryForm({
+  open,
+  caption,
+}: { caption?: string; open?: (url: string) => void } = {}) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -24,6 +27,7 @@ export default function RepositoryForm() {
       setError("You’re offline. Reconnect and try again.");
       return;
     }
+    if (open) return open("https://github.com/" + match[1] + "/" + repo);
     try {
       sessionStorage.setItem(
         "pendingRepository",
@@ -60,7 +64,7 @@ export default function RepositoryForm() {
           onChange={() => setError("")}
         />
         <button className="btn" disabled={busy}>
-          {busy ? "Opening…" : "Map it →"}
+          {busy ? "Opening…" : caption || "Map it →"}
         </button>
       </div>
       {error && (
@@ -68,9 +72,11 @@ export default function RepositoryForm() {
           {error}
         </p>
       )}
-      <a className="tryDemo" href="/demo">
-        ▷ &nbsp;Try the demo
-      </a>
+      {!open && (
+        <a className="tryDemo" href="/demo">
+          ▷ &nbsp;Try the demo
+        </a>
+      )}
     </form>
   );
 }

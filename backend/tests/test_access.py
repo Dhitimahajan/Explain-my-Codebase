@@ -6,15 +6,19 @@ def test_anonymous_access_denied(monkeypatch):
     monkeypatch.delitem(app.dependency_overrides, current_user)
     client = TestClient(app)
     assert client.post('/api/repo/ingest', json={'repo_url':'demo/example'}).status_code == 401
+    assert client.get('/api/repo/id/resume').status_code == 401
     assert client.get('/api/repo/id/file',params={'path':'main.py'}).status_code == 401
 
 def test_owner_isolation(tmp_path, monkeypatch):
     client = TestClient(app)
     (tmp_path/'main.py').write_text('def hello(): return 1')
     monkeypatch.setattr('app.api.routes_repo.LOCAL_REPO_ROOT', str(tmp_path))
-    repo = client.post('/api/repo/ingest',json={'local_path':str(tmp_path)}).json()['repo_id']
+    result = client.post('/api/repo/ingest',json={'local_path':str(tmp_path)}).json()
+    repo = result['repo_id']
+    assert client.get(f'/api/repo/{repo}/resume').json() == result
+    assert client.get('/api/repo/expired/resume').status_code == 404
     monkeypatch.setitem(app.dependency_overrides, current_user, lambda:'other-user')
-    for path in ['tree','architecture','file?path=main.py']:
+    for path in ['resume','tree','architecture','file?path=main.py']:
         assert client.get(f'/api/repo/{repo}/{path}').status_code == 404
     for route,fields in [('query',{'query':'hello'}),('explain-flow',{'topic':'hello'})]:
         assert client.post('/api/chat/'+route,json={'repo_id':repo,**fields}).status_code == 404
