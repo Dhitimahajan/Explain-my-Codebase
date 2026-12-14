@@ -74,7 +74,7 @@ Live authenticated workspace persistence, two distinct hosted users and natural 
 
 ## Phase 3.7 — The Developer Studio
 
-14 December 2026 · local review on `codex/phase-3-workspace`. The owner has paused additional pushes until visual approval. No merge, deployment, schema change, AI upgrade or Phase 4 work.
+14 December 2026 · local review on `codex/phase-3-workspace`. The owner approved the final design. Pushes remain paused pending separate approval. No merge, deployment, schema change, AI upgrade or Phase 4 work.
 
 ### Visual review and implementation
 
@@ -107,6 +107,19 @@ Run the existing verification commands above. The latest fixture captures are in
 
 ### Opt-in live acceptance
 
-With an authorized fresh test account and a distinct second login, run `.venv\Scripts\python.exe verification/live_studio.py` from the root while the local server is running. Use the separate Edge window. Sign into the fresh account and leave onboarding untouched. The script checks for an empty workspace before saving preferences, one task, one short session and a public pypa/sampleproject analysis and bookmark. It leaves the sample records on that test account. Sign back into that same account after logout and then use the distinct second login at the next prompt. The script compares visible activity and issues a read for the original owner using the second session. The second account receives no test writes. The local progress log is verification/build/studio-live.txt. Do not share tokens or email confirmation links.
+With an authorized fresh test account and a distinct second login, run `.venv\Scripts\python.exe verification/live_studio.py` from the root while the local server is running. Use the separate Edge window. Sign into the fresh account and leave onboarding untouched. The script checks for an empty workspace before saving preferences, one task, one short session and a public pypa/sampleproject analysis and bookmark. After re-login it deletes only the generated task and checks deletion after reload. The profile, session and repository activity remain on that test account. Sign back into that same account after logout and then use the distinct second login at the next prompt. The script compares visible activity and issues a read for the original owner using the second session. The second account receives no test writes. The local progress log is verification/build/studio-live.txt. Do not share tokens or email confirmation links.
 
-The first-account sequence through repeat login passed a fixture rehearsal. The live test window opened, but the first interactive sign-in has not been confirmed. Live persistence, re-login and isolation between distinct hosted accounts remain pending. No claim of live cloud answer quality or natural token refresh is made. The redesign is ready for owner review, with visual approval outstanding.
+## Final verification checkpoint, 14 December 2026
+
+**Design approved. Live acceptance open.** No runtime or design changes were needed in this verification pass.
+
+| Evidence | Result |
+| --- | --- |
+| Backend and build | 34 offline passes, 3 intentional skips. All 5 live GitHub ingestion checks passed, including the 3 skips. 37 distinct tests. Clean npm install, TypeScript, Vite and Python and JS syntax passed. |
+| Phase 1 browser | Passed offline fallback and online Mermaid, Prism, layout and citation checks. |
+| Phase 2 browser | Passed at six widths with fixtures. Both login and signup tested local logos, labels, password mismatch, visibility controls and both OAuth redirects. Simulated sign-in, restoration, recovery, protected workflow and logout passed. The screenshot output folder was created before rerunning after the build cleared dist. |
+| Workspace browser | Fixture onboarding, settings, task CRUD, timer restoration, break exclusion, bookmarks, history, account change, cached resume, sync recovery and six responsive widths passed. With an eight-hour target, 119, 120, 480 and 510 minutes displayed 24%, 25%, 100% and 100%. |
+| Node and local PostgreSQL | Calendar boundaries, pause, delayed countdown, weekly activity, deduplication and streaks passed. PGlite ran the migration with two simulated owners. Anonymous denial, owner isolation, validation, one active timer and revision checks passed. |
+| Acceptance rehearsal | A separate local fixture run substituted demo/example for the public repository. It exercised onboarding, task editing and completion, elapsed time across reload, weekly total, saved analysis, re-login with restored preferences and sample task deletion. This is not hosted evidence. |
+
+Two interactive Edge attempts ended with TargetClosedError before the script detected an authenticated workspace. No hosted sample writes were confirmed. Repeat the fresh-account sequence above, then use a different Supabase identity for the read-only isolation check. A different provider linked to the same account is insufficient. Verify Google, GitHub and email/password sign-in, protected routes, reload and logout live after the visual changes. Earlier Phase 2 results are historical. Natural token refresh and cloud answer quality remain unverified. No push, merge, deployment or Phase 4 work.

@@ -8,7 +8,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | --- | --- | --- |
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
-| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio refinement local on codex/phase-3-workspace. Visual approval pending. See [PHASE_3.md](PHASE_3.md). |
+| 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio refinement local on codex/phase-3-workspace. Design approved. Hosted acceptance and push approval pending. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Advanced repository analysis and interactive visualization. | Planned |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
@@ -27,7 +27,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 
 ## Per-task Git workflow for Phases 3–7
 
-**Current exception, 14 December 2026.** Phase 3.7 changes must stay local until the owner approves the final visual redesign. This overrides immediate push instructions below. After approval, push each existing local commit separately in chronological order, verifying each SHA and attribution. No batch push, rebase, force push or merge without approval.
+**Current exception, 14 December 2026.** The owner approved the visual design and explicitly withheld push permission. Keep all changes local until separate push approval. This overrides immediate push instructions below. After approval, push each existing local commit separately in chronological order, verifying each SHA and attribution. No batch push, rebase, force push or merge without approval.
 
 - Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
 - Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
@@ -66,10 +66,14 @@ See [PHASE_1.md](PHASE_1.md) for setup, exact counts, commands and known limits.
 
 Use frontend/src/personal for the authenticated shell, preferences, focus tools and repository library. Preserve the existing analyzer iframe and server-side ownership checks. Keep the public demo independent. The Supabase Free workspace migration is applied. Keep owner IDs database-assigned, RLS enabled, the unique active-session index and revision checks intact. Never store repository source in workspace rows. Use additive migrations for schema changes.
 
-Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. The owner paused all additional pushes for Phase 3.7. Keep every new commit local until explicit visual approval. Keep main untouched pending explicit merge approval.
+Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. The owner paused all additional pushes for Phase 3.7. Keep every new commit local until explicit push approval. Keep main untouched pending explicit merge approval.
 
 ### Phase 3.7 Developer Studio
 
-The approved homepage, demo and authentication screens are the visual reference. Keep studio CSS scoped to the authenticated tree or the embedded analyzer. Reuse the existing fonts, private store, session calculations and sandboxed API bridge. Never draw dependencies from a list of modules. The shortcut illustration is for navigation, and empty-state art carries no activity data. Preserve copy and citation accuracy by keeping the line-number gutter separate from source text.
+Preserve the approved Developer Studio, blueprint fields, branded authentication controls, homepage and demo. Keep studio CSS scoped to the authenticated tree or the embedded analyzer. Reuse the existing fonts, private store, session calculations and sandboxed API bridge. Never draw dependencies from a list of modules. The shortcut illustration is for navigation, and empty-state art carries no activity data. Preserve copy and citation accuracy by keeping the line-number gutter separate from source text.
 
 Review the latest Edge captures after running verification/phase_three.py. Verify both empty and populated screens, loading, keyboard access, reduced motion, six widths and mobile panel switching. Keep live accounts, credentials and identifiable captures out of the repository. Live testing needs the owner's interactive sign-in, an empty first test account and a second distinct login. Do not run the writing test on existing personal records. No Phase 4 work is authorized.
+
+### Phase 3 verification checkpoint, 14 December 2026
+
+37 distinct backend tests, production build, frontend calculations, local PostgreSQL policy checks and all three browser suites passed. Browser auth and workspace writes used fixtures. Two interactive Edge attempts closed before an authenticated workspace was detected. Keep Phase 3 open. Resume verification/live_studio.py with manual sign-in and check hosted persistence, task deletion, timer and weekly totals, re-login, two distinct owners and all three sign-in methods. Confirm protected routes, restoration and logout. See [PHASE_3.md](PHASE_3.md) for the evidence and limits. Never substitute an earlier Phase 2 login for current live verification.
