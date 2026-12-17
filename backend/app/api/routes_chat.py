@@ -1,6 +1,8 @@
 from fastapi import Depends
 from app.auth import current_user
 import re
+from typing import Literal
+from app.core.grounding import validate, selected_chunk, call_path, describe_path
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -18,9 +20,19 @@ class ChatMessage(BaseModel):
     content: str
 
 
+class Selection(BaseModel):
+    path: str = Field(max_length=1024)
+    start: int = Field(ge=1)
+    end: int = Field(ge=1)
+    revision: str = Field(max_length=80)
+
+
 class ChatQueryRequest(BaseModel):
     repo_id: str
     query: str = Field(min_length=1, max_length=8000)
+    selection: Selection | None = None
+    mode: Literal["Beginner", "Intermediate", "Advanced"] = "Intermediate"
+    thread: str | None = Field(None, pattern=r"^[a-zA-Z0-9_-]{1,48}$")
     history: Optional[List[ChatMessage]] = Field(default_factory=list)
 
 
@@ -29,20 +41,22 @@ class FlowExplanationRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=8000)
 
 
-def trace_answer(topic, repo):
-    terms = query_terms(topic)
-    sites = repo["call_sites"]
-    if terms:
-        def score(site):
-            return len(terms.intersection(tokens(" ".join([site["caller"], site["callee"], site["file_path"]]))))
-        sites = sorted((site for site in sites if score(site)), key=score, reverse=True)
-    if not sites:
-        return local_result("I couldn't verify a Python call site for this flow in the scanned source.")
-    site = sites[0]
-    ref = citation(site["file_path"], site["start_line"], site["end_line"], site["caller"])
-    return local_result(f'Inside `{site["caller"]}`, the source calls `{site["callee"]}` '
-                        f'at `{ref["preview"]}`. This is a static call site. '
-                        "The scan cannot establish an end-to-end runtime sequence.", [ref])
+def owned(repo_id, owner):
+    repo = REPO_CACHE.get(repo_id)
+    if not repo or repo["owner"] != owner:
+        raise HTTPException(404, "Repository not found.")
+    return repo
+
+
+@router.get("/{repo_id}/threads")
+def list_threads(repo_id: str, owner: str = Depends(current_user)):
+    return owned(repo_id, owner).get("threads", {})
+
+
+@router.post("/{repo_id}/clear/{thread}")
+def clear_thread(repo_id: str, thread: str, owner: str = Depends(current_user)):
+    owned(repo_id, owner).get("threads", {}).pop(thread, None)
+    return {"ok": True}
 
 
 def overview_answer(repo):
@@ -63,28 +77,53 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
     Retrieves relevant code chunks and synthesizes an architectural explanation.
     """
     repo_id = payload.repo_id
-    if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
-        raise HTTPException(status_code=404, detail="Repository not found. Please ingest the repository first.")
-
-    repo_data = REPO_CACHE[repo_id]
+    repo_data = owned(repo_id, owner)
+    index = repo_data["architecture"]["index"]
+    threads = repo_data.setdefault("threads", {})
+    history = threads.get(payload.thread, [])
+    query = payload.query
+    if history and re.search(r"\b(it|its|that|those|them|this|there|more)\b", query, re.I):
+        last = history[-1]
+        if not payload.selection and last["citations"]:
+            ref = last["citations"][0]
+            query += " " + ref["file_path"] + " " + last["query"][:180]
+    chosen = selected_chunk(repo_data, payload.selection) if payload.selection else None
     retrieved_chunks = []
+    path = []
     if is_greeting(payload.query):
         result = llm_service.answer_query(payload.query, [], repo_data["repo_name"], repo_data["modules"])
     elif re.fullmatch(r"\s*(?:(?:explain|describe|show|give me|what is)\s+)?(?:an? |the )?(?:overall )?"
                       r"(?:(?:project|repository|repo|system) )?(?:overview|architecture)(?: of (?:this|the) (?:repository|project|repo|codebase))?[.?!\s]*",
                       payload.query, re.IGNORECASE):
         result = overview_answer(repo_data)
-    elif re.search(r"\b(?:trace|execution flow|request lifecycle|call sequence)\b", payload.query, re.IGNORECASE):
-        result = trace_answer(payload.query, repo_data)
+    elif re.search(r"\b(trace|execution flow|request lifecycle|call sequence|called|what happens when|process a request)\b", query, re.I):
+        path = call_path(index, query, payload.selection)
+        result = describe_path(path)
     else:
-        retrieved_chunks = get_or_create_vector_store(repo_id).search(payload.query, top_k=7)
-        result = llm_service.answer_query(payload.query, retrieved_chunks, repo_data["repo_name"], repo_data["modules"])
-
-    return {
+        retrieved_chunks = [chosen] if chosen else get_or_create_vector_store(repo_id).search(query, top_k=7)
+        result = llm_service.answer_query(query, retrieved_chunks, repo_data["repo_name"], repo_data["modules"], payload.mode)
+        if result["citations"]:
+            ref = result["citations"][0]
+            path = call_path(index, query, Selection(path=ref["file_path"],start=ref["start_line"],
+                             end=ref["end_line"],revision=index["revision"]))
+    refs = validate(repo_data, result["citations"])
+    if len(refs) != min(12,len(result["citations"])):
+        result = local_result("The reference could not be validated. Select the source again.")
+        refs = []
+        path = []
+    if refs and payload.mode=="Beginner":
+        result["answer"] += "\n\n**Reading tip** · A call is like handing a task to a helper. Start with the highlighted lines and follow the named helper if present."
+    if refs and payload.mode=="Advanced":
+        result["answer"] += f"\n\n**Static limits** · {len(path)} linked call sites in this candidate path. Check alternate branches, runtime bindings and failure handling before relying on this sequence."
+    if refs and re.search(r"\b(improve|refactor|suggest)\w*",payload.query,re.I):
+        result["answer"] += "\n\n**Suggestion only** · Capture the current behavior of the cited code in a focused regression test before changing it."
+    response = {
+        "steps": [site["id"] for site in path],
+        "revision": index["revision"],
         "repo_id": repo_id,
         "query": payload.query,
         "answer": result["answer"],
-        "citations": result["citations"],
+        "citations": refs,
         "provider": result.get("provider", llm_service.active_provider),
         "retrieved_chunks": [
             {
@@ -98,6 +137,11 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
             for c in retrieved_chunks
         ],
     }
+    if payload.thread and threads.get(payload.thread, history) is history:
+        if payload.thread not in threads and len(threads)>=8:
+            threads.pop(next(iter(threads)))
+        threads[payload.thread] = (history + [response])[-12:]
+    return response
 
 
 @router.post("/explain-flow")
@@ -110,12 +154,12 @@ def explain_codebase_flow(payload: FlowExplanationRequest, owner: str = Depends(
         raise HTTPException(status_code=404, detail="Repository not found.")
 
     repo_data = REPO_CACHE[repo_id]
-    result = trace_answer(payload.topic, repo_data)
+    result = describe_path(call_path(repo_data["architecture"]["index"], payload.topic))
 
     return {
         "repo_id": repo_id,
         "topic": payload.topic,
         "flow_explanation": result["answer"],
-        "citations": result["citations"],
+        "citations": validate(repo_data, result["citations"]),
         "provider": result.get("provider", llm_service.active_provider),
     }
