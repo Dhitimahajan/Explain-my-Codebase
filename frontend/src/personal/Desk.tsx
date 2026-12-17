@@ -366,6 +366,7 @@ export default function Desk({ user }: { user: User }) {
         {page === 11 && <Account {...{ name, p, s, email: user.email }} />}
         <div hidden={!lab || !repo} className="lab">
           <Workspace
+            navigate={go}
             key={attempt}
             {...{ repo, page, cache }}
             record={(a, cached) => {

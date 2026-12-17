@@ -208,14 +208,24 @@ function compactPanels(view) {
 narrowStudio.addEventListener('change', () => {
   if (!embedded) return;
   if (narrowStudio.matches) compactPanels(destination);
-  else {setPanel('explorer',true);setPanel('copilot',true);}
+  else showDestination();
 });
 document.addEventListener('keydown', e=>{
   if (e.key === 'Escape' && narrowStudio.matches && embedded) compactPanels(6);
 });
+function navigateStudio(page) {
+  if (!embedded || page === destination) return;
+  destination = page;
+  showDestination();
+  parent.postMessage({kind:'navigate',page},new URL(document.URL).origin);
+}
 function showDestination() {
   if (!state.repoId) return;
-  if (narrowStudio.matches) compactPanels(destination);
+  if (embedded) {
+    document.body.dataset.page=destination;
+    setPanel('explorer',destination===7 && (!narrowStudio.matches || !state.activeFilePath));
+    setPanel('copilot',destination===8);
+  }
   if (destination === 6) switchTab('arch');
   if (destination === 7) {
     if (!narrowStudio.matches && document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
@@ -348,6 +358,8 @@ async function analyzeRepository(params, cache) {
     // Render Components
     switchTab('arch');
     renderFileTree();
+    lab?.dispose();
+    lab = embedded && data.architecture?.index ? mountLab(data.architecture.index) : null;
     await renderArchitecture(data.architecture);
     if (project && data.architecture?.title) {
       elements.archTitle.textContent = data.architecture.title.replace(data.repo_name, displayName);
@@ -415,6 +427,7 @@ async function renderArchitecture(arch) {
 
 // Render Active Diagram (Flow vs Seq)
 let diagramVersion = 0;
+let lab;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
@@ -610,6 +623,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
   elements.activeFilePath.textContent = normalizedPath;
   elements.codeFileInfo.classList.remove('hidden');
 
+  navigateStudio(7);
   switchTab('code');
   elements.codeViewerBlock.textContent = '// Loading file content...';
 

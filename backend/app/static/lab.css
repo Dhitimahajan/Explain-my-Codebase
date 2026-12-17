@@ -1,0 +1,355 @@
+.lab {
+  position: relative;
+  color: #234531;
+  font:
+    12px/1.48 Inter,
+    sans-serif;
+  margin-top: 12px;
+  container-type: inline-size;
+}
+.lab button,
+.lab select,
+.lab input {
+  color: inherit;
+  font: inherit;
+  padding: 6px 9px;
+  border-radius: 5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lab button:hover,
+.lab button[aria-pressed="true"] {
+  background: #dce8d6;
+}
+.lab button:disabled {
+  opacity: 0.52;
+}
+.labModes,
+.labFinder,
+.labSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.labModes button {
+  font-weight: 600;
+}
+.labModes button[aria-pressed="true"] {
+  background: #244936;
+  color: #fffef8;
+}
+.labFinder {
+  margin: 8px 0;
+}
+.labFinder input,
+.labSteps select {
+  min-width: 0;
+  flex: 1;
+  background: #fffef9;
+  border: 1px solid #bec9b9;
+}
+.labResults:not(:empty) {
+  position: absolute;
+  z-index: 5;
+  background: #fffef9;
+  max-height: 215px;
+  overflow: auto;
+  width: 100%;
+  box-shadow: 0 9px 22px #16311c21;
+}
+.labResults button,
+.labInspect > button:not(.labClose),
+.labInspect details button {
+  display: block;
+  width: 100%;
+  font:
+    11px/1.6 "JetBrains Mono",
+    monospace;
+}
+.labBoard {
+  position: relative;
+}
+.labGlass {
+  position: relative;
+  isolation: isolate;
+  height: clamp(350px, 52vh, 780px);
+  border: 1px solid #bdcbb9;
+  border-radius: 8px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(#83958277 1px, transparent 1px) #fffdf7;
+}
+.labGlass:active {
+  cursor: grabbing;
+}
+.labWorld,
+.labNodes,
+.labLinks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.labLinks {
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+}
+.labNode {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 0 8px;
+  width: 176px;
+  height: 64px;
+  background: #fffef9;
+  border: 1.5px solid #81987f !important;
+  box-shadow: 0 4px 0 #dadecf;
+  user-select: none;
+  transition:
+    background 0.14s,
+    opacity 0.18s;
+}
+.labNode span {
+  grid-row: span 2;
+  background: #e7eedf;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #254832;
+}
+.labNode span svg {
+  width: 18px;
+  height: 18px;
+}
+.labNode strong,
+.labNode small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.labNode strong {
+  font-size: 13px;
+  align-self: end;
+}
+.labNode small {
+  font:
+    10px/1.8 "JetBrains Mono",
+    monospace;
+  align-self: start;
+}
+.labNode[aria-pressed="true"] {
+  border-color: #1f4931 !important;
+  box-shadow: 0 0 0 3px #5686613b;
+}
+.labNode.dim {
+  opacity: 0.38;
+}
+.labNode.dim:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.labMini {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 92px;
+  height: 63px;
+  background: #faf8efed;
+  border: 1px solid #cad5c4;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.labZoom {
+  position: absolute;
+  bottom: 9px;
+  left: 8px;
+  display: flex;
+  border: 1px solid #bcc9b8;
+  background: #fffef9;
+  border-radius: 6px;
+}
+.labZoom button {
+  font-weight: 600;
+  min-height: 32px;
+}
+.labCaption {
+  color: #526551;
+  font-size: 11px;
+  padding: 7px 2px;
+}
+.labSteps select,
+.labSteps button[data-step] {
+  width: 100%;
+  flex: auto;
+}
+.labSteps button[data-step] {
+  font:
+    12px/1.5 "JetBrains Mono",
+    monospace;
+  color: #824324;
+  text-decoration: underline;
+}
+.labInspect {
+  background: #fffdf7;
+  padding: 13px;
+  border-left: 3px solid #7c956f;
+  max-height: 240px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.labInspect h3 {
+  font:
+    600 20px/1.25 Georgia,
+    serif;
+  margin: 4px 0;
+}
+.labInspect small {
+  color: #80422a;
+}
+.labInspect summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.labInspect div button {
+  background: #e6ecdc;
+  margin: 4px 4px 4px 0;
+}
+.labClose {
+  float: right;
+}
+.lab.fullLab {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #f7f5ed;
+  padding: 16px;
+  overflow: auto;
+  margin: 0 !important;
+}
+.fullLab .labGlass {
+  height: calc(100vh - 205px);
+}
+@container (max-width:330px) {
+  .labMini {
+    bottom: auto;
+    top: 6px;
+    width: 64px;
+    height: 46px;
+  }
+  .labModes button {
+    padding: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .labLinks path.liveEdge {
+    stroke-dasharray: 6 5;
+    animation: labDirection 1s linear infinite;
+  }
+  @keyframes labDirection {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+}
+
+.studio[data-page] #architecturePanel > div:first-child,
+.studio[data-page]
+  #workspaceTools:not(:has(#toggleCopilot[aria-expanded="true"]))
+  label {
+  display: none;
+}
+.studio[data-page] #tabArchView > div:first-child {
+  display: none;
+}
+.studio[data-page] #tabArchView {
+  padding: 0 12px 14px;
+}
+.studio[data-page] #workspaceTools {
+  padding: 4px 11px;
+}
+.studio[data-page] #workspaceTools button {
+  font:
+    500 12px Inter,
+    sans-serif;
+  background: none;
+}
+.labNode strong {
+  font:
+    600 14px/1.25 Georgia,
+    serif;
+}
+.labNode span {
+  color: #974f2d;
+  background: #f4eee1;
+}
+.labNode:hover {
+  border-color: #355940 !important;
+  box-shadow: 0 4px 0 #b6c5ae;
+}
+.labGlass {
+  height: clamp(310px, 58vh, 870px);
+}
+.labInsights {
+  padding: 12px 5px;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #d1d8c8;
+}
+.labInsights summary {
+  font: 600 16px Georgia;
+  cursor: pointer;
+}
+.labInsights p,
+.labInsights h3 {
+  margin: 10px 0;
+}
+.labInsights button {
+  background: #e8eddf;
+  margin: 3px;
+}
+.labInspect[hidden] {
+  display: none;
+}
+@container (min-width:720px) {
+  .labBoard {
+    display: flex;
+    gap: 10px;
+  }
+  .labGlass {
+    flex: 1;
+    min-width: 0;
+  }
+  .labInspect {
+    width: 25%;
+    min-width: 218px;
+    max-height: 58vh;
+    border: 1px solid #ccd5c6;
+    border-radius: 8px;
+  }
+  .labInspect h3 {
+    padding: 5px 0 12px;
+    border-bottom: 1px solid #dddace;
+  }
+  .labInspect div button:nth-last-child(3) {
+    background: #214631;
+    color: ivory;
+  }
+  .labModes {
+    float: left;
+    margin-right: 16px;
+  }
+  .labFinder {
+    margin: 0 0 10px;
+  }
+  .labBoard {
+    clear: both;
+  }
+}

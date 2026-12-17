@@ -6,12 +6,16 @@ export default function Workspace({
   page,
   cache,
   record,
+  navigate,
 }: {
+  navigate: (page: number) => void;
   repo: string;
   page: number;
   cache?: string;
   record: (a: Analysis, cached: boolean) => void;
 }) {
+  const destination = useRef(navigate);
+  destination.current = navigate;
   const receive = useRef(record);
   receive.current = record;
   useEffect(() => {
@@ -22,6 +26,10 @@ export default function Workspace({
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
+      if (event.source === frame.current?.contentWindow && event.data?.kind === "navigate" && [6,7,8].includes(event.data.page)) {
+        destination.current(event.data.page);
+        return;
+      }
       if (
         event.source === frame.current?.contentWindow &&
         event.data?.kind === "analysis"
