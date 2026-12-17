@@ -34,6 +34,10 @@ STOP_WORDS = set("""a an and are as at be by can code codebase defined do does e
     method methods flow trace execution lifecycle sequence application""".split())
 
 RELATED = {
+    "signin": ("login", "authenticate", "auth"),
+    "logout": ("signout", "revoke"),
+    "persistence": ("upsert", "persist", "storage", "database"),
+    "retrieval": ("bm25", "vector", "rrf", "search"),
     "authentication": ("auth", "login", "jwt", "authenticate"),
     "authorization": ("permissions", "authorize"),
     "database": ("db", "sqlite", "sql", "models"),

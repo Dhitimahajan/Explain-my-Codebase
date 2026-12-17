@@ -6,11 +6,31 @@ from typing import List, Dict, Any, Optional
 import numpy as np
 
 
+# Transparent, local concept dimensions complement literal TF-IDF matches.
+CONCEPTS = [set(row.split()) for row in (
+    "signin login signInWithPassword authentication authenticate credentials auth password oauth jwt",
+    "database persistence storage sqlite postgres sql insert save upsert persist db",
+    "retrieval vector embedding embeddings search similarity bm25 ranking rrf",
+    "fetch http network requests request axios response endpoint api",
+    "failure exception error catch except traceback errors",
+    "logout signout revoke invalidate",
+    "parser parse parsing ast syntax tree",
+    "graph diagram architecture mermaid dependencies",
+    "timer focus elapsed countdown pause duration",
+    "cache caching memoize lru cached",
+)]
+
+
+def concepts(words):
+    words = set(words)
+    return np.array([math.log1p(len(group & words)) for group in CONCEPTS], dtype=np.float32)
+
+
 class CodeVectorStore:
     """
     High-Performance Hybrid Search Vector & Lexical Store for codebases.
     Uses Reciprocal Rank Fusion (RRF) between TF-IDF Subword Vectors and BM25 Keyword Retrieval.
-    Runs 100% locally with sub-millisecond search and zero network latency.
+    Local lexical and domain-concept vectors require no model downloads.
     """
 
     def __init__(self, repo_id: str):
@@ -70,6 +90,8 @@ class CodeVectorStore:
         norms = np.linalg.norm(matrix, axis=1, keepdims=True)
         norms[norms == 0] = 1.0
         self.chunk_embeddings = matrix / norms
+        axes = np.stack([concepts(tf) for tf in self.doc_term_freqs])
+        self.semantic = axes / np.maximum(np.linalg.norm(axes, axis=1, keepdims=True), 1e-9)
 
     def _bm25_search(self, query: str, top_k: int = 15) -> List[tuple]:
         """Calculates BM25 scores for query."""
@@ -116,6 +138,9 @@ class CodeVectorStore:
             query_vec = query_vec / q_norm
 
         similarities = np.dot(self.chunk_embeddings, query_vec)
+        axis = concepts(query_tokens)
+        if axis.any():
+            similarities += 0.25 * (self.semantic @ (axis / np.linalg.norm(axis)))
         top_indices = np.argsort(similarities)[::-1][:top_k]
         return [(int(idx), float(similarities[idx])) for idx in top_indices if similarities[idx] > 0]
 
@@ -156,11 +181,18 @@ class CodeVectorStore:
             rrf_scores[idx] *= 1 + 0.5 * len(labels & terms)
             if is_license(path) and legal_query:
                 rrf_scores[idx] *= 2
-        sorted_docs = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)[:safe_top_k]
+        sorted_docs = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)
 
         results = []
+        seen = set()
         for doc_idx, score in sorted_docs:
             chunk = self.chunks[doc_idx]
+            key = (chunk["file_path"], chunk["start_line"], chunk["end_line"])
+            if key in seen:
+                continue
+            if len(results) >= safe_top_k:
+                break
+            seen.add(key)
             results.append({
                 **chunk,
                 "relevance_score": round(score, 4),

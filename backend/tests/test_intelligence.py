@@ -72,3 +72,17 @@ export class Auth {
     assert call["target"] == "client.ts" and call["definition"] == 1 and call["conditional"]
     assert call["caller"] == "Auth.login" and call["start"] == 6
     assert len(data["edges"]) == 3
+
+
+def test_declaration_chunking_and_concept_retrieval():
+    from app.core.chunker import chunk_all_files
+    from app.core.vector_store import CodeVectorStore
+    text = "def revoke():\n    pass\ndef upsert():\n    return 42"
+    data = index(**{"api.py": text})
+    chunks = chunk_all_files([dict(path="api.py", content=text, language="Python")], data["symbols"])
+    store = CodeVectorStore("local")
+    store.index_chunks(chunks + chunks)
+    assert [c["start_line"] for c in store.search("logout")] == [1]
+    assert store.search("persistence")[0]["start_line"] == 3
+    assert store._dense_search("storage")[0][0] in (1, 3)
+    assert chunks[1]["content"] == "def upsert():\n    return 42"

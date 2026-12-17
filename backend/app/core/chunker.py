@@ -120,9 +120,31 @@ def chunk_code_file(file_info, max_lines_per_chunk=70, overlap_lines=10):
     return list(_iter_chunks(file_info, max_lines_per_chunk, overlap_lines))
 
 
-def chunk_all_files(code_files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def by_declaration(file, symbols):
+    if not symbols:
+        yield from _iter_chunks(file)
+        return
+    lines = file["content"].splitlines()
+    starts = {s["start"]: s for s in symbols}
+    cuts = sorted({1, len(lines) + 1, *starts, *(s["end"] + 1 for s in symbols)})
+    for first, stop in zip(cuts, cuts[1:]):
+        declaration = starts.get(first)
+        for start in range(first, stop, 70):
+            end = min(stop - 1, start + 69)
+            path = file["path"]
+            key = f"{path}:{start}-{end}"
+            yield dict(chunk_id=key, preview=key, file_path=path, language=file["language"],
+                       start_line=start, end_line=end, content="\n".join(lines[start - 1:end]),
+                       symbol=(declaration["kind"] + ": " + declaration["name"]) if declaration else "Module")
+
+
+def chunk_all_files(code_files: List[Dict[str, Any]], symbols=()) -> List[Dict[str, Any]]:
     """Share the index budget across files before taking extra chunks from long ones."""
-    pending = deque(_iter_chunks(file) for file in code_files)
+    groups = {}
+    for item in symbols:
+        if item["confidence"] == "static":
+            groups.setdefault(item["path"], []).append(item)
+    pending = deque(by_declaration(file, groups.get(file["path"])) for file in code_files)
     chunks = []
     while pending and len(chunks) < MAX_TOTAL_CHUNKS:
         source = pending.popleft()

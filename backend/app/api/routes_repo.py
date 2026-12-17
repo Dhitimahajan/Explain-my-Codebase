@@ -132,7 +132,8 @@ def analyze(payload: IngestRequest, owner: str):
         progress("index", modules=len(modules))
         metadata_id = repo_id
         repo_id = uuid4().hex
-        chunks = chunk_all_files(scan_data["files"])
+        index = build_index(scan_data["files"])
+        chunks = chunk_all_files(scan_data["files"], index["symbols"])
         vector_store = get_or_create_vector_store(repo_id)
         vector_store.index_chunks(chunks)
 
@@ -147,7 +148,7 @@ def analyze(payload: IngestRequest, owner: str):
             call_sites=call_sites,
         )
 
-        arch_overview["index"] = build_index(scan_data["files"])
+        arch_overview["index"] = index
 
         # 5. Generate starter questions
         progress("prepare")
