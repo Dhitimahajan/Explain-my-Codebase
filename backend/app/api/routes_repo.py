@@ -2,6 +2,7 @@ from uuid import uuid4
 from fastapi import Depends, Header
 from app.core.progress import Cancelled, progress, stream_analysis
 from app.auth import current_user
+from app.core.intelligence import build_index
 import os
 import shutil
 from pathlib import Path
@@ -145,6 +146,8 @@ def analyze(payload: IngestRequest, owner: str):
             languages=scan_data["languages"],
             call_sites=call_sites,
         )
+
+        arch_overview["index"] = build_index(scan_data["files"])
 
         # 5. Generate starter questions
         progress("prepare")
