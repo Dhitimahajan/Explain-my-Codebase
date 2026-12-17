@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 import posixpath
 import re
 
+from app.core.scripts import parse_script
 from app.core.chunker import detect_symbol
 from app.core.tree_builder import classify_module
 
@@ -223,7 +224,9 @@ def build_index(files):
                         node["entry"] = stmt.lineno
             except (SyntaxError, ValueError, RecursionError):
                 node["warning"] = "Python syntax could not be fully indexed."
-        elif path.endswith(SCRIPT + (".go", ".rs", ".java", ".cs", ".cpp")):
+        elif path.endswith(SCRIPT):
+            parse_script(path, text, lambda name: script_target(path, name, paths), symbol, edge, node)
+        elif path.endswith((".go", ".rs", ".java", ".cs", ".cpp")):
             # Line-based candidates have lower confidence than parsed expressions.
             for line_no, line in enumerate(text.splitlines(), 1):
                 if len(line) > 2000:
@@ -232,24 +235,20 @@ def build_index(files):
                 if declaration and not declaration.startswith("Route:"):
                     kind, name = declaration.split(": ", 1)
                     symbol(name, kind.lower(), line_no, line_no, "inferred")
-                if path.endswith(SCRIPT):
-                    match = re.match(
-                        r"""^\s*(?:(?:import|export)\s+(?:[^;]*?\s+from\s+)?|"""
-                        r"""(?:const|let|var)\s+[^;=]+=\s*require\(\s*)['"]([^'"]+)['"]""", line)
-                    if match:
-                        name = match[1]
-                        target = script_target(path, name, paths)
-                        edge("import", name, line_no, line_no, target,
-                             "inferred" if target else "unresolved" if name.startswith((".", "/", "@/", "#")) else "package")
-
+    exports = {n["path"]: n["exports"] for n in nodes if "exports" in n}
     for item in edges:
         if item["kind"] != "call" or not item["target"]:
             continue
         choices = definitions[item["target"], item["symbol"]]
+        if item["target"] in exports and item["path"] != item["target"] and item["symbol"] not in exports[item["target"]]:
+            choices = []
         if len(choices) == 1:
             item["definition"] = choices[0]["start"]
         else:
             item.update(target=None, confidence="unresolved", symbol=None)
 
+    for item in [*symbols, *edges]:
+        key = (item["path"], item["kind"], item["name"], item["start"], item["end"])
+        item["id"] = sha256(repr(key).encode()).hexdigest()[:24]
     return dict(revision=snapshot(files), files=nodes, symbols=symbols, edges=edges,
                 cycles=cycles(paths, edges), truncated=truncated)

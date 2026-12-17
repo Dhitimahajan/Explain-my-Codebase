@@ -52,3 +52,23 @@ def test_index_bound_and_untrusted_content():
     data = index(**{"main.py": "def f(): pass\n" + "f()\n" * 6100, "empty.py": ""})
     assert data["truncated"] and len(data["edges"]) == 6000
     assert all(e["path"] != "empty.py" for e in data["edges"])
+
+def test_script_import_alias_and_method_ranges():
+    data = index(**{"App.tsx": """import {
+  request as fetchUser
+} from './client'
+export class Auth {
+  login(ok: boolean) {
+    if (ok) fetchUser()
+  }
+}
+""", "client.ts": "export const request = () => 42",
+        "bad.ts": "function missing(", "test.js": "// require('fake')\nconst x = require('./client')"})
+    assert data["files"][2]["warning"]
+    assert data["files"][0]["exports"] == ["Auth"]
+    method = next(s for s in data["symbols"] if s["kind"] == "method")
+    assert (method["name"], method["start"], method["end"]) == ("Auth.login", 5, 7)
+    call, = [e for e in data["edges"] if e["kind"] == "call"]
+    assert call["target"] == "client.ts" and call["definition"] == 1 and call["conditional"]
+    assert call["caller"] == "Auth.login" and call["start"] == 6
+    assert len(data["edges"]) == 3
