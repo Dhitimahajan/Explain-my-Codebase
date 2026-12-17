@@ -60,10 +60,16 @@ const route = () =>
   );
 export default function Desk({ user }: { user: User }) {
   const { rows, error, report, save, refresh, busy } = useStore(user.id);
+  const resumeKey = "studio:" + user.id;
+  const [previous] = useState(() => {
+    if (![6,7,8].includes(route()) || sessionStorage.getItem("pendingRepository")) return;
+    try { return JSON.parse(sessionStorage.getItem(resumeKey) || "null") as {repo:string,id:string}|null }
+    catch { return null }
+  });
   const [repo, select] = useState(
-    () => sessionStorage.getItem("pendingRepository") || "",
+    () => sessionStorage.getItem("pendingRepository") || previous?.repo || "",
   );
-  const [page, show] = useState(() => (repo ? 6 : route())),
+  const [page, show] = useState(() => (repo && !previous ? 6 : route())),
     [mini, collapse] = useState(false),
     [menu, toggle] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -115,7 +121,7 @@ export default function Desk({ user }: { user: User }) {
     drawer.current?.close();
     toggle(false);
   }
-  const [cache, restore] = useState<string>(),
+  const [cache, restore] = useState<string | undefined>(previous?.id),
     [attempt, reload] = useState(0);
   function open(
     url: string,
@@ -367,9 +373,12 @@ export default function Desk({ user }: { user: User }) {
         <div hidden={!lab || !repo} className="lab">
           <Workspace
             navigate={go}
+            resumeKey={resumeKey}
+            level={p.level}
             key={attempt}
             {...{ repo, page, cache }}
             record={(a, cached) => {
+              if (a.status==="success" && a.id) sessionStorage.setItem(resumeKey, JSON.stringify({repo:"https://github.com/"+a.repo,id:a.id}));
               if (cached)
                 save("visit", a.repo, { at: a.at }, s.visits.get(a.repo));
               else save("analysis", crypto.randomUUID(), a);

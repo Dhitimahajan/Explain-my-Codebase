@@ -230,6 +230,11 @@ function showDestination() {
   if (destination === 7) {
     if (!narrowStudio.matches && document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
     switchTab('code');
+    if (!state.activeFilePath && resumeFile && state.architecture.index.files.some(f=>f.path===resumeFile.path)) {
+      const {path,start,end}=resumeFile;
+      resumeFile=null;
+      openFileInViewer(path,start,end);
+    }
   }
   if (destination === 8) {
     if (document.getElementById('copilotPanel').classList.contains('hidden')) document.getElementById('toggleCopilot').click();
@@ -252,6 +257,8 @@ window.addEventListener('message', event => {
     showDestination();
   }
   if (event.source === window.parent && event.origin === location.origin && event.data?.kind === 'resume') {
+    state.level=event.data.level;
+    if(event.data.source)try{resumeFile=JSON.parse(event.data.source)}catch{}
     elements.heroRepoInput.value = event.data.repo;
     destination = event.data.page;
     document.querySelector('header > div').hidden = true;
@@ -314,6 +321,9 @@ async function analyzeRepository(params, cache) {
       elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
       elements.codeFileInfo.classList.add('hidden');
       elements.codeTabLabel.textContent = 'Code Viewer';
+      state.selection=null;
+      resumeFile=null;
+      state.searchQuery=elements.treeSearchInput.value='';
       state.activeFilePath = null;
       fileRequest++;
     }
@@ -359,6 +369,8 @@ async function analyzeRepository(params, cache) {
     switchTab('arch');
     renderFileTree();
     lab?.dispose();
+    explorer?.dispose();
+    explorer=embedded && data.architecture?.index ? mountExplorer(data.architecture.index) : null;
     lab = embedded && data.architecture?.index ? mountLab(data.architecture.index) : null;
     await renderArchitecture(data.architecture);
     if (project && data.architecture?.title) {
@@ -427,7 +439,7 @@ async function renderArchitecture(arch) {
 
 // Render Active Diagram (Flow vs Seq)
 let diagramVersion = 0;
-let lab;
+let lab, explorer, resumeFile;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
@@ -557,9 +569,13 @@ function renderFileTree() {
         header.setAttribute('aria-expanded','true');
         header.onkeydown = e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();header.click();}};
       }
-      let isOpen = true;
+      let isOpen = !node.folded || !!state.searchQuery;
+      childrenContainer.hidden=false;
+      childrenContainer.style.display=isOpen?'block':'none';
+      header.setAttribute('aria-expanded',String(isOpen));
       header.addEventListener('click', () => {
         isOpen = !isOpen;
+        node.folded=!isOpen;
         header.setAttribute('aria-expanded',String(isOpen));
         childrenContainer.style.display = isOpen ? 'block' : 'none';
         const chevron = header.querySelector('i');
@@ -610,6 +626,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
 
   if (narrowStudio.matches) compactPanels(6);
   elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
+  explorer?.clear();
   const request = ++fileRequest;
   elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
   const normalizedPath = filePath.replace(/\\/g, '/');
@@ -656,7 +673,8 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
     const prismClass = `language-${langMap[data.language] || 'clike'}`;
     elements.codeViewerBlock.className = prismClass;
     elements.codeViewerBlock.textContent = data.content;
-    if (window.Prism) Prism.highlightElement(elements.codeViewerBlock);
+    if (window.Prism && data.content.length<=100000) Prism.highlightElement(elements.codeViewerBlock);
+    explorer?.loaded(data,normalizedPath,startLine,endLine);
     if (embedded) {
       const gutter = document.createElement('span');
       gutter.className = 'lineNumbers';
