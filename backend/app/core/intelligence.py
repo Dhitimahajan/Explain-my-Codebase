@@ -97,6 +97,10 @@ def module_path(path, module, level, paths):
     prefix = bits[:len(bits) - level + 1] if level else []
     sub = "/".join(prefix + (module.split(".") if module else []))
     matches = [p for p in (sub + ".py", sub + "/__init__.py") if p in paths]
+    if not matches and not level:
+        # Monorepos often keep Python imports relative to a source root.
+        matches = [p for p in paths if p.endswith(("/"+sub+".py", "/"+sub+"/__init__.py"))
+                   and p.partition("/")[0] == path.partition("/")[0]]
     return matches[0] if len(matches) == 1 else None
 
 
@@ -128,6 +132,14 @@ class SourceVisitor(ast.NodeVisitor):
         self.scopes = []
         self.bindings = defaultdict(list)
         self.shadow = set()
+        self.conditional = 0
+
+    def visit_If(self, node):
+        self.conditional += 1
+        self.generic_visit(node)
+        self.conditional -= 1
+
+    visit_Try = visit_For = visit_While = visit_IfExp = visit_Match = visit_If
 
     def visit_Module(self, node):
         for item in node.body:
@@ -184,7 +196,7 @@ class SourceVisitor(ast.NodeVisitor):
                     target, symbol = path, expr.attr
         self.edge("call", name, node.lineno, node.end_lineno, target,
                   "inferred" if target else "unresolved",
-                  caller=".".join(self.scopes) or "<module>", symbol=symbol)
+                  conditional=bool(self.conditional), caller=".".join(self.scopes) or "<module>", symbol=symbol)
         self.generic_visit(node)
 
 def build_index(files):
@@ -247,8 +259,10 @@ def build_index(files):
         else:
             item.update(target=None, confidence="unresolved", symbol=None)
 
+    occurrences = defaultdict(int)
     for item in [*symbols, *edges]:
         key = (item["path"], item["kind"], item["name"], item["start"], item["end"])
-        item["id"] = sha256(repr(key).encode()).hexdigest()[:24]
+        item["id"] = sha256(repr((key, occurrences[key])).encode()).hexdigest()[:24]
+        occurrences[key] += 1
     return dict(revision=snapshot(files), files=nodes, symbols=symbols, edges=edges,
                 cycles=cycles(paths, edges), truncated=truncated)

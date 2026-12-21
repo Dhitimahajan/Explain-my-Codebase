@@ -100,7 +100,7 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
         path = call_path(index, query, payload.selection)
         result = describe_path(path)
     else:
-        retrieved_chunks = [chosen] if chosen else get_or_create_vector_store(repo_id).search(query, top_k=7)
+        retrieved_chunks = [chosen] if chosen else (repo_data.get("store") or get_or_create_vector_store(repo_id)).search(query, top_k=7)
         result = llm_service.answer_query(query, retrieved_chunks, repo_data["repo_name"], repo_data["modules"], payload.mode)
         if result["citations"]:
             ref = result["citations"][0]

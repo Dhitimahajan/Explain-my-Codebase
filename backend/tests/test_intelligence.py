@@ -86,3 +86,10 @@ def test_declaration_chunking_and_concept_retrieval():
     assert store.search("persistence")[0]["start_line"] == 3
     assert store._dense_search("storage")[0][0] in (1, 3)
     assert chunks[1]["content"] == "def upsert():\n    return 42"
+
+
+def test_nested_application_and_same_line_ids():
+    data=index(**{"backend/start.py":"from app.core import run\nif flag: run(); run()","backend/app/core.py":"def run(): pass"})
+    sites=[e for e in data["edges"] if e["kind"]=="call"]
+    assert len(set(s["id"] for s in sites))==2
+    assert all(s["conditional"] and s["target"]=="backend/app/core.py" for s in sites)

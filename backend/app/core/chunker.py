@@ -26,7 +26,7 @@ SYMBOL_PATTERNS = [
     (r"(?:router|app)\.(get|post|put|delete|patch|use)\s*\(\s*[\"']([^\"']+)[\"']", "route"),
 ]
 
-MAX_TOTAL_CHUNKS = 300
+MAX_TOTAL_CHUNKS = 1500
 
 
 def detect_symbol(line: str) -> str:
