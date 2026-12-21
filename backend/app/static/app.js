@@ -54,7 +54,10 @@ function escapeHTML(value) {
 function renderMarkdown(value) {
   // Fail closed when the sanitizer or markdown CDN is unavailable.
   if (!window.DOMPurify || !window.marked) return escapeHTML(value).replace(/\n/g, '<br>');
-  return DOMPurify.sanitize(marked.parse(String(value ?? '')), {USE_PROFILES: {html: true}});
+  return DOMPurify.sanitize(marked.parse(String(value ?? '')), {
+    ALLOWED_TAGS: ['p','br','code','pre','strong','em','b','i','del','ul','ol','li','h1','h2','h3','h4','blockquote','table','thead','tbody','tr','th','td','hr'],
+    ALLOWED_ATTR: ['class'], ALLOW_DATA_ATTR:false
+  });
 }
 
 // App State

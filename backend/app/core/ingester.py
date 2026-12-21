@@ -149,7 +149,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     Compatible with Vercel serverless functions, Docker, and local machines.
     """
     download_urls = [
-        f"https://github.com/{owner}/{repo}/archive/HEAD.zip",
+        f"https://codeload.github.com/{owner}/{repo}/zip/HEAD",
         f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/main",
         f"https://codeload.github.com/{owner}/{repo}/zip/refs/heads/master",
     ]
@@ -168,7 +168,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     for url in download_urls:
         try:
-            resp = session.get(url, headers=headers, stream=True, timeout=25, allow_redirects=True)
+            resp = session.get(url, headers=headers, stream=True, timeout=25, allow_redirects=False)
             if resp.status_code == 200:
                 response = resp
                 break
@@ -214,9 +214,12 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
 
     # Guard against zip-bomb decompression attacks
     uncompressed_size = sum(m.file_size for m in zf.infolist())
-    if uncompressed_size > max_bytes * 4:
+    if len(zf.infolist()) > 30000 or uncompressed_size > max_bytes * 4:
         raise ValueError("Security check failed: uncompressed repository contents exceed safe storage limit.")
 
+    if any(re.search(r"(^|/)(?:\.{1,2}|[^/]*[ .])(?:/|$)|^/|[:\\\\]", member.filename)
+           or stat.S_ISLNK(member.external_attr >> 16) for member in zf.infolist()):
+        raise ValueError("Security error: ZIP archive contains an unsafe traversal path.")
     top_dir = None
     for name in zf.namelist():
         parts = name.split("/")
@@ -268,6 +271,24 @@ def clone_github_repo(repo_url: str) -> Path:
     return target_dir
 
 
+# Redact before parsing, chunking, logging or sending excerpts to a model.
+_SECRET = re.compile(
+    r"(?i)\b(?:gh[pousr]_[\w-]{20,}|github_pat_[\w-]{20,}|sk-[\w-]{20,}|"
+    r"sb_(?:secret|publishable)_[\w-]{16,}|AKIA[A-Z0-9]{16}|"
+    r"eyJ[\w-]{10,}\.[\w-]+\.[\w-]+|Bearer[ \t]+[\w.=-]{12,})"
+)
+_ASSIGNMENT = re.compile(
+    r"""(?ix)(\b[\w-]*(?:secret|password|passwd|token|api[_-]?key|private[_-]?key|database_url)\b
+        ["']?[ \t]*[:=][ \t]*)(["'])([^\r\n]*?)\2"""
+)
+
+
+def redact(text):
+    text = _SECRET.sub("[redacted]", text)
+    text = _ASSIGNMENT.sub(r"\1\2[redacted]\2", text)
+    return re.sub(r"(?i)(\w+://[^/\s:@]+:)[^@\s/]+@", r"\1[redacted]@", text)
+
+
 def scan_repository(repo_path: Path) -> Dict[str, Any]:
     """
     Scans repository directory quickly, prioritizing source code files.
@@ -289,6 +310,8 @@ def scan_repository(repo_path: Path) -> Dict[str, Any]:
                 break
 
             lower_name = file_name.lower()
+            if lower_name.endswith(".env") or lower_name in {"credentials.json","secrets.json","service-account.json"}:
+                continue
             if lower_name in IGNORED_FILES or (file_name.startswith(".") and file_name not in (".env.example", ".dockerignore", ".gitignore")):
                 continue
 
@@ -324,6 +347,9 @@ def scan_repository(repo_path: Path) -> Dict[str, Any]:
                 try:
                     with open(full_path, "r", encoding="utf-8", errors="ignore") as f:
                         content = f.read()
+                        if "\x00" in content or re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----", content):
+                            continue
+                        content = redact(content)
                 except Exception:
                     continue
 

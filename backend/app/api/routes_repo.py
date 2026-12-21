@@ -236,7 +236,7 @@ async def get_file_content(repo_id: str, path: str = Query(..., description="Rel
     if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
         raise HTTPException(status_code=404, detail="Repository not found.")
     
-    normalized_path = path.replace("\\", "/").strip("/")
+    normalized_path = path.replace("\\", "/")
     if ".." in normalized_path.split("/") or normalized_path.startswith("/"):
         raise HTTPException(status_code=400, detail="Invalid file path.")
 
