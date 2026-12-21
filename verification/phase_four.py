@@ -55,6 +55,20 @@ def main():
         expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
         page.screenshot(path=shots/"overview.png")
+        def check_widths():
+            for width in (1440,1280,1024,768,390,320):
+                page.set_viewport_size({"width":width,"height":900})
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+                assert frame.locator("body").evaluate("b=>b.scrollWidth<=innerWidth"),width
+            page.set_viewport_size({"width":1440,"height":940})
+        check_widths()
+        canvas=frame.locator(".labGlass")
+        canvas.focus()
+        world=frame.locator(".labWorld")
+        before=world.evaluate("e=>e.style.transform")
+        canvas.press("ArrowLeft")
+        assert before!=world.evaluate("e=>e.style.transform")
+        frame.locator(".labZoom").get_by_text("Fit").click()
         btn("Dependencies").click()
         node=frame.locator('.labNode[data-key="service.py"]')
         initial=node.bounding_box()
@@ -100,6 +114,7 @@ def main():
         expect(frame.locator(".contextPane h3")).to_have_text("run")
         expect(frame.locator(".contextPane")).to_contain_text("main.py:3")
         page.screenshot(path=shots/"explorer.png")
+        check_widths()
         tree=frame.locator("#explorerPanel")
         box=tree.bounding_box()
         x,y=box["x"]+box["width"]-4,box["y"]+box["height"]-4
@@ -120,6 +135,7 @@ def main():
         question.press("Enter")
         expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3",timeout=15000)
         expect(frame.locator(".evidencePane")).to_contain_text("return read()")
+        expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
         page.screenshot(path=shots/"copilot.png")
         for width in (1440,1280,1024,768,390,320):
             page.set_viewport_size({"width":width,"height":900})
@@ -140,6 +156,26 @@ def main():
         btn("Next").click()
         expect(frame.locator(".stepSource")).to_contain_text("return request()")
         page.screenshot(path=shots/"typescript.png")
+        page.go_back()
+        expect(frame.locator(".contextPane")).to_be_visible()
+        btn("Ask Copilot").click()
+        btn("New chat").click()
+        expect(frame.locator(".citation-link")).to_have_count(0)
+        def long_answer(route):
+            reply=route.fetch()
+            body=reply.json()
+            body["answer"]+="\\n\\n"+("Review this source. "*900)
+            route.fulfill(response=reply,json=body)
+        page.route("**/api/chat/query",long_answer)
+        question.fill("Explain loadProfile")
+        question.press("Enter")
+        expect(frame.locator(".citation-link").first).to_be_visible(timeout=15000)
+        assert frame.locator("#chatMessages").evaluate("e=>e.scrollHeight > e.clientHeight")
+        expect(question).to_be_in_viewport()
+        expect(frame.locator(".evidencePane")).to_be_in_viewport()
+        history=frame.get_by_label("Conversation history")
+        history.select_option(index=1)
+        expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3")
         assert not errors,errors
         print("Studio graph, search, inspector, playback, full view and evidence navigation passed")
         browser.close()

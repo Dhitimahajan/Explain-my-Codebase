@@ -199,7 +199,17 @@ let destination = 6;
 const narrowStudio = matchMedia('(max-width:840px)');
 const embedded = window !== window.parent;
 if (embedded) document.body.classList.add('studio');
+const composerHome=elements.chatForm.parentElement;
+function positionComposer(visible){
+  if(!embedded)return;
+  const dock=!visible && !narrowStudio.matches;
+  if(dock)document.getElementById('workspaceTools').before(elements.chatForm);
+  else composerHome.prepend(elements.chatForm);
+  elements.chatInput.rows=dock?1:2;
+  elements.chatInput.placeholder=dock?'Ask Copilot…':'Ask about this codebase…';
+}
 function setPanel(panel, visible) {
+  if(panel==='copilot')positionComposer(visible);
   document.getElementById(panel+'Panel').classList.toggle('hidden', !visible);
   document.getElementById('toggle'+panel[0].toUpperCase()+panel.slice(1)).setAttribute('aria-expanded', String(visible));
 }
@@ -813,7 +823,10 @@ async function submitChatMessage() {
     return;
   }
 
-  if(copilot)return copilot.submit(query);
+  if(copilot){
+    if(elements.chatForm.parentElement!==composerHome)setPanel('copilot',true);
+    return copilot.submit(query);
+  }
   const repoId = state.repoId;
   addUserMessage(query);
   elements.chatInput.value = '';
@@ -970,7 +983,8 @@ for (const [buttonId, panelId] of [['toggleExplorer','explorerPanel'],['toggleCo
       return;
     }
     const hidden = document.getElementById(panelId).classList.toggle('hidden');
-    button.setAttribute('aria-expanded', String(!hidden));
+    if(panelId==='copilotPanel')positionComposer(!hidden);
+      button.setAttribute('aria-expanded', String(!hidden));
   });
 }
 document.getElementById('chatWidth').addEventListener('input', e => elements.workspaceView.style.setProperty('--chat-width', `${e.target.value}%`));

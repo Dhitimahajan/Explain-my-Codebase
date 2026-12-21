@@ -160,3 +160,9 @@
     padding: 9px;
   }
 }
+
+.studio header>#chatForm{flex:1 1 160px;min-width:150px;padding:2px 4px;border-radius:6px;max-width:360px}
+.studio header>#chatForm #chatInput{display:block;line-height:20px;padding:5px 8px}
+.studio header>#chatForm #sendBtn{width:28px;height:28px}
+.studio header>#chatForm:focus-within{box-shadow:0 0 0 2px #6c8d61}
+@media(min-width:841px){.studio[data-page] header #topSearchBar{flex:1 1 280px}}
