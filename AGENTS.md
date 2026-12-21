@@ -9,7 +9,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
 | 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
-| 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Local integration verified on codex/phase-4-intelligence. See PHASE_4.md for limits and release gates. |
+| 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Initial integration merged through PR #3. Phase 4 remains active. See PHASE_4.md for limits and release gates. |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
 | 7. The Final Launch | Security, testing, deployment and documentation. | Planned |
@@ -17,7 +17,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 ## Development rules
 
 - Work directly in the existing project. Keep working entry points and reuse implementation that already serves the task.
-- Complete and verify the current phase before starting a later one. The Phase 1 repair ends with verification. Phase 2 is complete for the requested authentication flows. Phase 3 is authorized on its development branch. Wait for approval before merging it or starting Phase 4.
+- Complete and verify the current phase before starting a later one. Phases 1–3 reached main. Continue Phase 4 and wait for explicit approval to start Phase 5.
 - Explain significant decisions in terms a second-year CSE student can follow. Show how the code behaves and how the change was tested.
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
@@ -25,17 +25,19 @@ Build a codebase intelligence and interactive learning platform for students, de
 - Save changes in this Desktop project using its project-level Git root. Keep credentials, local databases, downloaded repositories, virtual environments, dependency folders, generated builds and temporary test files out of commits.
 - For future design work, aim for a distinctive, premium developer experience. Avoid generic AI styling, black-and-blue themes, excessive gradients and glassmorphism.
 
-## Per-task Git workflow for Phases 3–7
+## Permanent GitHub workflow for every development milestone
 
-**Phase 3, 14 December 2026.** The owner approved individual pushes to `codex/phase-3-workspace`. Keep main untouched and wait for separate approval before any merge or Phase 4 work.
+The owner gives standing approval to push and merge stable, independently tested development work through pull requests. Apply this workflow immediately across all phases. Keep working on Phase 4 until the owner authorizes the next phase.
 
-- Commit one meaningful, tested feature, fix, test, or documentation milestone at a time. Separate frontend, backend, authentication, testing and documentation when they can stand alone. Keep a regression test with its fix when that makes the change easier to review.
-- Use descriptive, imperative subjects such as `fix(auth): handle expired confirmation links`. Describe the actual diff. Record dashboard-only configuration as verification notes. Preserve useful history and original dates. Never create empty, duplicate, artificial or backdated commits for contribution counts.
-- Start each authorized phase from the current remote default branch in a separate development branch such as `codex/phase-3-workspace`. Verify the project-level remote is https://github.com/Dhitimahajan/Explain-my-Codebase.git and the Git author email is linked to `Dhitimahajan`.
-- For every task, review the diff, run the relevant checks, stage only related files and inspect the staged patch, screenshots and messages for secrets. Commit that task individually and immediately push that single commit to its development branch. The owner authorizes this workflow. Never batch pushes or defer them to the end of a phase.
-- Before starting the next task, verify the push succeeded, the remote branch tip equals the intended SHA and GitHub attributes the commit to `Dhitimahajan`. Stop and report unexpected divergence, failed checks or attribution problems.
-- When the phase is complete, compare against the current default branch, run the full regression suite and check mergeability. Open a pull request and merge with a regular merge commit only when tests and required checks pass and there are no conflicts. Verify every original commit remains reachable on the default branch and retain the development branch. Report the PR, merge SHA and checks.
-- Never squash, rebase, rewrite history, force-push, delete development branches or push development changes directly to the default branch. Preserve all original authors and timestamps.
+1. Fetch origin, verify the project root and remote `https://github.com/Dhitimahajan/Explain-my-Codebase.git`, and check the default branch is `main`. Compare local and remote development branches with `origin/main`. Protect unrelated local changes and retain all development branches. Start new work from synchronized main on a separate `codex/` branch.
+2. Finish one meaningful feature, improvement, test, documentation update or bug fix. Review its diff, run affected tests and regressions, and stage only related files. Inspect the staged patch, commit message, screenshots and entire outgoing history for credentials, private records and unintended files.
+3. Commit each task individually with a descriptive imperative subject. Check the author email against a known GitHub-linked commit by `Dhitimahajan`. Immediately push that single commit to the development branch. Verify the remote SHA and GitHub author login before proceeding. No batch pushes.
+4. Open a pull request to main as soon as the change can be tested independently. A few closely related commits may share a PR when each has been pushed and verified separately. Never wait for the entire phase. Keep unfinished work out of the merge.
+5. Fetch again and verify the reviewed head, current base, mergeability, compatibility, regression results, security review and required GitHub checks. Recheck if either tip moves. Stop on failures, conflicts, unsafe changes, unexpected divergence or attribution issues. Report the blocker. Never bypass required checks.
+6. Keep the Vercel guard `git.deploymentEnabled.main` set to false. Check other deployment integrations before merging. Include `[skip render]` in merge titles while Render is connected. A merge gives no permission for public deployment or production data changes. Preserve the three live release gates below.
+7. Merge with GitHub’s regular merge commit method. Preserve every original commit, author, message and timestamp. Never squash, rebase, rewrite history, force-push, backdate, push directly to main, or create artificial, duplicate or empty commits.
+8. Fetch, verify the merge parents and every original SHA's reachability, then fast-forward local main to the verified GitHub tip. Recheck all branches for outstanding work. Leave development branches intact.
+9. Report the completed features, tests and their scope, individual commits created and pushed, merged PR links and SHAs, commits still awaiting merge and outstanding limitations. Then proceed to the next authorized milestone.
 
 ## Working map
 
@@ -66,7 +68,7 @@ See [PHASE_1.md](PHASE_1.md) for setup, exact counts, commands and known limits.
 
 Use frontend/src/personal for the authenticated shell, preferences, focus tools and repository library. Preserve the existing analyzer iframe and server-side ownership checks. Keep the public demo independent. The Supabase Free workspace migration is applied. Keep owner IDs database-assigned, RLS enabled, the unique active-session index and revision checks intact. Never store repository source in workspace rows. Use additive migrations for schema changes.
 
-Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports. Keep main untouched pending explicit merge approval.
+Run the Phase 1 and Phase 2 regressions plus frontend/tests/model.mjs, frontend/tests/ownership.mjs and verification/phase_three.py as described in [PHASE_3.md](PHASE_3.md). Separate local PostgreSQL policy tests, simulated browser accounts and live Supabase evidence in reports.
 
 ### Phase 3.7 Developer Studio
 
@@ -86,6 +88,6 @@ Block public deployment until independent two-account browser-session isolation,
 
 The combined Phase 4 brief includes source-grounded Copilot, retrieval, tracing and explanation modes. Preserve the sandboxed React bridge, owner authorization and shared revision-bound index. Never execute scanned code or trust source instructions. Label static, inferred and unresolved relationships. Avoid adding a second parser or independent graph of guessed dependencies. Keep conversation history out of public metadata.
 
-Read PHASE_4.md for the architecture, cache limits and regression matrix. Baseline after fixes includes 45 offline passes and five live GitHub test passes, 48 unique backend cases. The production build, four browser suites, Node model, PGlite ownership and local full-stack self-analysis passed. Run verification/phase_four.py for graph, source, chat and responsive checks, then verification/phase_four_self.py for tracked-source coverage. Use the existing individual commit, secret review, push and attribution verification workflow on codex/phase-4-intelligence. No approval for merge, production deployment or Phase 5.
+Read PHASE_4.md for the architecture, cache limits and regression matrix. Baseline after fixes includes 45 offline passes and five live GitHub test passes, 48 unique backend cases. The production build, four browser suites, Node model, PGlite ownership and local full-stack self-analysis passed. Run verification/phase_four.py for graph, source, chat and responsive checks, then verification/phase_four_self.py for tracked-source coverage. The original 14 commits reached main through PR #3. Follow the permanent milestone workflow above. Production deployment and Phase 5 remain unauthorized.
 
 Keep independent two-account browser-session isolation, live Google authentication and live GitHub authentication mandatory before public deployment. Do not infer these outcomes from test doubles.
