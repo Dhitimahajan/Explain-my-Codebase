@@ -234,18 +234,19 @@ function mountLab(index) {
       Math.min(5, 1 + Math.max(0, ...levels.values())),
       Math.ceil(Math.sqrt(vertices.size)),
     );
+    const connected=new Set(arrows.flatMap(edge=>[edge.a,edge.b]));
     const heights = new Map();
     let i = 0;
     for (const v of vertices.values()) {
       const col =
-        arrows.length && !indegree.get(v.id)
+        connected.has(v.id) && !indegree.get(v.id)
           ? (levels.get(v.id) || 0) % cols
           : i++ % cols;
       const row = heights.get(col) || 0;
       heights.set(col, row + 1);
       const pos = layouts.get(mode + "|" + v.id);
-      v.x = pos?.x ?? col * 244;
-      v.y = pos?.y ?? row * 118;
+      v.x = pos?.x ?? col * 254;
+      v.y = pos?.y ?? row * 136;
     }
   }
   function transform() {
@@ -320,6 +321,17 @@ function mountLab(index) {
         orient: "auto",
       });
       svg(marker, "path", { d: "M0,0 L6,3 L0,6 Z", fill: color });
+    }
+    // Frame expanded siblings in canvas coordinates so boundaries follow drags.
+    if(mode!==2)for(const [kind,items] of groups){
+      const members=items.map(f=>vertices.get(f.path)).filter(Boolean);
+      if(members.length<2||members.length>10)continue;
+      const xs=members.map(v=>v.x),ys=members.map(v=>v.y);
+      const x=Math.min(...xs)-14,y=Math.min(...ys)-20;
+      const w=Math.max(...xs)-x+190,h=Math.max(...ys)-y+78;
+      if(all.some(v=>v.kind!==kind&&v.x+176>x&&v.x<x+w&&v.y+64>y&&v.y<y+h))continue;
+      svg(links,"rect",{x,y,width:w,height:h,rx:16,fill:"#dde6d32b",stroke:"#789577","stroke-dasharray":"5 4"});
+      svg(links,"text",{x:x+12,y:y-4,fill:"#36563d","font-size":11}).textContent=kind;
     }
     const lit = new Set([selected]);
     for (const edge of arrows) {
@@ -543,6 +555,7 @@ function mountLab(index) {
       e.start +
       "–" +
       e.end;
+    for(const b of steps.querySelectorAll("[data-tick]"))b.setAttribute("aria-current",Number(b.dataset.tick)===step?"step":"false");
     steps.querySelector("select").value = String(calls.indexOf(sequence[0]));
     if (step === sequence.length - 1) stop();
   }
@@ -601,6 +614,13 @@ function mountLab(index) {
       step = 0;
       highlight();
     });
+    const track=text(steps,"div","");
+    track.className="callTimeline";
+    sequence.forEach((site,i)=>{
+      const b=action(track,(i+1)+"  "+site.name,()=>{stop();step=i;highlight()});
+      b.dataset.tick=i;
+      b.title=site.path+":"+site.start;
+    });
     const details=text(steps,"div","");
     details.className="stepSource";
     details.setAttribute("aria-live","polite");
@@ -617,6 +637,7 @@ function mountLab(index) {
   function render(next) {
     stop();
     request?.abort();
+    prior.hidden=true;
     mode = next;
     card.dataset.mode=next;
     selected = null;
@@ -634,6 +655,8 @@ function mountLab(index) {
       el.title = v.paths.length === 1 ? v.paths[0] : v.title;
       el.className = "labNode";
       el.dataset.key = v.id;
+      el.dataset.family=v.kind;
+      if(v.id.startsWith(":group:"))el.classList.add("moduleStack");
       const badge = text(el, "span", "");
       const icon = text(badge, "i", "");
       icon.dataset.lucide = labels[v.kind] || "box";
@@ -669,7 +692,11 @@ function mountLab(index) {
     );
   modes[3].onclick = () => {
     exitFull();
-    prior.scrollIntoView({ block: "start" });
+    stop();
+    prior.hidden=false;
+    card.dataset.mode="mermaid";
+    modes.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===3)));
+    card.scrollIntoView({block:"start"});
   };
   const nav = text(board, "div", "");
   nav.className = "labZoom";
@@ -801,6 +828,7 @@ function mountLab(index) {
       request?.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
+      prior.hidden=false;
       card.remove();
     },
   };

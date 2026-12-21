@@ -331,7 +331,13 @@ export default function Desk({ user }: { user: User }) {
               </>
             )}
           </div>
-          {!page && <Atlas />}
+                      {lab && repo && <svg className="studioEtching" viewBox="0 0 300 84" aria-hidden="true" fill="none" stroke="currentColor">
+              <path d="M0 74Q42 46 84 63T155 65Q222 21 300 48M36 77Q85 55 132 77M173 74Q229 35 300 56M212 73Q268 43 300 62" opacity=".45"/>
+              <path d="M60 30H275M73 34H263M87 62V31M248 32V43M91 62v-3a18 18 0 0 1 36 0v14m4-2V59a18 18 0 0 1 36 0v2m4-2v-2a18 18 0 0 1 35-6M211 46a18 18 0 0 1 30-2"/>
+              <path d="M65 71Q54 58 66 22Q75 54 68 67M50 68Q43 56 50 38Q58 60 52 66M271 46Q264 35 271 8Q279 32 273 46" fill="currentColor"/>
+              <g stroke="#aa7049"><path d="M36 24H282M109 14V78M149 14V78M189 14V68M229 14V59" opacity=".4" strokeDasharray="3 4"/><circle cx="188" cy="14" r="9"/><path d="M119 21q5-6 10 0q5-6 10 0"/></g>
+            </svg>}
+            {!page && <Atlas />}
           {(page === 1 || (lab && !repo)) && <RepositoryForm open={open} />}
         </div>
         {(page === 0 || page === 9) && (
