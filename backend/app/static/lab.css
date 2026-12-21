@@ -353,3 +353,37 @@
     clear: both;
   }
 }
+
+.studio[data-page] header{display:flex;flex-wrap:wrap;gap:6px;background:#f7f6ec;border-bottom:1px solid #d5d9c8;padding:8px 12px}
+.studio[data-page] #workspaceTools{background:transparent;border:none;margin-left:auto;padding:0}
+.studio[data-page] #topSearchBar{flex-basis:285px}
+.studio[data-page] #repoStatsBar{background:#fffdf7;color:#36523b;padding:10px 14px}
+.studio[data-page] #statsRepoName{font:600 15px Georgia,serif}
+.studio[data-page] #workspaceTools button{border-color:#c3cbb7;padding:7px 12px}
+.studio[data-page] #workspaceTools button:hover{background:#d8e5ce}
+.studio[data-page] .labModes button,.studio[data-page] .labFinder button{padding:8px 12px}
+.studio[data-page] .labNode{border-radius:9px;background:#fffdf5}
+.studio[data-page] .labNode[aria-pressed=true]{background:#e8f0de;box-shadow:0 0 0 3px #40623a30,0 5px 0 #c4d4b9}
+.studio[data-page] .labNode strong{font-size:14px;letter-spacing:-.02em}
+.studio[data-page] .labNode:after{content:"";position:absolute;right:-4px;top:28px;width:7px;height:7px;border:1px solid #497459;border-radius:50%;background:#fffdf7}
+.lab[data-mode="2"] .labGlass{height:clamp(205px,36vh,560px)}
+.lab[data-mode="2"].fullLab .labGlass{height:max(220px,calc(100vh - 315px))}
+.labSteps .stepSource{flex-basis:100%;padding:10px 14px;background:#eef0e5;border-left:3px solid #a85f37;border-radius:4px}
+.labSteps .stepSource pre{max-width:100%;overflow:auto;margin-top:6px;font:12px/1.55 'JetBrains Mono',monospace;color:#345039}
+.labSteps{min-width:0}
+.labSteps>*{min-width:0}
+.studio .contextPane,.studio .evidencePane{direction:ltr}
+.studio .contextPane>*:not(.paneClose),.studio .evidencePane>*:not(.paneClose){text-align:left}
+.studio .evidencePane button:not(.paneClose){background:#eef1e5;width:100%;margin:5px 0;text-decoration:none;border-left:2px solid #bacba9}
+.studio .evidencePane button.primary{background:#234731;color:#fffdf4}
+.studio .evidencePane button:hover{background:#dbe6d0;color:#173923}
+.studio #chatMessages:has(.citation-link) .invitation{display:none}
+.studio #chatMessages:has(.citation-link)>div:has(.invitation){display:none}
+.studio .threadTools{max-height:30%;overflow:auto;flex-shrink:0}
+@media(max-width:520px){
+.studio[data-page] header{padding:4px 8px}
+.studio[data-page] #topSearchBar{max-width:100%;min-width:0}
+.studio[data-page] #workspaceTools{margin:0}
+.studio[data-page] .labModes button{font-size:11px;padding:6px}
+.lab[data-mode="2"] .labGlass{height:210px}
+}

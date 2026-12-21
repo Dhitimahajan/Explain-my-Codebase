@@ -9,6 +9,10 @@ def archive(owner, repo, target):
     (target / "service.py").write_text("from db import read\ndef run():\n    return read()\n")
     (target / "db.py").write_text("import sqlite3\ndef read():\n    return 42\n")
     (target / "auth.py").write_text("class Identity:\n    pass\n")
+    (target / "web").mkdir()
+    (target / "web/App.tsx").write_text("import { loadProfile } from './api'\nexport function Profile() { return loadProfile() }")
+    (target / "web/api.ts").write_text("import { request } from './client'\nexport function loadProfile() { return request() }")
+    (target / "web/client.js").write_text("export function request() { return fetch('/profile') }")
     return target
 
 
@@ -78,6 +82,7 @@ def main():
         btn("Pause").click()
         btn("Next").click()
         expect(frame.locator("[data-step]")).to_contain_text("start → run")
+        expect(frame.locator(".stepSource pre")).to_contain_text("return run()")
         btn("Previous").click()
         btn("Reset").click()
         frame.locator(".labZoom").get_by_text("Expand").click()
@@ -95,6 +100,14 @@ def main():
         expect(frame.locator(".contextPane h3")).to_have_text("run")
         expect(frame.locator(".contextPane")).to_contain_text("main.py:3")
         page.screenshot(path=shots/"explorer.png")
+        tree=frame.locator("#explorerPanel")
+        box=tree.bounding_box()
+        x,y=box["x"]+box["width"]-4,box["y"]+box["height"]-4
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+40,y,steps=5)
+        page.mouse.up()
+        assert tree.bounding_box()["width"]>box["width"]+12
         btn("Show on graph").click()
         expect(frame.locator(".labInspect")).to_contain_text("service.py")
         page.go_back()
@@ -119,6 +132,14 @@ def main():
         page.go_back()
         frame.locator(".citation-link").first.click()
         expect(frame.locator(".cited-lines")).to_have_attribute("data-start","2")
+        quick.fill("Profile")
+        frame.locator(".sourceResults section button").filter(has_text="Profile · web/App.tsx").click()
+        expect(frame.locator(".contextPane")).to_contain_text("web/api.ts:2")
+        btn("Trace call").click()
+        expect(frame.locator(".stepSource")).to_contain_text("return loadProfile()")
+        btn("Next").click()
+        expect(frame.locator(".stepSource")).to_contain_text("return request()")
+        page.screenshot(path=shots/"typescript.png")
         assert not errors,errors
         print("Studio graph, search, inspector, playback, full view and evidence navigation passed")
         browser.close()

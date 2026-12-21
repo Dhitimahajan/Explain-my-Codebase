@@ -341,7 +341,12 @@ async function analyzeRepository(params, cache) {
     // Transition views
     elements.landingView.classList.add('hidden');
     elements.workspaceView.classList.remove('hidden');
-    document.getElementById('workspaceTools').classList.remove('hidden');
+    const tools=document.getElementById('workspaceTools');
+    tools.classList.remove('hidden');
+    if(embedded){
+      document.querySelector('header').append(tools);
+      tools.querySelector('#toggleExplorer').textContent='Files';
+    }
     elements.topSearchBar.classList.remove('hidden');
 
     if (data.source_url) {
@@ -685,7 +690,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
       const gutter = document.createElement('span');
       gutter.className = 'lineNumbers';
       gutter.setAttribute('aria-hidden','true');
-      gutter.textContent = data.content.split('\n').map((_,index)=>index+1).join('\n');
+      gutter.textContent = data.content.split('\n').slice(0,data.loc).map((_,index)=>index+1).join('\n');
       elements.codeViewerBlock.before(gutter);
     }
 

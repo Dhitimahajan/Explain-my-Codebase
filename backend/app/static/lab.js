@@ -198,12 +198,14 @@ function mountLab(index) {
         );
     }
     const pairs = new Map();
+    let packagesShown=0;
     for (const e of relevant) {
       const a = keyFor(e.path),
         b = keyFor(target(e));
       if (!b) continue;
       if (!e.target) {
         if (mode === 0) continue;
+        if(!vertices.has(b)&&++packagesShown>60)continue;
         add(b, e.name, "Package", [], "Package candidate");
       }
       if (!vertices.has(a) || !vertices.has(b) || a === b) continue;
@@ -495,9 +497,30 @@ function mountLab(index) {
     }
     render(2);
   }
+  let request, frame;
+  async function showStep(site) {
+    request?.abort();
+    const pending = request = new AbortController();
+    const details = steps.querySelector(".stepSource");
+    details.replaceChildren();
+    text(details,"p",site.caller+" calls "+site.name+
+      (site.conditional?" under a conditional branch":"")+
+      (site.target?". Possible target · "+site.target+":"+site.definition:". Target unresolved. Playback stops here."));
+    const code = text(details,"pre","Reading source…");
+    try {
+      const res=await analyzerFetch("/api/repo/"+state.repoId+"/file?path="+encodeURIComponent(site.path),{signal:pending.signal});
+      if(!res.ok)throw Error();
+      const data=await res.json();
+      if(request!==pending)return;
+      code.textContent=data.content.split("\n").slice(site.start-1,Math.min(site.end,site.start+4)).map((line,i)=>(i+site.start)+"   "+line.slice(0,240)).join("\n");
+    } catch {
+      if(request===pending)code.textContent="Source unavailable. Reopen this analysis.";
+    }
+  }
   function highlight() {
     const e = sequence[step];
     if (!e) return;
+    showStep(e);
     selected = e.path;
     draw();
     const item = vertices.get(selected);
@@ -578,6 +601,9 @@ function mountLab(index) {
       step = 0;
       highlight();
     });
+    const details=text(steps,"div","");
+    details.className="stepSource";
+    details.setAttribute("aria-live","polite");
     highlight();
   }
   function focusOn(id) {
@@ -590,7 +616,9 @@ function mountLab(index) {
   }
   function render(next) {
     stop();
+    request?.abort();
     mode = next;
+    card.dataset.mode=next;
     selected = null;
     modes.forEach((btn, i) =>
       btn.setAttribute("aria-pressed", String(i === mode)),
@@ -624,7 +652,7 @@ function mountLab(index) {
           ? "Grouped by inferred role · select a module to inspect or expand."
           : "Arrows point to dependencies. Dashed links are candidates. " +
             index.cycles.length +
-            " potential import cycles.";
+            " potential import cycles. Up to 60 package candidates shown.";
     caption.textContent =
       note + (index.truncated ? " Index limit reached." : "");
     draw();
@@ -729,7 +757,7 @@ function mountLab(index) {
     v.x = drag.a + dx / zoom;
     v.y = drag.b + dy / zoom;
     layouts.set(mode + "|" + v.id, { x: v.x, y: v.y });
-    draw();
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0;draw()});
   };
   glass.onpointerup = glass.onpointercancel = () => (drag = null);
   glass.onkeydown = (e) => {
@@ -764,12 +792,14 @@ function mountLab(index) {
     locate(path) {
       switchTab("arch");
       render(1);
-      focusOn(path);
       inspect(path);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>focusOn(path)));
     },
     trace,
     dispose() {
       stop();
+      request?.abort();
+      cancelAnimationFrame(frame);
       observer.disconnect();
       card.remove();
     },
