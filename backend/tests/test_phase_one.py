@@ -71,3 +71,17 @@ def test_authenticated_progress_and_result(monkeypatch):
     assert events[5]["chunks"] == events[-1]["result"]["total_chunks"]
     error = client.post("/api/repo/ingest", headers=headers, json={"repo_url": "invalid"})
     assert "error" in error.json()
+
+
+def test_filter_before_index(tmp_path,monkeypatch):
+    (tmp_path/"binary.py").write_bytes(b"hi\x00")
+    (tmp_path/"dev.env").write_text("PRIVATE=demo")
+    fake = "fixture-value-to-remove"
+    (tmp_path/"code.py").write_text(f"password = '{fake}'\ndef run(): return 4\n")
+    data = ingester.scan_repository(tmp_path)
+    file, = data["files"]
+    assert file["path"]=="code.py" and fake not in file["content"] and file["loc"]==2
+    assert file["content"].splitlines()[1]=="def run(): return 4"
+    mock_archive(monkeypatch, {"../unsafe.py":"test"})
+    with pytest.raises(ValueError):
+        ingester.download_github_zip("demo","example",tmp_path)

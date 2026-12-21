@@ -6,12 +6,18 @@ export default function Workspace({
   page,
   cache,
   record,
+  navigate, resumeKey, level,
 }: {
+  resumeKey: string;
+  level: string;
+  navigate: (page: number) => void;
   repo: string;
   page: number;
   cache?: string;
   record: (a: Analysis, cached: boolean) => void;
 }) {
+  const destination = useRef(navigate);
+  destination.current = navigate;
   const receive = useRef(record);
   receive.current = record;
   useEffect(() => {
@@ -22,6 +28,10 @@ export default function Workspace({
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
+      if (event.source === frame.current?.contentWindow && event.data?.kind === "navigate" && [6,7,8].includes(event.data.page)) {
+        destination.current(event.data.page);
+        return;
+      }
       if (
         event.source === frame.current?.contentWindow &&
         event.data?.kind === "analysis"
@@ -34,6 +44,12 @@ export default function Workspace({
           .toLowerCase();
         if (/^[a-z0-9-]{1,39}\/[\w.-]{1,100}$/.test(slug))
           receive.current({ ...result, repo: slug }, cached);
+        return;
+      }
+      if (event.source === frame.current?.contentWindow && event.data?.kind === "source") {
+        const {id,path,start,end}=event.data;
+        if (/^[a-f0-9]{32}$/.test(id) && typeof path==="string" && path.length<=1024)
+          sessionStorage.setItem(resumeKey+":"+id,JSON.stringify({path,start,end}));
         return;
       }
       const port = event.ports[0];
@@ -128,7 +144,7 @@ export default function Workspace({
       onLoad={() => {
         if (repo)
           frame.current?.contentWindow?.postMessage(
-            { kind: "resume", repo, page, cache },
+            { kind: "resume", repo, page, cache, level, source: cache && sessionStorage.getItem(resumeKey+":"+cache) },
             "*",
           );
       }}

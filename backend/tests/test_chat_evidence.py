@@ -142,3 +142,44 @@ def test_license_named_source_code_remains_searchable(tmp_path, monkeypatch):
     result.raise_for_status()
     reply = chat((client, result.json()), "Where is calculate_quota defined?")
     assert reply["citations"][0]["file_path"] == "license.py"
+
+
+def test_scoped_history_source_selection_and_revision(repo,monkeypatch):
+    from app.auth import current_user
+    client, data = repo
+    rev=data["architecture"]["index"]["revision"]
+    selection=dict(path="main.py",start=4,end=5,revision=rev)
+    body=dict(repo_id=data["repo_id"],thread="one",selection=selection,query="Explain selection",mode="Advanced")
+    reply=client.post("/api/chat/query",json=body).json()
+    assert reply["steps"] and "Static limits" in reply["answer"]
+    ref,=reply["citations"]
+    assert ref["revision"]==rev and ref["snippet"].startswith("def checkout")
+    assert chat(repo,"Explain login")["answer"]!=reply["answer"]
+    url="/api/chat/"+data["repo_id"]
+    follow=client.post(url.replace(data["repo_id"],"query"),json=dict(repo_id=data["repo_id"],query="Explain it",thread="one"))
+    assert follow.json()["citations"][0]["file_path"]=="main.py"
+    assert list(client.get(url+"/threads").json())==["one"]
+    for change,expected in [({"end":500},422),({"path":"../a.py"},422),({"revision":"old"},409)]:
+        assert client.post("/api/chat/query",json=dict(body,selection={**selection,**change})).status_code==expected
+    monkeypatch.setitem(app.dependency_overrides,current_user,lambda:"other")
+    assert client.get(url+"/threads").status_code==404
+    assert client.post(url+"/clear/one").status_code==404
+
+
+def test_modes_and_caller_direction(repo):
+    client,data=repo
+    def ask(mode):
+        return client.post("/api/chat/query",json=dict(repo_id=data["repo_id"],mode=mode,query="Explain checkout")).json()
+    beginner,technical,advanced=map(ask,["Beginner","Intermediate","Advanced"])
+    assert len({r["answer"] for r in (beginner,technical,advanced)})==3
+    assert "Follow the handoff" in beginner["answer"] and "double_total" in beginner["answer"]
+    assert "Static limits" in advanced["answer"]
+    assert chat(repo,"Where is double_total called?")["citations"][0]["preview"]=="main.py:5-5"
+    assert not chat(repo,"Where is checkout called?")["citations"]
+
+
+def test_whitespace_gaps_never_become_source_excerpts():
+    from app.core.evidence import matching_passage
+    assert matching_passage({"content":"   \n\n   "},{"login"}) is None
+    ref,text=matching_passage({"content":"\n\n\nvalue = 1","start_line":6,"file_path":"a.py"},{"other"})
+    assert ref["start_line"]==9 and text=="value = 1"

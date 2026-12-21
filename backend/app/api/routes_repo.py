@@ -1,7 +1,9 @@
 from uuid import uuid4
+from threading import Lock
 from fastapi import Depends, Header
 from app.core.progress import Cancelled, progress, stream_analysis
 from app.auth import current_user
+from app.core.intelligence import build_index
 import os
 import shutil
 from pathlib import Path
@@ -18,7 +20,7 @@ from app.core.ingester import clone_github_repo, scan_repository, sanitize_repo_
 from app.core.tree_builder import build_file_tree, extract_architecture_modules
 from app.core.evidence import python_calls
 from app.core.chunker import chunk_all_files
-from app.core.vector_store import get_or_create_vector_store
+from app.core.vector_store import CodeVectorStore
 from app.core.llm_service import llm_service
 
 router = APIRouter(prefix="/api/repo", tags=["Repository"])
@@ -73,7 +75,25 @@ def ingest_repository(payload: IngestRequest, owner: str = Depends(current_user)
     return analyze(payload, owner)
 
 
+_active = set()
+_guard = Lock()
+
+
 def analyze(payload: IngestRequest, owner: str):
+    key = (payload.repo_url or payload.sample_key or payload.local_path or "").strip().lower()
+    key = key.removeprefix("https://github.com/").rstrip("/").removesuffix(".git")
+    with _guard:
+        if key in _active:
+            raise HTTPException(409, "This repository is being analyzed. Retry shortly.")
+        _active.add(key)
+    try:
+        return _analyze(payload, owner)
+    finally:
+        with _guard:
+            _active.discard(key)
+
+
+def _analyze(payload: IngestRequest, owner: str):
     """
     Ingests, filters, indexes a GitHub repo or local path,
     and returns its architecture overview, file tree, and metrics.
@@ -131,8 +151,9 @@ def analyze(payload: IngestRequest, owner: str):
         progress("index", modules=len(modules))
         metadata_id = repo_id
         repo_id = uuid4().hex
-        chunks = chunk_all_files(scan_data["files"])
-        vector_store = get_or_create_vector_store(repo_id)
+        index = build_index(scan_data["files"])
+        chunks = chunk_all_files(scan_data["files"], index["symbols"])
+        vector_store = CodeVectorStore(repo_id)
         vector_store.index_chunks(chunks)
 
         # 4. Generate high-level architecture overview & Mermaid diagram
@@ -146,6 +167,8 @@ def analyze(payload: IngestRequest, owner: str):
             call_sites=call_sites,
         )
 
+        arch_overview["index"] = index
+
         # 5. Generate starter questions
         progress("prepare")
         suggested_questions = llm_service.suggest_questions(modules)
@@ -155,7 +178,8 @@ def analyze(payload: IngestRequest, owner: str):
             record_repository(metadata_id, scan_data["repo_name"], source_url, scan_data["total_files"], scan_data["total_loc"])
 
         # Cache repository metadata
-        REPO_CACHE[repo_id] = {
+        entry = {
+            "store": vector_store,
             "owner": owner,
             "repo_id": repo_id,
             "repo_name": scan_data["repo_name"],
@@ -186,7 +210,11 @@ def analyze(payload: IngestRequest, owner: str):
             "ai_provider": llm_service.active_provider,
         }
 
-        REPO_CACHE[repo_id]["result"] = result
+        entry["result"] = result
+        with _guard:
+            if len(REPO_CACHE) >= 10:
+                REPO_CACHE.pop(next(iter(REPO_CACHE)))
+            REPO_CACHE[repo_id] = entry
         return result
     except (HTTPException, Cancelled):
         raise
@@ -232,7 +260,7 @@ async def get_file_content(repo_id: str, path: str = Query(..., description="Rel
     if REPO_CACHE.get(repo_id, {}).get("owner") != owner:
         raise HTTPException(status_code=404, detail="Repository not found.")
     
-    normalized_path = path.replace("\\", "/").strip("/")
+    normalized_path = path.replace("\\", "/")
     if ".." in normalized_path.split("/") or normalized_path.startswith("/"):
         raise HTTPException(status_code=400, detail="Invalid file path.")
 

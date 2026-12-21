@@ -1,0 +1,185 @@
+"""Exercise the authenticated studio with real analysis and fixture identities."""
+from unittest.mock import patch
+import time
+from phase_two import serve, sync_playwright, expect, encode, ROOT, ingester
+
+
+def archive(owner, repo, target):
+    (target / "main.py").write_text("from service import run\ndef start():\n    return run()\nif __name__ == '__main__': start()\n")
+    (target / "service.py").write_text("from db import read\ndef run():\n    return read()\n")
+    (target / "db.py").write_text("import sqlite3\ndef read():\n    return 42\n")
+    (target / "auth.py").write_text("class Identity:\n    pass\n")
+    (target / "web").mkdir()
+    (target / "web/App.tsx").write_text("import { loadProfile } from './api'\nexport function Profile() { return loadProfile() }")
+    (target / "web/api.ts").write_text("import { request } from './client'\nexport function loadProfile() { return request() }")
+    (target / "web/client.js").write_text("export function request() { return fetch('/profile') }")
+    return target
+
+
+def main():
+    shots = ROOT / "verification/build/studio4"
+    shots.mkdir(exist_ok=True, parents=True)
+    with serve(False) as base, patch.object(ingester,"download_github_zip",archive), sync_playwright() as p:
+        browser=p.chromium.launch(channel="msedge")
+        page=browser.new_page(viewport={"width":1440,"height":940})
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        user={"id":"fixture","email":"student@example.test","user_metadata":{},"app_metadata":{},"aud":"authenticated"}
+        token=".".join((encode({"alg":"HS256","typ":"JWT"}),encode({"sub":"fixture","exp":int(time.time())+3600,"role":"authenticated"}),"c2ln"))
+        page.route("**/api/auth/config",lambda r:r.fulfill(json={"url":"https://fixture.supabase.co","key":"sb_publishable_fixture"}))
+        rows=[dict(kind="profile",item_key="me",revision=1,data={"name":"Mira","level":"Intermediate"})]
+        def fixture(route):
+            req=route.request
+            if "workspace_items" in req.url:
+                if req.method=="GET":
+                    return route.fulfill(json=rows)
+                row=dict(req.post_data_json,revision=1)
+                rows.append(row)
+                return route.fulfill(json=row)
+            if "/token?" in req.url:
+                return route.fulfill(json={"access_token":token,"refresh_token":"fixture","token_type":"bearer","expires_in":3600,"user":user})
+            route.fulfill(json=user)
+        page.route("https://fixture.supabase.co/**",fixture)
+        page.goto(base+"/login")
+        page.get_by_label("Email address").fill(user["email"])
+        page.locator("#password").fill("sample-password")
+        page.get_by_role("button",name="Sign in").click()
+        page.locator("aside").get_by_text("Saved repositories",exact=True).click()
+        page.get_by_label("Public GitHub repository").fill("github.com/demo/example")
+        page.get_by_role("button",name="Save",exact=True).click()
+        page.get_by_role("button",name="Analyze",exact=True).click()
+        frame=page.frame_locator("iframe")
+        def btn(label):
+            return frame.get_by_role("button",name=label,exact=True)
+        expect(frame.locator(".labNode").first).to_be_visible(timeout=90000)
+        expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
+        expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        page.screenshot(path=shots/"overview.png")
+        def check_widths():
+            for width in (1440,1280,1024,768,390,320):
+                page.set_viewport_size({"width":width,"height":900})
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+                assert frame.locator("body").evaluate("b=>b.scrollWidth<=innerWidth"),width
+            page.set_viewport_size({"width":1440,"height":940})
+        check_widths()
+        canvas=frame.locator(".labGlass")
+        canvas.focus()
+        world=frame.locator(".labWorld")
+        before=world.evaluate("e=>e.style.transform")
+        canvas.press("ArrowLeft")
+        assert before!=world.evaluate("e=>e.style.transform")
+        frame.locator(".labZoom").get_by_text("Fit").click()
+        btn("Dependencies").click()
+        node=frame.locator('.labNode[data-key="service.py"]')
+        initial=node.bounding_box()
+        frame.get_by_label("Zoom graph in").click()
+        assert node.bounding_box()["width"] > initial["width"]
+        frame.locator(".labZoom").get_by_text("Fit").click()
+        rect=node.bounding_box()
+        x,y=rect["x"]+20,rect["y"]+20
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+25,y+18,steps=4)
+        page.mouse.up()
+        assert node.bounding_box()["x"] > rect["x"]+18
+        btn("Reset layout").click()
+        node.click()
+        page.screenshot(path=shots/"inspect.png")
+        expect(frame.locator(".labInspect")).to_contain_text("Incoming")
+        expect(frame.locator(".labInspect")).to_contain_text("Outgoing")
+        frame.get_by_label("Search architecture").fill("Identity")
+        frame.locator(".labResults button").first.click()
+        expect(frame.locator(".labInspect")).to_contain_text("auth.py")
+        btn("Execution flow").click()
+        expect(frame.locator("[data-step]")).to_contain_text("1 / 3")
+        btn("Play").click()
+        btn("Pause").click()
+        btn("Next").click()
+        expect(frame.locator("[data-step]")).to_contain_text("start → run")
+        expect(frame.locator(".stepSource pre")).to_contain_text("return run()")
+        btn("Previous").click()
+        btn("Reset").click()
+        frame.locator(".labZoom").get_by_text("Expand").click()
+        expect(frame.locator(".fullLab")).to_be_visible()
+        page.screenshot(path=shots/"expanded.png")
+        btn("Exit full view").click()
+        frame.locator("[data-step]").click()
+        expect(frame.locator(".cited-lines")).to_have_attribute("data-start","4")
+        frame.get_by_label("Jump to line or range").fill("2-3")
+        frame.get_by_label("Jump to line or range").press("Enter")
+        expect(frame.locator(".cited-lines")).to_have_attribute("data-start","2")
+        quick=frame.get_by_label("Find file or symbol")
+        quick.fill("run",timeout=5000)
+        frame.locator(".sourceResults section button").first.click()
+        expect(frame.locator(".contextPane h3")).to_have_text("run")
+        expect(frame.locator(".contextPane")).to_contain_text("main.py:3")
+        page.screenshot(path=shots/"explorer.png")
+        check_widths()
+        tree=frame.locator("#explorerPanel")
+        box=tree.bounding_box()
+        x,y=box["x"]+box["width"]-4,box["y"]+box["height"]-4
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+40,y,steps=5)
+        page.mouse.up()
+        assert tree.bounding_box()["width"]>box["width"]+12
+        btn("Show on graph").click()
+        expect(frame.locator(".labInspect")).to_contain_text("service.py")
+        page.go_back()
+        expect(frame.locator(".contextPane")).to_be_visible()
+        page.reload()
+        expect(frame.locator(".contextPane h3")).to_have_text("run",timeout=45000)
+        expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
+        btn("Explain selection").click()
+        question=frame.locator("#chatInput")
+        question.press("Enter")
+        expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3",timeout=15000)
+        expect(frame.locator(".evidencePane")).to_contain_text("return read()")
+        expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        page.screenshot(path=shots/"copilot.png")
+        for width in (1440,1280,1024,768,390,320):
+            page.set_viewport_size({"width":width,"height":900})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+            assert frame.locator("body").evaluate("b=>b.scrollWidth<=innerWidth"),width
+            expect(frame.locator("#chatInput")).to_be_visible()
+        page.set_viewport_size({"width":1440,"height":940})
+        btn("Play on graph").click()
+        expect(frame.locator("[data-step]")).to_contain_text("run → read")
+        page.go_back()
+        frame.locator(".citation-link").first.click()
+        expect(frame.locator(".cited-lines")).to_have_attribute("data-start","2")
+        quick.fill("Profile")
+        frame.locator(".sourceResults section button").filter(has_text="Profile · web/App.tsx").click()
+        expect(frame.locator(".contextPane")).to_contain_text("web/api.ts:2")
+        btn("Trace call").click()
+        expect(frame.locator(".stepSource")).to_contain_text("return loadProfile()")
+        btn("Next").click()
+        expect(frame.locator(".stepSource")).to_contain_text("return request()")
+        page.screenshot(path=shots/"typescript.png")
+        page.go_back()
+        expect(frame.locator(".contextPane")).to_be_visible()
+        btn("Ask Copilot").click()
+        btn("New chat").click()
+        expect(frame.locator(".citation-link")).to_have_count(0)
+        def long_answer(route):
+            reply=route.fetch()
+            body=reply.json()
+            body["answer"]+="\\n\\n"+("Review this source. "*900)
+            route.fulfill(response=reply,json=body)
+        page.route("**/api/chat/query",long_answer)
+        question.fill("Explain loadProfile")
+        question.press("Enter")
+        expect(frame.locator(".citation-link").first).to_be_visible(timeout=15000)
+        assert frame.locator("#chatMessages").evaluate("e=>e.scrollHeight > e.clientHeight")
+        expect(question).to_be_in_viewport()
+        expect(frame.locator(".evidencePane")).to_be_in_viewport()
+        history=frame.get_by_label("Conversation history")
+        history.select_option(index=1)
+        expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3")
+        assert not errors,errors
+        print("Studio graph, search, inspector, playback, full view and evidence navigation passed")
+        browser.close()
+
+
+if __name__=="__main__":
+    main()

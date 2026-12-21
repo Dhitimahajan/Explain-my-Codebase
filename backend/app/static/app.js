@@ -54,7 +54,10 @@ function escapeHTML(value) {
 function renderMarkdown(value) {
   // Fail closed when the sanitizer or markdown CDN is unavailable.
   if (!window.DOMPurify || !window.marked) return escapeHTML(value).replace(/\n/g, '<br>');
-  return DOMPurify.sanitize(marked.parse(String(value ?? '')), {USE_PROFILES: {html: true}});
+  return DOMPurify.sanitize(marked.parse(String(value ?? '')), {
+    ALLOWED_TAGS: ['p','br','code','pre','strong','em','b','i','del','ul','ol','li','h1','h2','h3','h4','blockquote','table','thead','tbody','tr','th','td','hr'],
+    ALLOWED_ATTR: ['class'], ALLOW_DATA_ATTR:false
+  });
 }
 
 // App State
@@ -196,7 +199,17 @@ let destination = 6;
 const narrowStudio = matchMedia('(max-width:840px)');
 const embedded = window !== window.parent;
 if (embedded) document.body.classList.add('studio');
+const composerHome=elements.chatForm.parentElement;
+function positionComposer(visible){
+  if(!embedded)return;
+  const dock=!visible && !narrowStudio.matches;
+  if(dock)document.getElementById('workspaceTools').before(elements.chatForm);
+  else composerHome.prepend(elements.chatForm);
+  elements.chatInput.rows=dock?1:2;
+  elements.chatInput.placeholder=dock?'Ask Copilot…':'Ask about this codebase…';
+}
 function setPanel(panel, visible) {
+  if(panel==='copilot')positionComposer(visible);
   document.getElementById(panel+'Panel').classList.toggle('hidden', !visible);
   document.getElementById('toggle'+panel[0].toUpperCase()+panel.slice(1)).setAttribute('aria-expanded', String(visible));
 }
@@ -208,20 +221,36 @@ function compactPanels(view) {
 narrowStudio.addEventListener('change', () => {
   if (!embedded) return;
   if (narrowStudio.matches) compactPanels(destination);
-  else {setPanel('explorer',true);setPanel('copilot',true);}
+  else showDestination();
 });
 document.addEventListener('keydown', e=>{
-  if (e.key === 'Escape' && narrowStudio.matches && embedded) compactPanels(6);
+  if (e.key === 'Escape' && narrowStudio.matches && embedded && destination!==8) compactPanels(6);
 });
+function navigateStudio(page) {
+  if (!embedded || page === destination) return;
+  destination = page;
+  showDestination();
+  parent.postMessage({kind:'navigate',page},new URL(document.URL).origin);
+}
 function showDestination() {
   if (!state.repoId) return;
-  if (narrowStudio.matches) compactPanels(destination);
+  if (embedded) {
+    document.body.dataset.page=destination;
+    setPanel('explorer',destination===7 && (!narrowStudio.matches || !state.activeFilePath));
+    setPanel('copilot',destination===8);
+  }
   if (destination === 6) switchTab('arch');
   if (destination === 7) {
     if (!narrowStudio.matches && document.getElementById('explorerPanel').classList.contains('hidden')) document.getElementById('toggleExplorer').click();
     switchTab('code');
+    if (!state.activeFilePath && resumeFile && state.architecture.index.files.some(f=>f.path===resumeFile.path)) {
+      const {path,start,end}=resumeFile;
+      resumeFile=null;
+      openFileInViewer(path,start,end);
+    }
   }
   if (destination === 8) {
+    copilot?.context();
     if (document.getElementById('copilotPanel').classList.contains('hidden')) document.getElementById('toggleCopilot').click();
     elements.chatInput.focus();
   }
@@ -242,6 +271,8 @@ window.addEventListener('message', event => {
     showDestination();
   }
   if (event.source === window.parent && event.origin === location.origin && event.data?.kind === 'resume') {
+    state.level=event.data.level;
+    if(event.data.source)try{resumeFile=JSON.parse(event.data.source)}catch{}
     elements.heroRepoInput.value = event.data.repo;
     destination = event.data.page;
     document.querySelector('header > div').hidden = true;
@@ -304,6 +335,9 @@ async function analyzeRepository(params, cache) {
       elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
       elements.codeFileInfo.classList.add('hidden');
       elements.codeTabLabel.textContent = 'Code Viewer';
+      state.selection=null;
+      resumeFile=null;
+      state.searchQuery=elements.treeSearchInput.value='';
       state.activeFilePath = null;
       fileRequest++;
     }
@@ -317,7 +351,12 @@ async function analyzeRepository(params, cache) {
     // Transition views
     elements.landingView.classList.add('hidden');
     elements.workspaceView.classList.remove('hidden');
-    document.getElementById('workspaceTools').classList.remove('hidden');
+    const tools=document.getElementById('workspaceTools');
+    tools.classList.remove('hidden');
+    if(embedded){
+      document.querySelector('header').append(tools);
+      tools.querySelector('#toggleExplorer').textContent='Files';
+    }
     elements.topSearchBar.classList.remove('hidden');
 
     if (data.source_url) {
@@ -348,11 +387,17 @@ async function analyzeRepository(params, cache) {
     // Render Components
     switchTab('arch');
     renderFileTree();
+    lab?.dispose();
+    explorer?.dispose();
+    explorer=embedded && data.architecture?.index ? mountExplorer(data.architecture.index) : null;
+    lab = embedded && data.architecture?.index ? mountLab(data.architecture.index) : null;
     await renderArchitecture(data.architecture);
     if (project && data.architecture?.title) {
       elements.archTitle.textContent = data.architecture.title.replace(data.repo_name, displayName);
     }
     renderSuggestedQuestions(data.suggested_questions);
+    copilot?.dispose();
+    copilot=embedded&&data.architecture?.index?mountCopilot(data.architecture.index):null;
     switchTab('arch');
 
     showDestination();
@@ -415,6 +460,7 @@ async function renderArchitecture(arch) {
 
 // Render Active Diagram (Flow vs Seq)
 let diagramVersion = 0;
+let lab, explorer, copilot, resumeFile;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
@@ -544,9 +590,13 @@ function renderFileTree() {
         header.setAttribute('aria-expanded','true');
         header.onkeydown = e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();header.click();}};
       }
-      let isOpen = true;
+      let isOpen = !node.folded || !!state.searchQuery;
+      childrenContainer.hidden=false;
+      childrenContainer.style.display=isOpen?'block':'none';
+      header.setAttribute('aria-expanded',String(isOpen));
       header.addEventListener('click', () => {
         isOpen = !isOpen;
+        node.folded=!isOpen;
         header.setAttribute('aria-expanded',String(isOpen));
         childrenContainer.style.display = isOpen ? 'block' : 'none';
         const chevron = header.querySelector('i');
@@ -597,6 +647,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
 
   if (narrowStudio.matches) compactPanels(6);
   elements.codeViewerBlock.parentElement.querySelector('.lineNumbers')?.remove();
+  explorer?.clear();
   const request = ++fileRequest;
   elements.codeViewerBlock.parentElement.querySelector('.cited-lines')?.remove();
   const normalizedPath = filePath.replace(/\\/g, '/');
@@ -610,6 +661,7 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
   elements.activeFilePath.textContent = normalizedPath;
   elements.codeFileInfo.classList.remove('hidden');
 
+  navigateStudio(7);
   switchTab('code');
   elements.codeViewerBlock.textContent = '// Loading file content...';
 
@@ -642,12 +694,13 @@ async function openFileInViewer(filePath, startLine = null, endLine = null) {
     const prismClass = `language-${langMap[data.language] || 'clike'}`;
     elements.codeViewerBlock.className = prismClass;
     elements.codeViewerBlock.textContent = data.content;
-    if (window.Prism) Prism.highlightElement(elements.codeViewerBlock);
+    if (window.Prism && data.content.length<=100000) Prism.highlightElement(elements.codeViewerBlock);
+    explorer?.loaded(data,normalizedPath,startLine,endLine);
     if (embedded) {
       const gutter = document.createElement('span');
       gutter.className = 'lineNumbers';
       gutter.setAttribute('aria-hidden','true');
-      gutter.textContent = data.content.split('\n').map((_,index)=>index+1).join('\n');
+      gutter.textContent = data.content.split('\n').slice(0,data.loc).map((_,index)=>index+1).join('\n');
       elements.codeViewerBlock.before(gutter);
     }
 
@@ -770,6 +823,10 @@ async function submitChatMessage() {
     return;
   }
 
+  if(copilot){
+    if(elements.chatForm.parentElement!==composerHome)setPanel('copilot',true);
+    return copilot.submit(query);
+  }
   const repoId = state.repoId;
   addUserMessage(query);
   elements.chatInput.value = '';
@@ -850,6 +907,7 @@ async function submitChatMessage() {
 
 // Clear Chat
 elements.clearChatBtn.addEventListener('click', () => {
+  if(copilot)return copilot.clear();
   elements.chatMessages.innerHTML = '';
   state.chatHistory = [];
   addBotMessage('Chat history cleared. What would you like to explore next?');
@@ -925,7 +983,8 @@ for (const [buttonId, panelId] of [['toggleExplorer','explorerPanel'],['toggleCo
       return;
     }
     const hidden = document.getElementById(panelId).classList.toggle('hidden');
-    button.setAttribute('aria-expanded', String(!hidden));
+    if(panelId==='copilotPanel')positionComposer(!hidden);
+      button.setAttribute('aria-expanded', String(!hidden));
   });
 }
 document.getElementById('chatWidth').addEventListener('input', e => elements.workspaceView.style.setProperty('--chat-width', `${e.target.value}%`));

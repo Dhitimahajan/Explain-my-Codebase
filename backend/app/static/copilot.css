@@ -1,0 +1,168 @@
+.studio[data-page="8"] :is(#architecturePanel, #workspaceTools),
+.studio:not([data-page="8"]) .evidencePane,
+.evidencePane[hidden],
+.threadTools [hidden],
+#suggestedQuestionsContainer[hidden] {
+  display: none !important;
+}
+.studio[data-page="8"] #workspaceView #copilotPanel {
+  position: static;
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+  width: auto;
+  box-shadow: none;
+  border: none;
+}
+.threadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  background: #f6f4eb;
+  font-size: 12px;
+}
+.threadTools select,
+.threadTools button,
+.evidencePane button,
+.studio .markdown-body button {
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #254332;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font:
+    500 12px/1.55 Inter,
+    sans-serif;
+}
+.threadTools select {
+  min-width: 0;
+  max-width: 100%;
+  background: #fffef7;
+  border: 1px solid #d4d7c8;
+}
+.threadTools select:first-child {
+  flex: 1;
+  min-width: 110px;
+}
+.threadTools button:hover,
+.evidencePane button:hover,
+.studio .markdown-body button:hover,
+.threadTools [aria-expanded="true"] {
+  background: #dfead7;
+}
+.evidencePane {
+  flex: none;
+  width: 32%;
+  min-width: 210px;
+  max-width: 44%;
+  background: #fffcf4;
+  padding: 18px;
+  overflow: auto;
+  border-left: 1px solid #dedbcc;
+  resize: horizontal;
+  direction: rtl;
+  color: #23422e;
+  font:
+    13px/1.6 Inter,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.evidencePane > * {
+  direction: ltr;
+  text-align: left;
+}
+.evidencePane h3 {
+  font: 600 22px Georgia;
+  margin: 5px 0 12px;
+}
+.evidencePane h4 {
+  margin: 16px 0 4px;
+  border-top: 1px solid #dddacf;
+  padding-top: 12px;
+  font-weight: 600;
+}
+.evidencePane button:not(.paneClose) {
+  display: block;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.evidencePane pre,
+.evidencePane code {
+  font:
+    12px/1.7 "JetBrains Mono",
+    monospace;
+  background: #eef0e2;
+  color: #254432;
+  text-shadow: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.evidencePane pre {
+  padding: 10px;
+  border-radius: 6px;
+}
+.evidencePane .token {
+  background: none;
+  color: #8b4421;
+}
+.evidencePane .primary {
+  color: ivory;
+  background: #244531;
+  margin-top: 6px;
+}
+.studio[data-page="8"] #chatMessages {
+  padding: 20px;
+  background: #faf8ef;
+}
+.studio[data-page="8"] #chatMessages .markdown-body {
+  font:
+    14px/1.75 Inter,
+    sans-serif;
+}
+.studio[data-page="8"] #chatMessages .justify-end > div {
+  background: #e5ebda;
+  color: #1e422f;
+  font-size: 14px;
+}
+.studio[data-page="8"] #chatMessages .items-start > div:last-child {
+  flex: 1;
+  padding: 18px;
+  background: #fffef8;
+  border-radius: 8px;
+}
+.studio .markdown-body footer {
+  font:
+    11px Inter,
+    sans-serif;
+  color: #54654e;
+  border-top: 1px solid #d2dbc7;
+  margin-top: 12px;
+  padding-top: 6px;
+}
+.studio .markdown-body pre button {
+  display: block;
+  background: #eef1de;
+}
+@media (max-width: 840px) {
+  .evidencePane {
+    position: absolute;
+    inset: 0 0 0 auto;
+    max-width: 100%;
+    width: min(100%, 350px);
+    z-index: 18;
+  }
+  .studio[data-page="8"] #chatMessages {
+    padding: 7px;
+  }
+  .studio[data-page="8"] #chatMessages .items-start > div:last-child {
+    padding: 9px;
+  }
+}
+
+.studio header>#chatForm{flex:1 1 160px;min-width:150px;padding:2px 4px;border-radius:6px;max-width:360px}
+.studio header>#chatForm #chatInput{display:block;line-height:20px;padding:5px 8px}
+.studio header>#chatForm #sendBtn{width:28px;height:28px}
+.studio header>#chatForm:focus-within{box-shadow:0 0 0 2px #6c8d61}
+@media(min-width:841px){.studio[data-page] header #topSearchBar{flex:1 1 280px}}
