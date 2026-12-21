@@ -12,3 +12,4 @@ tiktoken>=0.6.0
 tree-sitter>=0.25,<0.28
 tree-sitter-javascript==0.25.0
 tree-sitter-typescript==0.23.2
+cryptography>=46,<52

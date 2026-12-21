@@ -183,3 +183,48 @@ def test_whitespace_gaps_never_become_source_excerpts():
     assert matching_passage({"content":"   \n\n   "},{"login"}) is None
     ref,text=matching_passage({"content":"\n\n\nvalue = 1","start_line":6,"file_path":"a.py"},{"other"})
     assert ref["start_line"]==9 and text=="value = 1"
+
+
+def test_persistent_turns_after_restart_and_sign_in(repo,tmp_path,monkeypatch):
+    from app.api.routes_repo import REPO_CACHE
+    from app.auth import current_user
+    from app import db
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path/"keys"))
+    client,data=repo
+    def ingest(folder):
+        response=client.post("/api/repo/ingest",json={"local_path":str(folder)})
+        response.raise_for_status()
+        return response.json()["repo_id"]
+    def history(key):
+        return client.get(f"/api/chat/{key}/threads").json()
+    source=tmp_path/"example"
+    request=dict(repo_id=data["repo_id"],thread="one",query="Where is checkout defined?")
+    client.post("/api/chat/query",json=request).raise_for_status()
+    assert request["query"].encode() not in db.DB_PATH.read_bytes()
+    REPO_CACHE.pop(data["repo_id"])
+    identity=app.dependency_overrides[current_user]
+    monkeypatch.setitem(app.dependency_overrides,current_user,lambda:"second")
+    assert history(ingest(source))=={}
+    monkeypatch.setitem(app.dependency_overrides,current_user,identity)
+    key=ingest(source)
+    assert history(key)["one"][0]["repo_id"]==key
+    (source/"other.py").write_text("pass")
+    assert history(ingest(source))=={}
+    client.post(f"/api/chat/{key}/clear/one").raise_for_status()
+    assert history(key)=={}
+
+
+def test_hosted_storage_uses_verified_session(repo,monkeypatch):
+    from app.db import conversations
+    client,data=repo
+    monkeypatch.setenv("COPILOT_HISTORY_STORE","supabase")
+    monkeypatch.setattr(conversations,"public_config",lambda:dict(url="https://fixture.invalid",key="public"))
+    request=Mock(return_value=Mock(status_code=200,json=lambda:[]))
+    monkeypatch.setattr(conversations.requests,"request",request)
+    headers={"Authorization":"Bearer fixture"}
+    client.post("/api/chat/query",json=dict(repo_id=data["repo_id"],thread="one",query="Explain login"),headers=headers).raise_for_status()
+    read,write=request.call_args_list
+    assert read.args[0]=="GET" and write.args[0]=="POST"
+    assert read.kwargs["params"]["scope"]=="eq."+write.kwargs["json"]["scope"]
+    assert write.kwargs["headers"]["Authorization"]==headers["Authorization"]
+    assert not write.kwargs["allow_redirects"] and "owner_id" not in write.kwargs["json"]
