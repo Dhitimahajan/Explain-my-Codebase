@@ -437,6 +437,7 @@ function mountLab(index) {
       action(row, "Ask Copilot", () => {
         stop();
         exitFull();
+          state.selection=f.lines?{path:f.path,start:1,end:Math.min(60,f.lines),revision:index.revision}:null;
         navigateStudio(8);
         elements.chatInput.value = "Explain " + f.path + " in this repository";
         elements.chatInput.focus();

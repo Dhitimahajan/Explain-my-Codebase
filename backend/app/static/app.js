@@ -211,7 +211,7 @@ narrowStudio.addEventListener('change', () => {
   else showDestination();
 });
 document.addEventListener('keydown', e=>{
-  if (e.key === 'Escape' && narrowStudio.matches && embedded) compactPanels(6);
+  if (e.key === 'Escape' && narrowStudio.matches && embedded && destination!==8) compactPanels(6);
 });
 function navigateStudio(page) {
   if (!embedded || page === destination) return;
@@ -237,6 +237,7 @@ function showDestination() {
     }
   }
   if (destination === 8) {
+    copilot?.context();
     if (document.getElementById('copilotPanel').classList.contains('hidden')) document.getElementById('toggleCopilot').click();
     elements.chatInput.focus();
   }
@@ -377,6 +378,8 @@ async function analyzeRepository(params, cache) {
       elements.archTitle.textContent = data.architecture.title.replace(data.repo_name, displayName);
     }
     renderSuggestedQuestions(data.suggested_questions);
+    copilot?.dispose();
+    copilot=embedded&&data.architecture?.index?mountCopilot(data.architecture.index):null;
     switchTab('arch');
 
     showDestination();
@@ -439,7 +442,7 @@ async function renderArchitecture(arch) {
 
 // Render Active Diagram (Flow vs Seq)
 let diagramVersion = 0;
-let lab, explorer, resumeFile;
+let lab, explorer, copilot, resumeFile;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
@@ -802,6 +805,7 @@ async function submitChatMessage() {
     return;
   }
 
+  if(copilot)return copilot.submit(query);
   const repoId = state.repoId;
   addUserMessage(query);
   elements.chatInput.value = '';
@@ -882,6 +886,7 @@ async function submitChatMessage() {
 
 // Clear Chat
 elements.clearChatBtn.addEventListener('click', () => {
+  if(copilot)return copilot.clear();
   elements.chatMessages.innerHTML = '';
   state.chatHistory = [];
   addBotMessage('Chat history cleared. What would you like to explore next?');

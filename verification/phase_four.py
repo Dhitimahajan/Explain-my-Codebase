@@ -101,6 +101,24 @@ def main():
         expect(frame.locator(".contextPane")).to_be_visible()
         page.reload()
         expect(frame.locator(".contextPane h3")).to_have_text("run",timeout=45000)
+        expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
+        btn("Explain selection").click()
+        question=frame.locator("#chatInput")
+        question.press("Enter")
+        expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3",timeout=15000)
+        expect(frame.locator(".evidencePane")).to_contain_text("return read()")
+        page.screenshot(path=shots/"copilot.png")
+        for width in (1440,1280,1024,768,390,320):
+            page.set_viewport_size({"width":width,"height":900})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+            assert frame.locator("body").evaluate("b=>b.scrollWidth<=innerWidth"),width
+            expect(frame.locator("#chatInput")).to_be_visible()
+        page.set_viewport_size({"width":1440,"height":940})
+        btn("Play on graph").click()
+        expect(frame.locator("[data-step]")).to_contain_text("run → read")
+        page.go_back()
+        frame.locator(".citation-link").first.click()
+        expect(frame.locator(".cited-lines")).to_have_attribute("data-start","2")
         assert not errors,errors
         print("Studio graph, search, inspector, playback, full view and evidence navigation passed")
         browser.close()
