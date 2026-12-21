@@ -1,4 +1,5 @@
-from fastapi import Depends
+from fastapi import Depends, Header
+from app.db import conversations
 from app.auth import current_user
 import re
 from typing import Literal
@@ -49,13 +50,13 @@ def owned(repo_id, owner):
 
 
 @router.get("/{repo_id}/threads")
-def list_threads(repo_id: str, owner: str = Depends(current_user)):
-    return owned(repo_id, owner).get("threads", {})
+def list_threads(repo_id: str, owner: str = Depends(current_user), authorization: str = Header(default='')):
+    return conversations.read(owned(repo_id,owner),authorization)
 
 
 @router.post("/{repo_id}/clear/{thread}")
-def clear_thread(repo_id: str, thread: str, owner: str = Depends(current_user)):
-    owned(repo_id, owner).get("threads", {}).pop(thread, None)
+def clear_thread(repo_id: str, thread: str, owner: str = Depends(current_user), authorization: str = Header(default='')):
+    conversations.storage(owned(repo_id,owner),authorization,"DELETE",thread)
     return {"ok": True}
 
 
@@ -71,7 +72,7 @@ def overview_answer(repo):
 
 
 @router.post("/query")
-def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_user)):
+def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_user), authorization: str = Header(default='')):
     """
     RAG-powered conversational endpoint for codebase queries.
     Retrieves relevant code chunks and synthesizes an architectural explanation.
@@ -79,7 +80,7 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
     repo_id = payload.repo_id
     repo_data = owned(repo_id, owner)
     index = repo_data["architecture"]["index"]
-    threads = repo_data.setdefault("threads", {})
+    threads = conversations.read(repo_data,authorization) if payload.thread else {}
     history = threads.get(payload.thread, [])
     query = payload.query
     if history and re.search(r"\b(it|its|that|those|them|this|there|more)\b", query, re.I):
@@ -133,10 +134,8 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
             for c in retrieved_chunks
         ],
     }
-    if payload.thread and threads.get(payload.thread, history) is history:
-        if payload.thread not in threads and len(threads)>=8:
-            threads.pop(next(iter(threads)))
-        threads[payload.thread] = (history + [response])[-12:]
+    if payload.thread:
+        conversations.storage(repo_data,authorization,"POST",payload.thread,response)
     return response
 
 
