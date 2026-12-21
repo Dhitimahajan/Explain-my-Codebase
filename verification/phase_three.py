@@ -141,6 +141,7 @@ def main():
         frame.locator(".citation-link").first.click()
         expect(frame.locator(".cited-lines")).to_be_in_viewport()
         nav("Architecture lab")
+        frame.locator(".labModes").get_by_text("Mermaid").click()
         expect(frame.locator("#diagramExpand")).to_be_visible()
         expect(frame.locator("#statsRepoName")).to_have_text("demo/example")
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=10000)
@@ -197,6 +198,7 @@ def main():
                 expect(page.get_by_role("link",name=label,exact=False).first if width>900 else page.locator(".top")).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(width,label)
                 if width==390 and label=="Architecture lab":
+                    frame.locator(".labModes").get_by_text("Mermaid").click()
                     expect(frame.locator("#mermaidContainer")).to_be_visible()
                     frame.locator("#toggleExplorer").click()
                     expect(frame.locator("#fileTreeContainer")).to_be_visible()

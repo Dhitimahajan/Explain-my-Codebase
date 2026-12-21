@@ -58,8 +58,10 @@ function mountCopilot(index) {
       const sites = data.steps
         .map((id) => index.edges.find((e) => e.id === id))
         .filter(Boolean);
+      const lane=text(evidence,"div","");
+      lane.className="siteLane";
       for (const e of sites)
-        action(evidence, e.caller + " → " + e.name + " · " + e.confidence, () =>
+        action(lane, e.caller + " → " + e.name + " · " + e.confidence, () =>
           openFileInViewer(e.path, e.start, e.end),
         );
       if (sites.length)
@@ -75,6 +77,7 @@ function mountCopilot(index) {
       );
       const box = text(evidence, "pre", ""),
         code = text(box, "code", ref.snippet);
+      box.dataset.line="L"+ref.start_line+"–"+ref.end_line;
       const ext = ref.file_path.split(".").pop(),
         lang = {
           py: "python",

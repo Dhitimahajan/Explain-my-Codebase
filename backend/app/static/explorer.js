@@ -75,6 +75,11 @@ function mountExplorer(index) {
     overlay.hidden=false;
     results();
   };
+  // Keep focus in the search field through pointer selection, including sandboxed frames.
+  overlay.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
+  quick.onkeydown=e=>{
+    if(e.key==="Enter"&&!overlay.hidden){e.preventDefault();overlay.querySelector("button")?.click()}
+  };
   toolbar.onfocusout=e=>{if(!overlay.contains(e.relatedTarget)&&e.relatedTarget!==quick)overlay.hidden=true};
   const keys = (e) => {
     if (destination !== 7) return;

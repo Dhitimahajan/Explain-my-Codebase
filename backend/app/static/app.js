@@ -552,7 +552,10 @@ function renderFileTree() {
       if (embedded) {
         div.tabIndex = 0;
         div.setAttribute('role','button');
-        div.firstElementChild.textContent = '⌑';
+        const ext=node.name.split('.').pop().toLowerCase();
+        const badge=div.firstElementChild;
+        badge.className='sourceGlyph';
+        badge.textContent=({py:'Py',tsx:'TS',jsx:'JS',js:'JS',ts:'TS',json:'{}',md:'M',css:'#',html:'<>',sql:'DB'})[ext]||'◇';
         div.onkeydown = e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();div.click();}};
       }
       div.addEventListener('click', () => openFileInViewer(node.path));
