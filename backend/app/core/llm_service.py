@@ -131,7 +131,7 @@ class LLMService:
                 passage = ({k: chunk[k] for k in ("file_path","start_line","end_line","symbol","preview")},chunk["content"])
             if passage:
                 passage = (passage[0], passage[1][:4000])
-            if passage:
+            if passage and passage[1].strip():
                 passages.append(passage)
                 seen_paths.add(chunk["file_path"])
             if len(passages) == 3:

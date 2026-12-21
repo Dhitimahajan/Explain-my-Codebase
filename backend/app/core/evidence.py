@@ -119,7 +119,10 @@ def matching_passage(chunk, terms):
     def score(line):
         words = set(tokens(line))
         return (len(terms & words), bool(re.match(r"\s*(?:async )?(?:def|function|class)\b", line)))
-    anchor = max(range(len(lines)), key=lambda i: score(lines[i]))
+    candidates = [i for i,line in enumerate(lines) if line.strip()]
+    if not candidates:
+        return None
+    anchor = max(candidates, key=lambda i: score(lines[i]))
     end = min(anchor + 3, len(lines))
     if anchor + 1 < end and lines[anchor].rstrip().endswith(":"):
         indent = len(lines[anchor]) - len(lines[anchor].lstrip())

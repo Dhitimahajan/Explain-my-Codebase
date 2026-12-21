@@ -131,6 +131,8 @@ def by_declaration(file, symbols):
         declaration = starts.get(first)
         for start in range(first, stop, 70):
             end = min(stop - 1, start + 69)
+            if not any(line.strip() for line in lines[start-1:end]):
+                continue
             path = file["path"]
             key = f"{path}:{start}-{end}"
             yield dict(chunk_id=key, preview=key, file_path=path, language=file["language"],

@@ -2,7 +2,7 @@ from fastapi import Depends
 from app.auth import current_user
 import re
 from typing import Literal
-from app.core.grounding import validate, selected_chunk, call_path, describe_path
+from app.core.grounding import validate, selected_chunk, call_path, describe_path, teaching_notes
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -96,7 +96,7 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
                       r"(?:(?:project|repository|repo|system) )?(?:overview|architecture)(?: of (?:this|the) (?:repository|project|repo|codebase))?[.?!\s]*",
                       payload.query, re.IGNORECASE):
         result = overview_answer(repo_data)
-    elif re.search(r"\b(trace|execution flow|request lifecycle|call sequence|called|what happens when|process a request)\b", query, re.I):
+    elif re.search(r"\b(trace|execution flow|request lifecycle|call sequence|called|callers|what happens when|process a request)\b", query, re.I):
         path = call_path(index, query, payload.selection)
         result = describe_path(path)
     else:
@@ -111,12 +111,8 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
         result = local_result("The reference could not be validated. Select the source again.")
         refs = []
         path = []
-    if refs and payload.mode=="Beginner":
-        result["answer"] += "\n\n**Reading tip** · A call is like handing a task to a helper. Start with the highlighted lines and follow the named helper if present."
-    if refs and payload.mode=="Advanced":
-        result["answer"] += f"\n\n**Static limits** · {len(path)} linked call sites in this candidate path. Check alternate branches, runtime bindings and failure handling before relying on this sequence."
-    if refs and re.search(r"\b(improve|refactor|suggest)\w*",payload.query,re.I):
-        result["answer"] += "\n\n**Suggestion only** · Capture the current behavior of the cited code in a focused regression test before changing it."
+    if refs:
+        result["answer"] += teaching_notes(refs[0], path, payload.mode, payload.query)
     response = {
         "steps": [site["id"] for site in path],
         "revision": index["revision"],
