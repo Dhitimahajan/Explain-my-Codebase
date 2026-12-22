@@ -14,6 +14,9 @@ def archive(owner, repo, target):
     (target / "web/App.tsx").write_text("import { loadProfile } from './api'\nexport function Profile() { return loadProfile() }")
     (target / "web/api.ts").write_text("import { request } from './client'\nexport function loadProfile() { return request() }")
     (target / "web/client.js").write_text("export function request() { return fetch('/profile') }")
+    folder = target / "services" / "repository_validation"
+    folder.mkdir(parents=True)
+    (folder / "publicGitHubRepository.py").write_text("def validate_github_url(): pass\n")
     return target
 
 
@@ -183,6 +186,15 @@ def main():
         frame.get_by_label("Jump to line or range").press("Enter")
         expect(frame.locator(".cited-lines")).to_have_attribute("data-start","2")
         quick=frame.get_by_label("Find file or symbol")
+        quick.fill("validate_github_url")
+        frame.locator(".sourceResults section button").first.click()
+        pane = frame.locator(".contextPane")
+        expect(pane.locator("h3")).to_have_text("validate_github_url")
+        expect(pane.locator("h3 wbr")).to_have_count(2)
+        path = "services/repository_validation/publicGitHubRepository.py"
+        assert pane.locator("p").first.text_content().startswith(path)
+        assert pane.locator("p").first.locator("wbr").count() >= 6
+        assert pane.evaluate("p => p.scrollWidth <= p.clientWidth")
         quick.fill("run",timeout=5000)
         frame.locator(".sourceResults section button").first.click()
         expect(frame.locator(".contextPane h3")).to_have_text("run")
