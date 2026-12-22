@@ -1,6 +1,7 @@
 """Exercise the authenticated studio with real analysis and fixture identities."""
 from unittest.mock import patch
 import time
+import sys
 from phase_two import serve, sync_playwright, expect, encode, ROOT, ingester
 
 
@@ -16,10 +17,49 @@ def archive(owner, repo, target):
     return target
 
 
+def check_click(page, frame, shots):
+    """Use the real public Click repository, with an isolated fixture identity."""
+    def capture(name):
+        page.wait_for_timeout(1100)
+        page.screenshot(path=shots / ("click-" + name + ".png"))
+
+    capture("overview")
+    frame.get_by_label("Search architecture").fill("render_progress")
+    result = frame.locator(".labResults button").filter(has_text="_termui_impl.py").first
+    line = result.inner_text(timeout=5000).rsplit(":", 1)[1]
+    result.click()
+    inspect = frame.locator(".labInspect")
+    expect(inspect).to_contain_text("_termui_impl.py")
+    selected = frame.locator('.labNode[aria-pressed="true"]')
+    capture("inspect")
+    expect(selected).to_be_in_viewport()
+    assert selected.bounding_box()["width"] > 100
+    inspect.get_by_text("Open ", exact=False).filter(has_text="render_progress").last.click(timeout=5000)
+    expect(frame.locator(".cited-lines")).to_have_attribute("data-start", line)
+    capture("explorer")
+    expect(frame.locator(".cited-lines")).to_be_in_viewport()
+    frame.get_by_role("button", name="Explain selection", exact=True).click()
+    frame.locator("#chatInput").press("Enter")
+    citation = frame.locator(".citation-link").first
+    expect(citation).to_contain_text("_termui_impl.py:" + line, timeout=15000)
+    capture("copilot")
+    frame.get_by_role("button", name="Play on graph", exact=True).click()
+    expect(frame.locator("[data-step]")).to_contain_text("render_progress")
+    expect(frame.locator(".stepSource pre")).to_contain_text("echo")
+    capture("path")
+    page.go_back()
+    expect(citation).to_be_visible()
+    citation.click()
+    expect(frame.locator(".cited-lines")).to_have_attribute("data-start", line)
+    print("Real Click symbol, selection, citation and navigation passed", line)
+
+
 def main():
+    live = "--click" in sys.argv
+    download = ingester.download_github_zip if live else archive
     shots = ROOT / "verification/build/studio4"
     shots.mkdir(exist_ok=True, parents=True)
-    with serve(False) as base, patch.object(ingester,"download_github_zip",archive), sync_playwright() as p:
+    with serve(False) as base, patch.object(ingester,"download_github_zip",download), sync_playwright() as p:
         browser=p.chromium.launch(channel="msedge")
         page=browser.new_page(viewport={"width":1440,"height":940})
         errors=[]
@@ -45,7 +85,7 @@ def main():
         page.locator("#password").fill("sample-password")
         page.get_by_role("button",name="Sign in").click()
         page.locator("aside").get_by_text("Saved repositories",exact=True).click()
-        page.get_by_label("Public GitHub repository").fill("github.com/demo/example")
+        page.get_by_label("Public GitHub repository").fill("github.com/pallets/click" if live else "github.com/demo/example")
         page.get_by_role("button",name="Save",exact=True).click()
         page.get_by_role("button",name="Analyze",exact=True).click()
         frame=page.frame_locator("iframe")
@@ -54,6 +94,11 @@ def main():
         expect(frame.locator(".labNode").first).to_be_visible(timeout=90000)
         expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        if live:
+            check_click(page, frame, shots)
+            assert not errors, errors
+            browser.close()
+            return
         page.screenshot(path=shots/"overview.png")
         def check_widths():
             for width in (1440,1280,1024,768,390,320):
@@ -92,6 +137,7 @@ def main():
         expect(frame.locator(".labInspect")).to_contain_text("auth.py")
         btn("Execution flow").click()
         expect(frame.locator("[data-step]")).to_contain_text("1 / 3")
+        page.screenshot(path=shots/"step-one.png")
         btn("Play").click()
         btn("Pause").click()
         btn("Next").click()
@@ -99,6 +145,7 @@ def main():
         expect(frame.locator(".stepSource pre")).to_contain_text("return run()")
         frame.locator("[data-tick='2']").click()
         expect(frame.locator(".stepSource pre")).to_contain_text("return read()")
+        page.screenshot(path=shots/"step-change.png")
         frame.locator("[data-tick='1']").click()
         btn("Previous").click()
         btn("Reset").click()
