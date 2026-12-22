@@ -344,12 +344,16 @@ function mountLab(index) {
       svg(links,"rect",{x,y,width:w,height:h,rx:16,fill:"#dde6d32b",stroke:"#789577","stroke-dasharray":"5 4"});
       svg(links,"text",{x:x+12,y:y-4,fill:"#36563d","font-size":11}).textContent=kind;
     }
+    focusToggle.hidden = mode !== 1 || !selected;
+    if (focusToggle.hidden) focusToggle.setAttribute("aria-pressed", "false");
+    const isolate = focused();
     const lit = new Set([selected]);
     for (const edge of arrows) {
       const a = vertices.get(edge.a),
         b = vertices.get(edge.b);
       const kind =
         selected === a.id ? "out" : selected === b.id ? "in" : "normal";
+      if (isolate && kind === "normal") continue;
       if (kind !== "normal") {
         lit.add(a.id);
         lit.add(b.id);
@@ -843,6 +847,14 @@ function mountLab(index) {
     if (vertices.has(selected)) focusOn(selected);
     else fit();
   });
+  const focusToggle = action(find(".labFinder"), "Focus connections", () => {
+    focusToggle.setAttribute("aria-pressed", String(!focused()));
+    draw();
+  });
+  focusToggle.title = "Show only incoming and outgoing arrows for the selected node";
+  function focused() {
+    return mode === 1 && selected && focusToggle.getAttribute("aria-pressed") === "true";
+  }
   const filterTests = action(find(".labFinder"), "Hide tests", () => {
     hideTests = !hideTests;
     filterTests.textContent = hideTests ? "Show tests" : "Hide tests";

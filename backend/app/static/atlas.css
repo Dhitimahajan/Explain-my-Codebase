@@ -118,3 +118,8 @@
 body:has(#landingView:not(.hidden)) header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:8px;flex-wrap:wrap}
 body:has(#landingView:not(.hidden)) header h1{font:600 19px Georgia,serif;color:#204536;margin:0}
 body:has(#landingView:not(.hidden)) header>div{display:flex;align-items:center;gap:8px;font-size:12px}
+
+.studio .labFinder button[hidden]{display:none}
+.studio .labFinder button[aria-pressed]{border:1px solid #82927b;border-radius:7px;padding:6px 11px;color:#234935;background:#fffdf5}
+.studio .labFinder button[aria-pressed=true]{background:#204934;color:ivory}
+.studio .labFinder button:focus-visible{outline:2px solid #9c552e;outline-offset:2px}
