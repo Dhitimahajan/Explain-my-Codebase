@@ -1,5 +1,6 @@
 """Parse ECMAScript without evaluating imports, scripts or project configuration."""
 from collections import defaultdict
+import re
 import tree_sitter_javascript as js
 import tree_sitter_typescript as ts
 from tree_sitter import Language, Parser
@@ -11,7 +12,24 @@ TSX = Language(ts.language_tsx())
 
 def parse_script(path, text, resolve, symbol, edge, file):
     language = TSX if path.endswith(".tsx") else TS if path.endswith(".ts") else JS
-    root = Parser(language).parse(text.encode("utf8")).root_node
+    parser = Parser(language)
+    source = text.encode("utf8")
+    root = parser.parse(source).root_node
+    if root.has_error and language in (TSX, JS):
+        # Some grammars interpret a literal JSX ampersand as a broken entity.
+        # Retry only text children, preserving byte offsets and original evidence.
+        pending = [root]
+        retry = bytearray(source)
+        while pending:
+            node = pending.pop()
+            if (node.type == "ERROR" and node.parent and node.parent.type == "jsx_element"
+                    and re.fullmatch(rb"&\s+[^<>{}&]*", node.text)):
+                retry[node.start_byte] = 32
+            pending.extend(child for child in node.named_children if child.has_error)
+        if retry != source:
+            candidate = parser.parse(bytes(retry)).root_node
+            if not candidate.has_error:
+                root = candidate
     if root.has_error:
         file["warning"] = "Incomplete script syntax. Call targets omitted."
     bindings = defaultdict(list)

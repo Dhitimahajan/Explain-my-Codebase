@@ -93,3 +93,17 @@ def test_nested_application_and_same_line_ids():
     sites=[e for e in data["edges"] if e["kind"]=="call"]
     assert len(set(s["id"] for s in sites))==2
     assert all(s["conditional"] and s["target"]=="backend/app/core.py" for s in sites)
+
+
+def test_jsx_literal_ampersand_preserves_evidence_but_invalid_code_still_warns():
+    source = """function load() { return 1 }
+export function Panel() {
+  return <h2>Locale & calendar {load()}</h2>
+}"""
+    data = index(**{"Panel.tsx": source})
+    assert "warning" not in data["files"][0]
+    call = next(e for e in data["edges"] if e["kind"] == "call")
+    assert (call["target"], call["start"]) == ("Panel.tsx", 3)
+    broken = index(**{"Panel.tsx": source + "\nconst invalid = ;"})
+    assert broken["files"][0]["warning"]
+    assert all(not e["target"] for e in broken["edges"] if e["kind"] == "call")
