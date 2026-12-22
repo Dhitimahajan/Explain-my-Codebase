@@ -120,6 +120,16 @@ function mountExplorer(index) {
     }
     openFileInViewer(path, +m[1], +(m[2] || m[1]));
   };
+  // Soft break points do not insert whitespace into a copied path or symbol.
+  function sourceLabel(el, value) {
+    const parts = value.split(/(?<=[/_.-])|(?<=[a-z0-9])(?=[A-Z])/);
+    el.replaceChildren();
+    parts.forEach((part, i) => {
+      if (i) el.append(document.createElement("wbr"));
+      el.append(part);
+    });
+    el.title = value;
+  }
   function describe() {
     panel.replaceChildren();
     button(panel, "Close", () => toggle(false)).className = "paneClose";
@@ -134,8 +144,11 @@ function mountExplorer(index) {
       .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
     const first = selected?.start || start,
       last = selected?.end || end;
-    txt("h3", selected?.name || path.split("/").pop());
-    txt("p", path + " · " + start + "–" + end);
+    const name = selected?.name || path.split("/").pop();
+    const heading = txt("h3", "");
+    heading.classList.toggle("longSymbol", name.length > 15);
+    sourceLabel(heading, name);
+    sourceLabel(txt("p", ""), path + " · " + start + "–" + end);
     const calls = index.edges.filter(
       (e) =>
         e.target === path && (!selected || e.definition === selected.start),
@@ -186,7 +199,8 @@ function mountExplorer(index) {
       group.open = items.length > 0 && items.length <= 6;
       const fill = () => {
         if (group.open && group.childElementCount === 1)
-          for (const item of items) button(group, label(item), () => go(item));
+          for (const item of items)
+            sourceLabel(button(group, "", () => go(item)), label(item));
       };
       group.ontoggle = fill;
       fill();

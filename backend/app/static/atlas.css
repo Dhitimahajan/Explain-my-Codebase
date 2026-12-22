@@ -123,3 +123,7 @@ body:has(#landingView:not(.hidden)) header>div{display:flex;align-items:center;g
 .studio .labFinder button[aria-pressed]{border:1px solid #82927b;border-radius:7px;padding:6px 11px;color:#234935;background:#fffdf5}
 .studio .labFinder button[aria-pressed=true]{background:#204934;color:ivory}
 .studio .labFinder button:focus-visible{outline:2px solid #9c552e;outline-offset:2px}
+
+.studio .contextPane h3.longSymbol{font-size:18px;line-height:1.35;letter-spacing:-.015em}
+.studio .contextPane :is(h3,p,details button){max-width:100%;white-space:normal;word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
+.studio .contextPane h3{clear:both;text-wrap:balance}
