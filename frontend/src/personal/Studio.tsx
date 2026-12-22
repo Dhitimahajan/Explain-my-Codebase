@@ -94,7 +94,9 @@ export function Empty({
 }) {
   const Icon = motifs[kind];
   return (
-    <div className="blank">
+    <div className="blank" data-motif={kind}>
+      {["architecture","code","chat","library"].includes(kind) &&
+        <img className="surveyBridge" src="/static/survey.svg" alt="" />}
       <div className="sketch" aria-hidden="true">
         <svg viewBox="0 0 204 86" fill="none" stroke="currentColor">
           <path
