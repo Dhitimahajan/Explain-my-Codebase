@@ -67,6 +67,31 @@ def serve(react):
 
 def check_workspace(page, base, offline):
     page.goto(base + "/analyzer-shell", wait_until="domcontentloaded", timeout=90000)
+    if offline:
+        shots = ROOT / "verification/build/studio4"
+        shots.mkdir(parents=True, exist_ok=True)
+        viewport = page.viewport_size
+        field = page.locator("#heroRepoInput")
+        for width in (1440, 1280, 1024, 768, 390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            expect(field).to_be_visible()
+            assert page.locator("#landingView").evaluate("e=>e.scrollWidth<=e.clientWidth"), width
+            if width in (1440, 390):
+                page.screenshot(path=shots / f"entry-{width}.png")
+        page.set_viewport_size(viewport)
+        denied = "**/api/repo/ingest"
+        page.route(denied, lambda route: route.fulfill(status=400, json={"detail":"Public archive not found. Check the current GitHub address."}))
+        field.fill("demo/missing")
+        field.press("Enter")
+        expect(page.locator("#analysisError")).to_contain_text("Public archive not found")
+        page.screenshot(path=shots / "error.png")
+        with page.expect_response(lambda r: r.url.endswith("/api/repo/ingest")):
+            page.locator("#retryAnalysis").click()
+        expect(page.locator("#analysisError")).to_contain_text("Public archive not found")
+        page.keyboard.press("Escape")
+        expect(page.locator("#loadingOverlay")).to_be_hidden()
+        expect(field).to_be_focused()
+        page.unroute(denied)
     page.locator("#heroRepoInput").fill("https://github.com/demo/example")
     if offline:
         page.locator("#heroRepoInput").press("Enter")

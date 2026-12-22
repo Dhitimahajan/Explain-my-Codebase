@@ -188,7 +188,12 @@ function hideLoading() {
 }
 cancelButton.onclick = () => {
   if (state.isProcessing) analysisController.abort();
-  else hideLoading();
+  else {
+    hideLoading();
+    const field = state.repoId ? elements.repoInput : elements.heroRepoInput;
+    field.focus();
+    field.select();
+  }
 };
 elements.loadingOverlay.oncancel = event => {
   event.preventDefault();
@@ -300,11 +305,13 @@ async function analyzeRepository(params, cache) {
   state.isProcessing = true;
   analysisController = new AbortController();
   lastAnalysis = params;
+  if (!state.repoId && params.repo_url) elements.heroRepoInput.value = params.repo_url;
   metrics = {};
   cancelButton.textContent = 'Cancel analysis';
   cancelButton.disabled = false;
   retryButton.hidden = true;
   analysisError.textContent = '';
+  delete elements.loadingOverlay.dataset.outcome;
   const name = params.repo_url?.replace(/\/?$/, '').split('/').pop() || params.sample_key;
   elements.loadingTitle.textContent = 'Reading ' + name + '...';
   updateProgress({stage: 'waiting'});
@@ -409,7 +416,11 @@ async function analyzeRepository(params, cache) {
     retryButton.textContent = cache ? 'Reanalyze' : 'Retry';
     analysisError.textContent = err instanceof TypeError ? 'Cannot reach the backend. Check your connection.' : err.message;
     cancelButton.disabled = false;
+    const stopped = analysisController.signal.aborted;
+    elements.loadingOverlay.dataset.outcome = stopped ? 'stopped' : 'failed';
+    elements.loadingTitle.textContent = stopped ? 'Analysis stopped.' : 'Analysis interrupted.';
     cancelButton.textContent = 'Close';
+    cancelButton.focus();
     retryButton.hidden = false;
   } finally {
     state.isProcessing = false;

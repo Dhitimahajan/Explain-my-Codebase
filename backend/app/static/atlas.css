@@ -85,3 +85,36 @@
 @keyframes atlasIn{from{opacity:.3;transform:translateX(5px)}}
 }
 @media(max-width:700px){.studio .labGlass{height:55vh}.studio .labMini{width:64px;height:46px;top:10px;bottom:auto}.studio .labZoom{bottom:10px;left:10px}.studio[data-page="8"] #chatMessages{padding:10px}.studio .labInspect{max-height:none}.studio .labModes{padding:2px}}
+
+#landingView:not(.hidden){display:flex;overflow:auto;min-height:0;flex:1;width:100%;background:#faf7ee;color:#1b4232}
+.drawingBoard{width:min(850px,92%);margin:auto;padding:32px 0;text-align:center}
+.surveyLabel,.surveyInput label{font:600 11px/1.4 monospace;text-transform:uppercase;letter-spacing:.13em;color:#865334}
+.drawingBoard h2{font:600 clamp(36px,5vw,68px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:14px 0}
+.drawingBoard p{max-width:510px;margin:0 auto 34px;color:#526054;font:16px/1.6 Georgia,serif}
+.surveyInput{display:flex;position:relative;padding:12px;gap:10px;border:1px solid #81957f;border-radius:10px;background:#fffdf6;box-shadow:0 5px 0 #e5e8d9}
+.surveyInput label{position:absolute;top:-8px;left:16px;background:#fffdf6;padding:0 7px}
+.surveyInput input{flex:1;min-width:0;padding:12px;background:transparent;color:#194331;font:14px monospace}
+.surveyInput:focus-within{outline:2px solid #497358;outline-offset:3px}
+#heroAnalyzeBtn{padding:13px 21px;background:#214934;color:white;border-radius:6px;font:600 15px Georgia,serif}
+#heroAnalyzeBtn:hover{background:#356449}
+.surveySamples{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;justify-content:center;margin:26px 0 15px;font-size:13px}
+.surveySamples button{background:none;color:#345942;text-decoration:underline;text-underline-offset:4px}
+.surveyArt{background:url('/static/survey.svg') center bottom/contain no-repeat;padding-bottom:22%;font:700 24px Caveat,cursive;color:#935435}
+#loadingOverlay{border-radius:9px;box-shadow:0 6px 0 #d8dece,0 24px 65px #26413114;border-top:4px solid #315b41;background:#fffdf5}
+#loadingOverlay .note{color:#925231;font:700 24px Caveat,cursive}
+#loadingOverlay[data-outcome] .note{display:none}
+#loadingOverlay[data-outcome] #stages [aria-current]{background:#f5e7d6;color:#7a4228}
+#stages{border-left:1px solid #b5c5af;padding-left:12px}
+#stages li{font-size:14px}
+#loadingOverlay button:focus-visible,.drawingBoard button:focus-visible{outline:3px solid #a56037;outline-offset:3px}
+#loadingOverlay button{margin-top:6px}
+@media(max-width:580px){.surveyInput{flex-direction:column}.surveyInput input{width:100%;font-size:16px}.drawingBoard{padding:24px 0}.surveySamples span{width:100%}}
+
+.drawingBoard,.drawingBoard *{box-sizing:border-box;min-width:0}
+.drawingBoard input,.drawingBoard button{border:0}
+.drawingBoard button{cursor:pointer}
+.drawingBoard input:focus{outline:none}
+.drawingBoard .sample-btn{padding:8px 4px}
+body:has(#landingView:not(.hidden)) header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:8px;flex-wrap:wrap}
+body:has(#landingView:not(.hidden)) header h1{font:600 19px Georgia,serif;color:#204536;margin:0}
+body:has(#landingView:not(.hidden)) header>div{display:flex;align-items:center;gap:8px;font-size:12px}
