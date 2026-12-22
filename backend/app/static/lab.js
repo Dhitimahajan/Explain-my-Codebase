@@ -420,7 +420,7 @@ function mountLab(index) {
     clearInterval(timer);
     timer = null;
     const play = steps.querySelector("[data-play]");
-    if (play) play.textContent = "Play";
+    if (play) labelControl(play, "Play");
   }
   function inspect(id) {
     const v = vertices.get(id);
@@ -578,9 +578,37 @@ function mountLab(index) {
       e.start +
       "–" +
       e.end;
-    for(const b of steps.querySelectorAll("[data-tick]"))b.setAttribute("aria-current",Number(b.dataset.tick)===step?"step":"false");
+    for (const b of steps.querySelectorAll("[data-tick]")) {
+      const position = Number(b.dataset.tick);
+      b.setAttribute("aria-current", position === step ? "step" : "false");
+      b.classList.toggle("visited", position < step);
+      if (position === step) {
+        // Scroll only the timeline. Playback must never move the workspace.
+        const track = b.parentElement;
+        const bounds = track.getBoundingClientRect(), tick = b.getBoundingClientRect();
+        if (tick.left < bounds.left || tick.right > bounds.right)
+          track.scrollLeft += tick.left - bounds.left - (bounds.width - tick.width) / 2;
+      }
+    }
     steps.querySelector("select").value = String(calls.indexOf(sequence[0]));
     if (step === sequence.length - 1) stop();
+  }
+  function labelControl(button, label) {
+    const glyphs = {
+      Previous: "M5 5v14M19 5 9 12l10 7Z",
+      Play: "M7 4 20 12 7 20Z",
+      Pause: "M8 5v14M16 5v14",
+      Next: "M19 5v14M5 5l10 7-10 7Z",
+      Reset: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
+    };
+    button.replaceChildren();
+    const icon = svg(button, "svg", {
+      viewBox: "0 0 24 24", width: 16, height: 16, "aria-hidden": "true",
+      fill: "none", stroke: "currentColor", "stroke-width": 2,
+      "stroke-linecap": "round", "stroke-linejoin": "round",
+    });
+    svg(icon, "path", { d: glyphs[label] });
+    text(button, "span", label);
   }
   function playback() {
     if (!sequence.length) {
@@ -602,12 +630,21 @@ function mountLab(index) {
       open(e.path, e.start, e.end);
     };
     action(steps, "", show).dataset.step = "";
-    action(steps, "Previous", () => {
+    const controls = text(steps, "div", "");
+    controls.className = "playbackControls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Playback controls");
+    function control(label, handler) {
+      const button = action(controls, "", handler);
+      labelControl(button, label);
+      return button;
+    }
+    control("Previous", () => {
       stop();
       step = Math.max(0, step - 1);
       highlight();
     });
-    const play = action(steps, "Play", () => {
+    const play = control("Play", () => {
       if (timer) {
         stop();
         return;
@@ -615,7 +652,7 @@ function mountLab(index) {
       if (step === sequence.length - 1) step = 0;
       highlight();
       if (sequence.length === 1) return;
-      play.textContent = "Pause";
+      labelControl(play, "Pause");
       timer = setInterval(() => {
         if (!card.offsetWidth) {
           stop();
@@ -627,20 +664,25 @@ function mountLab(index) {
     });
     play.dataset.play = "";
     play.disabled = sequence.length === 1;
-    action(steps, "Next", () => {
+    control("Next", () => {
       stop();
       step = Math.min(step + 1, sequence.length - 1);
       highlight();
     });
-    action(steps, "Reset", () => {
+    control("Reset", () => {
       stop();
       step = 0;
       highlight();
     });
     const track=text(steps,"div","");
-    track.className="callTimeline";
+    track.className = "callTimeline";
+    track.setAttribute("role", "group");
+    track.setAttribute("aria-label", "Static call timeline");
     sequence.forEach((site,i)=>{
-      const b=action(track,(i+1)+"  "+site.name,()=>{stop();step=i;highlight()});
+      const b = action(track, "", () => { stop(); step = i; highlight(); });
+      text(b, "span", String(i + 1).padStart(2, "0"));
+      text(b, "strong", site.name);
+      b.setAttribute("aria-label", "Step " + (i + 1) + " of " + sequence.length + ", " + site.name);
       b.dataset.tick=i;
       b.title=site.path+":"+site.start;
     });
