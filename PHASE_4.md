@@ -1,5 +1,32 @@
 # Phase 4 — Advanced codebase intelligence
 
+## Closure · 22 December 2026
+
+The owner approved the overall visual direction. Phase 4 development is closed with the following final refinements. Live-service acceptance moves to Phase 7. Public deployment remains blocked and Phase 5 has not started.
+
+| Area | How to verify | Change | Regular merge |
+| --- | --- | --- | --- |
+| Dependency focus | Select a node under Dependencies and activate Focus connections. Only incoming and outgoing paths remain. Toggle again or close the inspector to restore all paths. | #17 `c0605d2` | `347f63f` |
+| Explorer | Inspect a qualified name or nested path. Soft break opportunities preserve the text when copied. Long unbroken tokens can still wrap to fit. | #18 `26bb9f8` | `a40d219` |
+| Execution flow | Use the labeled SVG controls or select a numbered call. The current step, previous steps and source site update together. This is an inferred static path. | #19 `6bebccd` | `705d6bb` |
+
+### Final verification
+
+- The Phase 4 Edge suite passed after each refinement. Assertions include path removal and restoration, keyboard toggles, exact identifier text, path overflow, playback controls, timeline state, source highlights, citation navigation and fixture history restoration.
+- The project’s public archive was analyzed through Edge using a simulated identity and local explanations. At 1440 × 940 and normal zoom, enabling focus on ingester.py reduced 305 arrows to 25. validate_github_url fit on one line. The routes_repo.py to progress.py example advanced automatically to an unresolved target. It stopped without asserting a runtime relationship.
+- Tested 1440, 1280, 1024, 768, 390 and 320 pixel widths. A mobile screenshot exposed Play overlapping Next. The final run checked adjacent control bounds as well as overflow. Keyboard and layout checks are practical coverage, not certification.
+- 59 backend tests passed with public GitHub checks enabled. The TypeScript/Vite production build, Node model checks and local PostgreSQL policy tests passed. Vite leaves /static/type.css to FastAPI at runtime.
+- Local screenshots in `verification/build/studio4/` include final-all-edges.png, final-focus.png, final-explorer.png, playback-execution.png, playback-next.png and playback-mobile.png. These are local review files, not tracked assets.
+
+### Phase 7 live-service checklist
+
+Keep automatic production deployments disabled. A regular merge does not authorize release. Record fresh evidence before closing these checks.
+
+- [ ] Pass the [three mandatory authentication checks](PHASE_3.md#mandatory-checks-before-public-deployment) individually. Verify independent browser sessions for two authorized accounts, Google OAuth and GitHub OAuth. Database claims and simulated sign-ins cannot substitute for these.
+- [ ] Use an authenticated browser and the hosted conversation adapter to analyze the public project. Create a unique thread. Match its ID, citations and revision across refresh, logout, backend restart and re-login. Verify cross-account read and deletion denial. Delete only the test thread and confirm its absence. Preserve other workspace and conversation records.
+- [ ] Recheck the reported Chrome session-loading delay and document recovery behavior.
+- [ ] Keep AI local until the owner approves provider usage. Before claiming cloud support is verified, check real provider attribution, distinct questions, follow-ups, explanation modes, insufficient evidence and source ranges. Never pass off a fallback as a cloud answer.
+
 ## Audit and plan · 18 December 2026
 
 The starting point is `c5b6d96`, the same commit on local and GitHub main. Work stays on `codex/phase-4-intelligence`. Retain the three release checks in [Phase 3](PHASE_3.md#mandatory-checks-before-public-deployment) and the production deployment guard.
@@ -27,7 +54,7 @@ On 18 December 2026 the combined verification runner passed 34 offline tests and
 
 ## Studio verification · 22 December 2026
 
-The initial studio reached main in PR #3. PR #4 established the milestone workflow. The local preview runs at http://127.0.0.1:8000/workspace. Phase 4 remains open. The original Phase 3 release checks are still mandatory.
+The initial studio reached main in PR #3. PR #4 established the milestone workflow. The local preview runs at http://127.0.0.1:8000/workspace. The original Phase 3 release checks are still mandatory.
 
 ### How one analysis works
 
@@ -87,7 +114,7 @@ Single observations on this Windows machine. Public repository times include net
 
 ### Repository and coverage verification through PR #15
 
-Phase 4 remains open pending owner review and authenticated acceptance. The production guard stays enabled.
+This earlier checkpoint preceded visual approval. See the closure scope and outstanding Phase 7 gates above.
 
 - #13 `1cd1073`, merge `3b2b420`. Public GitHub metadata and the ZIP HEAD archive both returned 404 for `parthjaina2107/vigilance-sih2`. Both returned 200 for `Dhitimahajan/Explain-my-Codebase`. The first repository was publicly inaccessible at the time of testing. A 404 cannot establish whether a repository was private, moved, deleted or misspelled. Copy the current public repository root URL and check that it has a commit. The public importer no longer forwards a server GitHub token. It distinguishes redirects, rate limits and denied access and checks cancellation before each archive attempt.
 - #14 `143a744`, merge `179dee5`. The repository entry, empty view, checklist and recovery dialog share the architectural drawing style. The first offline check exposed 320 px overflow. The corrected input passed at 320, 390, 768, 1024, 1280 and 1440 px. Keyboard submission, Retry, Escape, returning focus to the URL, cancellation during download and subsequent navigation passed. These checks cover practical keyboard and responsive behavior, not full WCAG or screen-reader certification.
