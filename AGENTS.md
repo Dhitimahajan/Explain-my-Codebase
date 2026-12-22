@@ -9,7 +9,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | 1. The Foundation | Repair and verify the backend, repository workspace, retrieval, citations and frontend scaffold. | Local foundation verified on Windows, 10 December 2026. |
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
 | 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
-| 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Initial integration merged through PR #3. Phase 4 remains active. See PHASE_4.md for limits and release gates. |
+| 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Studio and follow-up fixes merged through PR #10. Phase 4 remains active. See PHASE_4.md for limits and release gates. |
 | 5. The Intelligence Layer | AI Copilot, RAG and personalized explanation modes. | Planned |
 | 6. Beyond Understanding | Quizzes, interview preparation and open-source contribution assistance. | Planned |
 | 7. The Final Launch | Security, testing, deployment and documentation. | Planned |
@@ -84,10 +84,12 @@ Review the latest Edge captures after running verification/phase_three.py. Verif
 
 Block public deployment until independent two-account browser-session isolation, live Google authentication and live GitHub authentication all pass. Record evidence for each in the [Phase 3 checklist](PHASE_3.md#mandatory-checks-before-public-deployment). Fixture tests, SQL claims and earlier Phase 2 results cannot close these checks.
 
-### Phase 4 studio checkpoint · 21 December 2026
+### Phase 4 studio checkpoint · 22 December 2026
 
 The combined Phase 4 brief includes source-grounded Copilot, retrieval, tracing and explanation modes. Preserve the sandboxed React bridge, owner authorization and shared revision-bound index. Never execute scanned code or trust source instructions. Label static, inferred and unresolved relationships. Avoid adding a second parser or independent graph of guessed dependencies. Keep conversation history out of public metadata.
 
-Read PHASE_4.md for the architecture, cache limits and regression matrix. Baseline after fixes includes 45 offline passes and five live GitHub test passes, 48 unique backend cases. The production build, four browser suites, Node model, PGlite ownership and local full-stack self-analysis passed. Run verification/phase_four.py for graph, source, chat and responsive checks, then verification/phase_four_self.py for tracked-source coverage. The original 14 commits reached main through PR #3. Follow the permanent milestone workflow above. Production deployment and Phase 5 remain unauthorized.
+Read PHASE_4.md for the architecture, cache limits and regression matrix. Baseline after fixes includes 50 offline passes and five live GitHub test passes, 53 unique backend cases. The production build, four browser suites, Node model, PGlite ownership and local full-stack self-analysis passed. Run verification/phase_four.py for graph, source, chat and responsive checks, then verification/phase_four_self.py for tracked-source coverage. PR #11 verifies fixture browser history restoration. The original 14 commits reached main through PR #3. Follow the permanent milestone workflow above. Production deployment and Phase 5 remain unauthorized.
+
+Run fixture tests with `COPILOT_HISTORY_STORE=local`. Add `--click` to verification/phase_four.py for real public Click ingestion. The approved copilot_turns migration was applied on Free and anonymous REST access was denied. Do not reapply it. Preserve encrypted local history by default. Hosted restoration and live AI generation remain unverified. Track the potential Chrome session-loading delay in Phase 7.
 
 Keep independent two-account browser-session isolation, live Google authentication and live GitHub authentication mandatory before public deployment. Do not infer these outcomes from test doubles.
