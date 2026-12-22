@@ -99,3 +99,27 @@ def test_clone_github_repo_wrapper():
     repo_path = clone_github_repo("https://github.com/octocat/Hello-World")
     assert repo_path.exists()
     assert (repo_path / "README").exists()
+
+
+@pytest.mark.parametrize("status, message", [
+    (404, "private, renamed, deleted"), (301, "current public URL"),
+    (403, "without signing in"), (429, "request limit"), (503, "Try again later"),
+])
+def test_public_archive_errors(monkeypatch, tmp_path, status, message):
+    import requests
+    monkeypatch.setenv("GITHUB_TOKEN", "fixture")
+    calls = []
+
+    def respond(self, url, **kwargs):
+        assert "Authorization" not in kwargs["headers"]
+        assert kwargs["allow_redirects"] is False
+        calls.append(url)
+        response = requests.Response()
+        response.status_code = status
+        response._content_consumed = True
+        return response
+
+    monkeypatch.setattr(requests.Session, "get", respond)
+    with pytest.raises(ValueError, match=message):
+        download_github_zip("demo", "example", tmp_path)
+    assert len(calls) == (3 if status == 404 else 1)
