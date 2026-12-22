@@ -380,7 +380,9 @@ async function analyzeRepository(params, cache) {
     elements.statsRepoName.textContent = displayName;
     elements.statsFiles.textContent = `${data.total_files.toLocaleString()} files`;
     elements.statsLoc.textContent = `${data.total_loc.toLocaleString()} LOC`;
-    elements.statsChunks.textContent = `${data.total_chunks} chunks`;
+    const limits = data.architecture.index?.limits || [];
+    elements.statsChunks.textContent = `${data.total_chunks} chunks` + (limits.length ? ' · Partial coverage' : '');
+    elements.statsChunks.title = limits.length ? 'Limits reached for ' + limits.join(', ') : '';
 
     // Render Languages
     elements.statsLanguages.innerHTML = '';

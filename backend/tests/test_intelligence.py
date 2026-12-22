@@ -146,3 +146,17 @@ def test_typescript_emitted_js_specifiers_require_one_local_source():
         edges = [e for e in data["edges"] if e["path"] == entry]
         assert {e["kind"] for e in edges} == {"call", "import"}
         assert all(e["target"] == target for e in edges)
+
+
+def test_late_imports_and_cross_file_calls_survive_noisy_prefix(monkeypatch):
+    from app.core import intelligence
+
+    monkeypatch.setattr(intelligence, "MAX_EDGES", 4)
+    data = index(**{"noise.py": "unknown()\n" * 7,
+                    "client.py": "from service import load\nload()\nload()",
+                    "service.py": "def load(): pass"})
+    assert data["truncated"] and data["omitted_edges"] == 6
+    assert data["limits"] == ["relationships"]
+    assert [(e["start"], e["target"]) for e in data["edges"]] == [
+        (1, None), (1, "service.py"), (2, "service.py"), (3, "service.py")]
+    assert len({e["id"] for e in data["edges"]}) == 4

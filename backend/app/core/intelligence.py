@@ -206,9 +206,14 @@ class SourceVisitor(ast.NodeVisitor):
 
 def build_index(files):
     paths = {f["path"] for f in files}
-    symbols, edges, nodes = [], [], []
+    symbols, nodes = [], []
     definitions = defaultdict(list)
     truncated = False
+    dropped = 0
+    # Each retained edge belongs to exactly one priority bucket. Evict the
+    # latest lower-priority site first without accumulating overflow records.
+    buckets = [[], [], [], []]
+    ordinal = 0
 
     for f in files:
         path, text = f["path"], f["content"]
@@ -225,12 +230,23 @@ def build_index(files):
             definitions[path, name].append(item)
 
         def edge(kind, name, start, end, target, confidence, **kwargs):
-            nonlocal truncated
-            if len(edges) >= MAX_EDGES:
+            nonlocal truncated, dropped, ordinal
+            ordinal += 1
+            if kind == "import" and target:
+                priority = 3
+            elif target and target != path:
+                priority = 2
+            else:
+                priority = 1 if target or kind == "import" else 0
+            if ordinal - dropped > MAX_EDGES:
                 truncated = True
-                return
-            edges.append(dict(path=path, kind=kind, name=name, start=start, end=end,
-                              target=target, confidence=confidence, **kwargs))
+                dropped += 1
+                victim = next((i for i in range(priority) if buckets[i]), None)
+                if victim is None:
+                    return
+                buckets[victim].pop()
+            buckets[priority].append((ordinal, dict(path=path, kind=kind, name=name, start=start, end=end,
+                                                   target=target, confidence=confidence, **kwargs)))
 
         if path.endswith(".py"):
             try:
@@ -252,6 +268,8 @@ def build_index(files):
                 if declaration and not declaration.startswith("Route:"):
                     kind, name = declaration.split(": ", 1)
                     symbol(name, kind.lower(), line_no, line_no, "inferred")
+    # Restore source order for timeline traversal and stable evidence IDs.
+    edges = [item for _, item in sorted(pair for bucket in buckets for pair in bucket)]
     exports = {n["path"]: n["exports"] for n in nodes if "exports" in n}
     for item in edges:
         if item["kind"] != "call" or not item["target"]:
@@ -270,4 +288,6 @@ def build_index(files):
         item["id"] = sha256(repr((key, occurrences[key])).encode()).hexdigest()[:24]
         occurrences[key] += 1
     return dict(revision=snapshot(files), files=nodes, symbols=symbols, edges=edges,
-                cycles=cycles(paths, edges), truncated=truncated)
+                cycles=cycles(paths, edges), truncated=truncated, omitted_edges=dropped,
+                limits=(["relationships"] if dropped else []) +
+                       (["declarations"] if len(symbols) >= MAX_SYMBOLS else []))

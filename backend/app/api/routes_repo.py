@@ -16,10 +16,10 @@ from app.db import record_repository
 import logging
 from hashlib import sha256
 logger = logging.getLogger(__name__)
-from app.core.ingester import clone_github_repo, scan_repository, sanitize_repo_name
+from app.core.ingester import MAX_FILES_TO_SCAN, clone_github_repo, scan_repository, sanitize_repo_name
 from app.core.tree_builder import build_file_tree, extract_architecture_modules
 from app.core.evidence import python_calls
-from app.core.chunker import chunk_all_files
+from app.core.chunker import MAX_TOTAL_CHUNKS, chunk_all_files
 from app.core.vector_store import CodeVectorStore
 from app.core.llm_service import llm_service
 
@@ -154,6 +154,10 @@ def _analyze(payload: IngestRequest, owner: str):
         index = build_index(scan_data["files"])
         chunks = chunk_all_files(scan_data["files"], index["symbols"])
         vector_store = CodeVectorStore(repo_id)
+        if len(chunks) >= MAX_TOTAL_CHUNKS:
+            index["limits"].append("search chunks")
+        if len(scan_data["files"]) >= MAX_FILES_TO_SCAN:
+            index["limits"].append("files")
         vector_store.index_chunks(chunks)
 
         # 4. Generate high-level architecture overview & Mermaid diagram

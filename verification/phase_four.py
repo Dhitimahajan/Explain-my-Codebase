@@ -24,6 +24,14 @@ def check_click(page, frame, shots):
         page.screenshot(path=shots / ("click-" + name + ".png"))
 
     capture("overview")
+    expect(frame.locator(".labCaption")).to_contain_text("Partial coverage")
+    frame.get_by_role("button", name="Dependencies", exact=True).click()
+    tests = frame.locator('.labNode[data-family="Testing"]')
+    expect(tests.first).to_be_attached()
+    frame.get_by_role("button", name="Hide tests", exact=True).click()
+    expect(tests).to_have_count(0)
+    frame.get_by_role("button", name="Show tests", exact=True).click()
+    expect(tests.first).to_be_attached()
     frame.get_by_label("Search architecture").fill("render_progress")
     result = frame.locator(".labResults button").filter(has_text="_termui_impl.py").first
     line = result.inner_text(timeout=5000).rsplit(":", 1)[1]
