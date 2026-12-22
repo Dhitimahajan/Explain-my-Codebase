@@ -86,6 +86,11 @@ def script_target(path, name, paths):
     base = posixpath.normpath(posixpath.join(posixpath.dirname(path), name))
     if base in paths:
         return base
+    # TypeScript sources may already name the emitted JS module. Infer a
+    # source only for a missing relative path with a single indexed candidate.
+    if path.endswith((".ts", ".tsx")) and base.endswith(".js"):
+        sources = {base[:-3] + ext for ext in (".ts", ".tsx")} & paths
+        return next(iter(sources)) if len(sources) == 1 else None
     matches = [candidate for ext in SCRIPT for candidate in (base + ext, base + "/index" + ext)
                if candidate in paths]
     return matches[0] if len(matches) == 1 else None

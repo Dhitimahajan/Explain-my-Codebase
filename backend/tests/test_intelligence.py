@@ -130,3 +130,19 @@ def test_hybrid_intent_path_priority_and_overlapping_windows():
     ]:
         assert store.search(query)[0]["file_path"] == expected
     assert len(store.search("recovery")) == 2
+
+
+def test_typescript_emitted_js_specifiers_require_one_local_source():
+    source = "import {load} from './lib.js'\nexport function run() { return load() }"
+    lib = "export function load() { return 1 }"
+    for entry, candidates, target in [
+        ("main.ts", ["lib.ts"], "lib.ts"),
+        ("main.tsx", ["lib.tsx"], "lib.tsx"),
+        ("main.ts", ["lib.ts", "lib.tsx"], None),
+        ("main.ts", ["lib.ts", "lib.js"], "lib.js"),
+        ("main.js", ["lib.ts"], None),
+    ]:
+        data = index(**{entry: source, **dict.fromkeys(candidates, lib)})
+        edges = [e for e in data["edges"] if e["path"] == entry]
+        assert {e["kind"] for e in edges} == {"call", "import"}
+        assert all(e["target"] == target for e in edges)
