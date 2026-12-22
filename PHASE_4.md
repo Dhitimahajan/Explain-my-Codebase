@@ -49,7 +49,7 @@ The initial studio reached main in PR #3. PR #4 established the milestone workfl
 | Continuity | The ten-analysis process cache is separate from private history. Reanalyze the same snapshot after eviction. Read up to 96 recent turns per scope and show at most eight conversations of twelve exchanges each. |
 | Cancellation | Analysis uses streamed stage events with cooperative cancellation. Stopping a chat cancels the client request. An already running server or upstream request may still finish. Duplicate analysis suppression is process-local. |
 
-### Verified locally
+### Earlier local baseline through PR #11
 
 | Check | Result and scope |
 | --- | --- |
@@ -84,6 +84,29 @@ Single observations on this Windows machine. Public repository times include net
 **Hosted storage.** Resumed the existing Free project and applied `supabase/migrations/202612210001_copilot.sql` through the SQL editor. The original public schema contained workspace_items. The migration added public.copilot_turns. No existing records were modified. The catalog returned RLS enabled, one own_turns policy, anonymous SELECT denied, authenticated SELECT and payload INSERT allowed, owner_id INSERT and UPDATE denied. A zero-row anonymous REST probe returned HTTP 401 and PostgreSQL 42501. Auth health returned 200. This checks configuration only. The local preview retains the default encrypted store. Opt in via `COPILOT_HISTORY_STORE=supabase` on the backend for authorized hosted testing. Existing local turns are not automatically transferred. Hosted reads are bounded but the hosted table has no automatic retention job.
 
 **Reproduction.** From the repository root, use the Python virtual environment with requirements-dev.txt and the built React app. Run `python verification/verify_phase_one.py --live --browser`, `node frontend/tests/model.mjs`, `node frontend/tests/ownership.mjs`, `python verification/phase_two.py`, `python verification/phase_three.py`, `python verification/phase_four.py` and `python verification/phase_four_self.py`. On Windows create frontend/dist/verification first and run the Phase 2 script with its ROOT pointed at frontend/dist for screenshots. Run `python verification/phase_four.py --click` separately for live public Click ingestion with a simulated identity. Set COPILOT_HISTORY_STORE=local during fixture runs. The self-check restricts enumeration to Git-tracked paths and disables cloud clients. Edge captures are local in `verification/build/studio4/` under overview.png, inspect.png, expanded.png, explorer.png, copilot.png and typescript.png. See click-*.png for the real sample and step-one.png and step-change.png for the fixture timeline.
+
+### Repository and coverage verification through PR #15
+
+Phase 4 remains open pending owner review and authenticated acceptance. The production guard stays enabled.
+
+- #13 `1cd1073`, merge `3b2b420`. Public GitHub metadata and the ZIP HEAD archive both returned 404 for `parthjaina2107/vigilance-sih2`. Both returned 200 for `Dhitimahajan/Explain-my-Codebase`. The first repository was publicly inaccessible at the time of testing. A 404 cannot establish whether a repository was private, moved, deleted or misspelled. Copy the current public repository root URL and check that it has a commit. The public importer no longer forwards a server GitHub token. It distinguishes redirects, rate limits and denied access and checks cancellation before each archive attempt.
+- #14 `143a744`, merge `179dee5`. The repository entry, empty view, checklist and recovery dialog share the architectural drawing style. The first offline check exposed 320 px overflow. The corrected input passed at 320, 390, 768, 1024, 1280 and 1440 px. Keyboard submission, Retry, Escape, returning focus to the URL, cancellation during download and subsequent navigation passed. These checks cover practical keyboard and responsive behavior, not full WCAG or screen-reader certification.
+- #15 `b81f3d4`, merge `309c624`. Keep at most 6,000 relationship records. When full, prefer linked imports and cross-file call candidates over lower-priority sites. Reconstruct source order before assigning evidence IDs. A static candidate may still fail later symbol validation. The inspector groups equivalent line-level entries with occurrence counts. The canvas already draws a single arrow per ordered pair. Hide tests removes classified test files from Dependencies, without deleting source evidence. Searching for a hidden test restores visibility. Limits on files, declarations, relationships and search chunks are surfaced in the studio.
+
+| Live public source | Elapsed | Retained | Omitted sites | Repeated records excluding ID | Unresolved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Click | 10.98 s | 6,000 | 65 | 22 | 4,930 |
+| Ky | 7.87 s | 6,000 | 9,169 | 23 | 4,317 |
+
+Both also reached the 1,500-chunk limit. A repeated line record can represent multiple expressions, so deleting every repeat could lose legitimate evidence. Duplicate rows alone do not explain the limits. Filtering remains heuristic. These network-inclusive observations are not a speed benchmark.
+
+**Regression results.** 59 backend cases passed in one live-enabled run. The separate combined verification recorded 56 offline passes, three network skips and ten ingestion passes including the skipped cases. Do not sum overlapping runs. Python and JavaScript syntax, clean npm install, TypeScript and Vite, Node model, PGlite ownership, blocked-CDN and online Edge, Phase 2, Phase 3, Phase 4 and tracked self-analysis passed. The Phase 2 log included a Windows connection reset during the run. All assertions passed and the process exited successfully. The tracked scan returned 101 files, 742 chunks, 368 symbols, 5,498 relationships and zero warnings in 3.72 seconds. The Click UI run verified partial coverage, test filtering, source selection, static calls and citation navigation.
+
+**Browser evidence.** A real public download of Dhitimahajan/Explain-my-Codebase ran through the studio UI with a simulated account and local answers. Edge at 1440 × 940, device scale 1, captured `verification/build/studio4/self-*.png`. Search opened backend/app/core/ingester.py lines 140–143. Copilot showed validate_github_url calling parse_github_url and the citation navigated back to the selection. A second pass captured flow-*.png and followed the conditional ingest_repository to stream_analysis call from routes_repo.py to progress.py. This is static evidence, not a runtime trace.
+
+**Hosted acceptance is pending.** The isolated Edge test backend selected Supabase history and disabled both model clients. The browser remained on the login page. No authenticated conversation was created or deleted. Required follow-up is to sign in to the isolated window, analyze the same public snapshot, create a fresh test thread, verify its ID and citation after refresh and a second login following a backend restart, delete only that thread and confirm absence after reload. Protect analysis and visit records during this test. No existing personal records may be overwritten. The normal preview defaults to encrypted local history.
+
+**AI configuration.** The owner chose local-only operation. Both Python SDKs are installed. Neither OPENAI_API_KEY nor ANTHROPIC_API_KEY is configured. Provider model overrides are OPENAI_MODEL and ANTHROPIC_MODEL. Only after explicit approval for usage, configure one provider in the ignored backend project-root .env, restart and verify the returned provider on every response. Test independent questions, follow-ups and citation ranges against the snapshot. No live AI generation is claimed.
 
 ### Release gates and limitations
 
