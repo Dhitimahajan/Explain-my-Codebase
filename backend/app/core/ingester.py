@@ -124,16 +124,16 @@ def parse_github_url(repo_url: str) -> Tuple[str, str, str]:
         owner, repo = raw.split("/", 1)
         repo = re.sub(r"\.git$", "", repo)
         if owner in (".", "..") or repo in ("", ".", ".."):
-            raise ValueError("Invalid repository name.")
+            raise ValueError("Invalid repository name. Enter owner/repository without extra paths.")
         return f"https://github.com/{owner}/{repo}", owner, repo
 
     parsed = re.match(r"^https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_\-\.]+)\/([a-zA-Z0-9_\-\.]+?)(?:\.git|\/)?$", raw)
     if not parsed:
-        raise ValueError("Please provide a valid public GitHub URL (e.g. https://github.com/owner/repository).")
+        raise ValueError("Enter owner/repository or https://github.com/owner/repository without a branch or file path.")
 
     owner, repo = parsed.group(1), parsed.group(2)
     if owner in (".", "..") or repo in ("", ".", ".."):
-        raise ValueError("Invalid repository name.")
+        raise ValueError("Invalid repository name. Enter owner/repository without extra paths.")
     return f"https://github.com/{owner}/{repo}", owner, repo
 
 
@@ -158,27 +158,35 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
         "User-Agent": "ExplainMyCodebase/1.0",
         "Accept": "application/vnd.github.v3+json, application/zip, */*",
     }
-    github_token = os.getenv("GITHUB_TOKEN", "").strip()
-    if github_token:
-        headers["Authorization"] = f"Bearer {github_token}"
-
+    # The shared importer accepts public sources only. A server token could
+    # otherwise let any signed-in user read the operator's private repositories.
     session = requests.Session()
     response = None
     last_error = None
 
     for url in download_urls:
+        progress()
         try:
             resp = session.get(url, headers=headers, stream=True, timeout=25, allow_redirects=False)
             if resp.status_code == 200:
                 response = resp
                 break
-            elif resp.status_code == 404:
-                last_error = f"Repository '{owner}/{repo}' not found on GitHub. Please check that the URL is correct and the repository is public."
-            elif resp.status_code == 403:
-                last_error = "GitHub access was rate-limited or forbidden. Please wait a few minutes or provide a GITHUB_TOKEN."
-            else:
-                last_error = f"GitHub returned HTTP status {resp.status_code} while fetching archive."
+            status = resp.status_code
             resp.close()
+            if status == 404:
+                last_error = (f"Public archive not found for {owner}/{repo}. Check the spelling and current "
+                              "GitHub address. The repository may be private, renamed, deleted or empty. "
+                              "Only public repositories with a commit can be analyzed.")
+                continue
+            if status in (301, 302, 307, 308):
+                last_error = "GitHub redirected this archive. The repository may have moved. Paste its current public URL."
+            elif status == 429 or (status == 403 and resp.headers.get("X-RateLimit-Remaining") == "0"):
+                last_error = "GitHub's request limit was reached. Wait a few minutes before retrying."
+            elif status in (401, 403):
+                last_error = "GitHub denied access. Check that the repository opens without signing in."
+            else:
+                last_error = f"GitHub could not provide the archive (HTTP {status}). Try again later."
+            break
         except requests.exceptions.Timeout:
             last_error = f"Connection to GitHub timed out while downloading '{owner}/{repo}'."
         except requests.exceptions.RequestException as e:
