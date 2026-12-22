@@ -107,3 +107,26 @@ export function Panel() {
     broken = index(**{"Panel.tsx": source + "\nconst invalid = ;"})
     assert broken["files"][0]["warning"]
     assert all(not e["target"] for e in broken["edges"] if e["kind"] == "call")
+
+
+def test_hybrid_intent_path_priority_and_overlapping_windows():
+    from app.core.vector_store import CodeVectorStore
+
+    store = CodeVectorStore("intent")
+    store.index_chunks([
+        dict(file_path=path, content=text, start_line=line, end_line=line + 29)
+        for path, text, line in [
+            ("tests/registration.py", "registration", 1),
+            ("identity.ts", "register()", 1),
+            ("security.ts", "resetPasswordForEmail()", 1),
+            ("security.ts", "resetPasswordForEmail()", 2),
+            ("security.ts", "resetPasswordForEmail()", 51),
+            ("access.sql", "policy", 1),
+        ]
+    ])
+    for query, expected in [
+        ("signup", "identity.ts"), ("forgotten", "security.ts"), ("roles", "access.sql"),
+        ("registration tests", "tests/registration.py"), ("tests/registration.py", "tests/registration.py"),
+    ]:
+        assert store.search(query)[0]["file_path"] == expected
+    assert len(store.search("recovery")) == 2

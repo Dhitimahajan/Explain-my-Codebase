@@ -8,7 +8,10 @@ import numpy as np
 
 # Transparent, local concept dimensions complement literal TF-IDF matches.
 CONCEPTS = [set(row.split()) for row in (
-    "signin login signInWithPassword authentication authenticate credentials auth password oauth jwt",
+    "signin login signinwithpassword authentication authenticate credentials auth password oauth jwt",
+    "signup register registration createuser signupwithemail",
+    "recovery recover reset resetpassword forgot forgotten resetpasswordforemail",
+    "permissions permission authorization authorize policy policies roles rls",
     "database persistence storage sqlite postgres sql insert save upsert persist db",
     "retrieval vector embedding embeddings search similarity bm25 ranking rrf",
     "fetch http network requests request axios response endpoint api",
@@ -171,6 +174,7 @@ class CodeVectorStore:
         mentions = {word.rstrip(".") for word in re.findall(r"[\w./-]+", query.lower())}
         named_paths = {c["file_path"] for c in self.chunks
                        if c["file_path"].lower() in mentions or PurePosixPath(c["file_path"]).name.lower() in mentions}
+        support = {"tests", "test", "spec", "fixture", "fixtures", "docs", "examples", "verification"}
         for idx in list(rrf_scores):
             path = self.chunks[idx]["file_path"]
             if (is_license(path) and not legal_query) or (named_paths and path not in named_paths):
@@ -179,20 +183,25 @@ class CodeVectorStore:
             # Prefer a match in a filename or declared symbol over incidental prose.
             labels = set(tokens(path + " " + self.chunks[idx].get("symbol", "")))
             rrf_scores[idx] *= 1 + 0.5 * len(labels & terms)
+            if not named_paths and not terms & support and support & set(tokens(path)):
+                rrf_scores[idx] *= 0.35
             if is_license(path) and legal_query:
                 rrf_scores[idx] *= 2
         sorted_docs = sorted(rrf_scores.items(), key=lambda x: x[1], reverse=True)
 
         results = []
-        seen = set()
+        seen = {}
         for doc_idx, score in sorted_docs:
             chunk = self.chunks[doc_idx]
-            key = (chunk["file_path"], chunk["start_line"], chunk["end_line"])
-            if key in seen:
-                continue
             if len(results) >= safe_top_k:
                 break
-            seen.add(key)
+            spans = seen.setdefault(chunk["file_path"], [])
+            start, end = chunk["start_line"], chunk["end_line"]
+            # Suppress shifted windows with >=80% interval intersection over union.
+            if any(min(end, b) - max(start, a) + 1 >= 0.8 * (max(end, b) - min(start, a) + 1)
+                   for a, b in spans):
+                continue
+            spans.append((start, end))
             results.append({
                 **chunk,
                 "relevance_score": round(score, 4),
