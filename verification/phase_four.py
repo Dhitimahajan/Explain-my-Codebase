@@ -226,6 +226,26 @@ def main():
         history=frame.get_by_label("Conversation history")
         history.select_option(index=1)
         expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3")
+        saved_thread = history.input_value()
+
+        def check_restored_thread():
+            expect(history.locator("option[value='" + saved_thread + "']")).to_have_count(1, timeout=45000)
+            history.select_option(value=saved_thread)
+            expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3")
+
+        page.reload()
+        check_restored_thread()
+        page.get_by_role("button", name="Log out", exact=True).click()
+        expect(page).to_have_url(base + "/")
+        page.goto(base + "/login")
+        page.get_by_label("Email address").fill(user["email"])
+        page.locator("#password").fill("sample-password")
+        page.get_by_role("button", name="Sign in").click()
+        page.locator("aside").get_by_text("Saved repositories", exact=True).click()
+        page.get_by_role("button", name="Resume", exact=True).first.click()
+        page.locator("aside").get_by_text("Codebase copilot", exact=False).click()
+        check_restored_thread()
+        print("Fixture conversation recovered after reload and repeat login")
         assert not errors,errors
         print("Studio graph, search, inspector, playback, full view and evidence navigation passed")
         browser.close()
