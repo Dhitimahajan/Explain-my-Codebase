@@ -116,6 +116,15 @@ def main():
                 page.set_viewport_size({"width":width,"height":900})
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
                 assert frame.locator("body").evaluate("b=>b.scrollWidth<=innerWidth"),width
+                controls = frame.locator(".playbackControls")
+                if controls.is_visible():
+                    if width <= 390:
+                        assert frame.locator(".callTimeline").evaluate("e => e.scrollWidth <= e.clientWidth")
+                    assert controls.evaluate("""row => {
+                        const boxes = [...row.children].map(b => b.getBoundingClientRect());
+                        return boxes.every((box,i) => !i || box.top >= boxes[i-1].bottom ||
+                            box.left >= boxes[i-1].right);
+                    }"""), width
             page.set_viewport_size({"width":1440,"height":940})
         check_widths()
         canvas=frame.locator(".labGlass")
@@ -164,8 +173,13 @@ def main():
         expect(frame.locator(".labInspect")).to_contain_text("auth.py")
         btn("Execution flow").click()
         expect(frame.locator("[data-step]")).to_contain_text("1 / 3")
+        controls = frame.get_by_role("group", name="Playback controls")
+        expect(controls.locator("button svg[aria-hidden=true]")).to_have_count(4)
+        timeline = frame.get_by_role("group", name="Static call timeline")
+        expect(timeline.locator('[aria-current="step"]')).to_have_attribute("data-tick", "0")
         page.screenshot(path=shots/"step-one.png")
         btn("Play").click()
+        expect(btn("Pause").locator("svg")).to_be_visible()
         btn("Pause").click()
         btn("Next").click()
         expect(frame.locator("[data-step]")).to_contain_text("start → run")
@@ -173,9 +187,14 @@ def main():
         frame.locator("[data-tick='2']").click()
         expect(frame.locator(".stepSource pre")).to_contain_text("return read()")
         page.screenshot(path=shots/"step-change.png")
-        frame.locator("[data-tick='1']").click()
+        expect(timeline.locator(".visited")).to_have_count(2)
+        frame.locator("[data-tick='1']").press("Enter")
+        expect(timeline.locator('[aria-current="step"]')).to_have_attribute("data-tick", "1")
         btn("Previous").click()
         btn("Reset").click()
+        expect(timeline.locator(".visited")).to_have_count(0)
+        expect(timeline.locator('[aria-current="step"]')).to_have_attribute("data-tick", "0")
+        check_widths()
         frame.locator(".labZoom").get_by_text("Expand").click()
         expect(frame.locator(".fullLab")).to_be_visible()
         page.screenshot(path=shots/"expanded.png")
