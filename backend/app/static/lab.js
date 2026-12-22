@@ -812,7 +812,13 @@ function mountLab(index) {
       stop();
     }
   };
-  const observer = new ResizeObserver(fit);
+  // Opening the inspector resizes the canvas after search has centered a file.
+  // Keep that selection legible even when the full graph spans hundreds of nodes.
+  const observer = new ResizeObserver(() => {
+    if (!glass.clientWidth || !glass.clientHeight) return;
+    if (vertices.has(selected)) focusOn(selected);
+    else fit();
+  });
   observer.observe(glass);
   render(0);
   return {
