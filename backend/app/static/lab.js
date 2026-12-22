@@ -63,6 +63,12 @@ function mountLab(index) {
   const groupKey = (name) => ":group:" + name;
   const calls = index.edges.filter((e) => e.kind === "call");
   const expanded = new Set();
+  const tests = new Set(index.files.filter(f => /^(Testing|Tests)$/.test(f.category)).map(f => f.path));
+  let hideTests = false;
+  const coverage = index.limits?.length
+    ? "Partial coverage · limits reached for " + index.limits.join(", ") +
+      (index.omitted_edges ? " · " + index.omitted_edges.toLocaleString() + " sites omitted" : "")
+    : "";
   let mode = 0,
     selected = null,
     zoom = 1,
@@ -162,6 +168,9 @@ function mountLab(index) {
       " parse warnings · Python and JS/TS static analysis only. Dynamic calls, installed versions and runtime order are unknown. Snapshot " +
       index.revision,
   );
+  function visibleFile(path) {
+    return mode !== 1 || !hideTests || !tests.has(path);
+  }
   function build() {
     vertices = new Map();
     arrows = [];
@@ -171,6 +180,7 @@ function mountLab(index) {
     }
     const relevant = mode === 2 ? sequence : index.edges;
     for (const f of files.values()) {
+      if (!visibleFile(f.path)) continue;
       if (
         mode === 2 &&
         !sequence.some((e) => e.path === f.path || e.target === f.path)
@@ -200,6 +210,7 @@ function mountLab(index) {
     const pairs = new Map();
     let packagesShown=0;
     for (const e of relevant) {
+      if (!visibleFile(e.path) || !visibleFile(e.target)) continue;
       const a = keyFor(e.path),
         b = keyFor(target(e));
       if (!b) continue;
@@ -422,9 +433,9 @@ function mountLab(index) {
     text(inspector, "h3", v.title);
     const paths = new Set(v.paths);
     const inc = index.edges.filter(
-      (e) => v.paths.includes(e.target) || target(e) === id,
+      (e) => visibleFile(e.path) && (paths.has(e.target) || target(e) === id),
     );
-    const out = index.edges.filter((e) => paths.has(e.path));
+    const out = index.edges.filter((e) => paths.has(e.path) && visibleFile(e.target));
     const defs = index.symbols.filter((s) => paths.has(s.path));
     const cycle = index.cycles.find((group) => group.some((p) => paths.has(p)));
     if (cycle)
@@ -473,12 +484,20 @@ function mountLab(index) {
       );
     function list(label, items, describe) {
       if (!items.length) return;
+      // Multiple expressions on one line can have identical line-level evidence.
+      // Group only identical destinations and keep the occurrence count.
+      const sites = new Map();
+      for (const e of items) {
+        const key = JSON.stringify([describe(e), e.path, e.start, e.end, e.target, e.caller, e.conditional]);
+        if (!sites.has(key)) sites.set(key, { e, count: 0 });
+        sites.get(key).count++;
+      }
       const box = text(inspector, "details", "");
-      text(box, "summary", label + " · " + items.length);
+      text(box, "summary", label + " · " + sites.size);
       box.ontoggle = () => {
         if (box.open && box.childElementCount === 1)
-          for (const e of items)
-            action(box, describe(e) + " · " + e.path + ":" + e.start, () =>
+          for (const { e, count } of sites.values())
+            action(box, describe(e) + " · " + e.path + ":" + e.start + (count > 1 ? " ×" + count : ""), () =>
               open(e.path, e.start, e.end),
             );
       };
@@ -639,6 +658,7 @@ function mountLab(index) {
     request?.abort();
     prior.hidden=true;
     mode = next;
+    filterTests.hidden = mode !== 1 || !tests.size;
     card.dataset.mode=next;
     selected = null;
     modes.forEach((btn, i) =>
@@ -677,7 +697,7 @@ function mountLab(index) {
             index.cycles.length +
             " potential import cycles. Up to 60 package candidates shown.";
     caption.textContent =
-      note + (index.truncated ? " Index limit reached." : "");
+      (coverage ? coverage + ". " : "") + (mode === 1 && hideTests ? "Test files hidden. " : "") + note;
     draw();
     fit();
     if (mode === 2) playback();
@@ -742,6 +762,10 @@ function mountLab(index) {
           results.replaceChildren();
           search.value = "";
           if (!r.path) expanded.delete(r.name);
+          if (tests.has(r.path)) {
+            hideTests = false;
+            filterTests.textContent = "Hide tests";
+          }
           render(r.path ? 1 : 0);
           const id = r.path || groupKey(r.name);
           focusOn(id);
@@ -819,10 +843,19 @@ function mountLab(index) {
     if (vertices.has(selected)) focusOn(selected);
     else fit();
   });
+  const filterTests = action(find(".labFinder"), "Hide tests", () => {
+    hideTests = !hideTests;
+    filterTests.textContent = hideTests ? "Show tests" : "Hide tests";
+    render(1);
+  });
   observer.observe(glass);
   render(0);
   return {
     locate(path) {
+      if (tests.has(path)) {
+        hideTests = false;
+        filterTests.textContent = "Hide tests";
+      }
       switchTab("arch");
       render(1);
       inspect(path);
