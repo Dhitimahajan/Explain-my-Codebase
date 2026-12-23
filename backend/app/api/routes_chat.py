@@ -1,4 +1,6 @@
 from fastapi import Depends, Header
+from app.core.progress import stream_analysis, progress
+from app.core.dialogue import conversation
 from app.db import conversations
 from app.db.companion import Preferences, document
 from app.auth import current_user
@@ -83,7 +85,15 @@ def overview_answer(repo):
 
 
 @router.post("/query")
-def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_user), authorization: str = Header(default='')):
+def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_user),
+                       authorization: str = Header(default=''), accept: str = Header(default="")):
+    owned(payload.repo_id, owner)
+    if accept == "application/x-ndjson":
+        return stream_analysis(lambda p, user: answer(p, user, authorization, True), payload, owner)
+    return answer(payload, owner, authorization)
+
+
+def answer(payload, owner, authorization, stream=False):
     """
     RAG-powered conversational endpoint for codebase queries.
     Retrieves relevant code chunks and synthesizes an architectural explanation.
@@ -94,15 +104,21 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
     threads = conversations.read(repo_data,authorization) if payload.thread else {}
     history = threads.get(payload.thread, [])
     query = payload.query
-    if history and re.search(r"\b(it|its|that|those|them|this|there|more)\b", query, re.I):
-        last = history[-1]
-        if not payload.selection and last["citations"]:
-            ref = last["citations"][0]
-            query += " " + ref["file_path"] + " " + last["query"][:180]
+    prefs = preferences(owner)
+    dialogue = conversation(query, prefs, history)
+    last = next((turn for turn in reversed(history) if turn["citations"]), None)
+    if last and not payload.selection and re.search(
+            r"\b(it|its|that|those|them|this|there|more|again|simpler|answer|reveal|samjhao)\b"
+            r"|^\s*(why|how|next|explain|go on)[?!. ]*$", query, re.I):
+        ref = last["citations"][0]
+        query += " " + ref["file_path"] + " " + last["query"][:180]
+        if re.fullmatch(r"\s*(why|how|next|explain|go on|show (the )?answer|reveal|simpler|more)[?!. ]*",
+                        payload.query, re.I):
+            payload.selection = Selection(path=ref["file_path"], start=ref["start_line"],
+                                          end=ref["end_line"], revision=index["revision"])
     chosen = selected_chunk(repo_data, payload.selection) if payload.selection else None
     retrieved_chunks = []
     path = []
-    prefs = preferences(owner)
     if is_greeting(payload.query):
         result = local_result(f"Hello! I’m {prefs.name}. Which file or function would you like to explore?")
     elif re.fullmatch(r"\s*(?:(?:explain|describe|show|give me|what is)\s+)?(?:an? |the )?(?:overall )?"
@@ -114,7 +130,8 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
         result = describe_path(path)
     else:
         retrieved_chunks = [chosen] if chosen else (repo_data.get("store") or get_or_create_vector_store(repo_id)).search(query, top_k=7)
-        result = llm_service.answer_query(query, retrieved_chunks, repo_data["repo_name"], repo_data["modules"], payload.mode)
+        result = llm_service.answer_query(query, retrieved_chunks, repo_data["repo_name"],
+                                          repo_data["modules"], payload.mode, dialogue, stream)
         if result["citations"]:
             ref = result["citations"][0]
             path = call_path(index, query, Selection(path=ref["file_path"],start=ref["start_line"],
@@ -126,6 +143,8 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
         path = []
     if refs:
         depth = "Beginner" if prefs.tone == "Beginner-friendly" else payload.mode
+        if {"confused", "frustrated"}.intersection(dialogue["signals"]) and prefs.tone == "Adaptive":
+            depth = "Beginner"
         notes = teaching_notes(refs[0], path, depth, payload.query)
         if prefs.style == "Hint first" and not re.search(r"\b(answer|reveal|solution)\b", payload.query, re.I):
             clue = "What value is returned?" if "return" in refs[0]["snippet"] else "Which names are introduced here?"
@@ -154,6 +173,7 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
             for c in retrieved_chunks
         ],
     }
+    progress()  # Honor disconnects before persisting a streamed turn.
     if payload.thread:
         conversations.storage(repo_data,authorization,"POST",payload.thread,response)
     return response

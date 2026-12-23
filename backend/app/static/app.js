@@ -13,7 +13,8 @@ function analyzerFetch(path, options = {}) {
     options.signal?.addEventListener('abort', cancel, {once:true});
     channel.port1.onmessage = ({data}) => {
       if (data.progress) {
-        updateProgress(data.progress);
+        if (options.onProgress) options.onProgress(data.progress);
+        else updateProgress(data.progress);
         return;
       }
       options.signal?.removeEventListener('abort', cancel);

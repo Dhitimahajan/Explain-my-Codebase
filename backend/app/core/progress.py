@@ -41,7 +41,7 @@ def stream_analysis(analyze, payload, owner):
             try:
                 send({"result": analyze(payload, owner)})
             except HTTPException as error:
-                send({"error": error.detail})
+                send({"error": error.detail, "status": error.status_code})
             except Cancelled:
                 pass
             finally:
