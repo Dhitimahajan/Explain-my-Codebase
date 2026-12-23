@@ -29,6 +29,11 @@ def save_preferences(value: Preferences, owner: str = Depends(current_user)):
     return document(owner, "preferences", Preferences, value)
 
 
+@router.post("/preferences/erase")
+def erase_preferences(owner: str = Depends(current_user)):
+    return document(owner, "preferences", Preferences, erase=True)
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -105,6 +110,8 @@ def answer(payload, owner, authorization, stream=False):
     history = threads.get(payload.thread, [])
     query = payload.query
     prefs = preferences(owner)
+    if not prefs.enabled:
+        prefs = Preferences()
     dialogue = conversation(query, prefs, history)
     last = next((turn for turn in reversed(history) if turn["citations"]), None)
     if last and not payload.selection and re.search(
@@ -146,6 +153,10 @@ def answer(payload, owner, authorization, stream=False):
         if {"confused", "frustrated"}.intersection(dialogue["signals"]) and prefs.tone == "Adaptive":
             depth = "Beginner"
         notes = teaching_notes(refs[0], path, depth, payload.query)
+        # Keep private free text out of model prompts and stored answers.
+        needs_help = query_terms(prefs.difficulties) & query_terms(payload.query)
+        if needs_help and depth != "Beginner":
+            notes = teaching_notes(refs[0], path, "Beginner", payload.query) or notes
         if prefs.style == "Hint first" and not re.search(r"\b(answer|reveal|solution)\b", payload.query, re.I):
             clue = "What value is returned?" if "return" in refs[0]["snippet"] else "Which names are introduced here?"
             result = local_result(f"**Hint** · Start at {refs[0]['preview']}. {clue} Ask for the answer when ready.", refs)

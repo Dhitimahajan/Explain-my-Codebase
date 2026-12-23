@@ -207,3 +207,7 @@
 .companionSheet button { padding: 9px; border-radius: 7px; }
 .companionSheet button:last-child { color: ivory; background: #214833; }
 .companionSheet :focus-visible, .companionName:focus-visible { outline: 2px solid #945526; outline-offset: 2px; }
+
+.companionSheet summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.companionSheet details { border-block: 1px solid #ccd5c6; margin-bottom: 12px; }
+.companionSheet details .eraseMemory { color: #77391e; background: #f6eadb; margin: 10px 0; }
