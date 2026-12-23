@@ -1,4 +1,5 @@
 """Authenticated studio fixtures. Uses local encrypted storage and no paid services."""
+import argparse
 from phase_four import main, expect
 
 
@@ -104,5 +105,36 @@ def check(page, frame, shots):
     print("Journey, source, Copilot, reload, keyboard and responsive checks passed")
 
 
+def actual(page, frame, shots, slug):
+    tag = "phase5-" + slug.split("/")[1]
+    def nav(label):
+        page.locator("aside").get_by_text(label, exact=True).click()
+    def click(label):
+        frame.get_by_role("button", name=label, exact=True).click(timeout=10000)
+    nav("Learning lab")
+    root = frame.locator(".learning")
+    expect(root.locator("article h2")).to_be_visible(timeout=15000)
+    print(slug, root.locator("article code").inner_text(), root.locator("nav button").count(), flush=True)
+    page.screenshot(path=shots/(tag+"-learning.png"))
+    click("Practice")
+    expect(root.get_by_label("Your answer")).to_be_visible()
+    click("Tour")
+    path = root.locator("article code").inner_text().split(" · ")[0]
+    click("Ask about this")
+    frame.locator("#chatInput").press("Enter")
+    expect(frame.locator(".citation-link").first).to_contain_text(path, timeout=20000)
+    expect(frame.locator("#chatMessages")).to_contain_text("Local source analysis")
+    page.screenshot(path=shots/(tag+"-copilot.png"))
+    frame.locator(".citation-link").first.click()
+    expect(frame.locator(".cited-lines")).to_be_visible(timeout=15000)
+    print("Live public source, simulated identity and local citation navigation passed",slug)
+
+
 if __name__ == "__main__":
-    main(check)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--public", choices=["Dhitimahajan/Explain-my-Codebase", "sindresorhus/ky", "pallets/click"])
+    repo = parser.parse_args().public
+    if repo:
+        main(lambda page, frame, shots: actual(page, frame, shots, repo), repo)
+    else:
+        main(check)
