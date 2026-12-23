@@ -45,6 +45,7 @@ function mountLearning(index) {
   root.setAttribute("aria-label", "Repository journey");
   document.querySelector("#workspaceView").append(root);
   const url = "/api/chat/" + state.repoId + "/study";
+  let tab = "Tour";
   let study, lessons, selected = 0, loading = false, saving = false;
   function node(parent, tag, label, cls) {
     const el = document.createElement(tag);
@@ -108,6 +109,13 @@ function mountLearning(index) {
     meter.value = done;
     meter.setAttribute("aria-label","Modules studied");
     if (index.limits?.length) node(header,"small","Partial snapshot");
+    for (const label of ["Tour","Practice"]) {
+      button(header,label,() => {
+        tab = label;
+        render();
+        root.querySelector("article h2").focus();
+      }).setAttribute("aria-pressed", String(tab === label));
+    }
     const spread = node(root,"div","","spread");
     const rail = node(spread,"nav","","studyRail");
     rail.setAttribute("aria-label","Reading order");
@@ -127,7 +135,62 @@ function mountLearning(index) {
     node(page,"small",current.file.category + "  /  " + current.file.language);
     node(page,"h2",current.symbol?.name || current.path.split("/").pop()).tabIndex = -1;
     node(page,"code",current.path + " · L" + current.start + "–" + current.end);
-    tour(page,current);
+    if (tab === "Practice") practice(page,current);
+    else tour(page,current);
+  }
+  function practice(page,l) {
+    const items = exercises(l,index);
+    const session = new Map();
+    const score = node(page,"p","","scoreLine");
+    const task = node(page,"div","","exercise");
+    function display(i) {
+      task.replaceChildren();
+      const item = items[i];
+      score.textContent = "Question " + (i+1) + " of " + items.length + " · " +
+        [...session.values()].filter(Boolean).length + " correct / " + session.size + " attempted";
+      node(task,"small",item.topic + (item.example ? " · Educational example · Python" :
+        item.topic === "Architecture" ? " · Concept check" : " · Repository evidence"));
+      const prompt = node(task,"h3",item.question);
+      prompt.tabIndex = -1;
+      if (item.code) node(task,"pre",item.code);
+      const input = node(task,item.options ? "select" : "input","");
+      input.setAttribute("aria-label","Your answer");
+      if (item.options) {
+        input.add(new Option("Choose an answer",""));
+        item.options.forEach(option => input.add(new Option(option,option)));
+      } else input.maxLength = 160;
+      const row = node(task,"div","","studyActions");
+      const feedback = node(task,"p","");
+      feedback.setAttribute("role","status");
+      let hints = 0;
+      const check = button(row,"Check answer",async () => {
+        const value = input.value.trim();
+        if (!value) { feedback.textContent = "Enter an answer first."; return; }
+        const correct = item.accepts ? item.accepts(value) : value === item.correct;
+        const result = {path:l.path, topic:item.topic, correct, at:Date.now()};
+        check.disabled = input.disabled = true;
+        if (!await save({attempts:[...study.attempts.slice(-199),result]})) {
+          check.disabled = input.disabled = false;
+          return;
+        }
+        session.set(i,correct);
+        hint.disabled = true;
+        feedback.textContent = (correct ? "Correct. " : "Review this. Answer · " + item.correct + ". ") + item.explanation;
+        score.textContent = [...session.values()].filter(Boolean).length + " correct / " + session.size + " attempted";
+        const next = button(row,i+1 < items.length ? "Next question" : "Practice again",() => {
+          if (i+1 === items.length) session.clear();
+          display((i+1)%items.length);
+          task.querySelector("h3").focus();
+        });
+        next.focus();
+      },"ink");
+      const hint = button(row,"Hint",() => {
+        feedback.textContent = item.hints[hints++];
+        hint.disabled = hints === item.hints.length;
+      });
+      input.onkeydown = event => { if (event.key === "Enter" && !item.options) check.click(); };
+    }
+    display(0);
   }
   function tour(page, l) {
     const folder = l.path.includes("/") ? l.path.slice(0,l.path.lastIndexOf("/")) : "the repository root";

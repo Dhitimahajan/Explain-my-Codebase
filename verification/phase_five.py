@@ -29,6 +29,24 @@ def check(page, frame, shots):
     expect(root).to_contain_text("1 /", timeout=45000)
     root.locator("nav button").first.press("Enter")
     expect(root.locator("article h2")).to_be_focused()
+    click("Practice")
+    answer = root.get_by_label("Your answer")
+    for i, value in enumerate(["Python", "function", "service.py", "Measured execution time", "6", "-", "return x * 4"]):
+        if i < 4:
+            answer.select_option(label=value)
+        else:
+            answer.fill(value)
+        click("Hint")
+        click("Hint")
+        click("Check answer")
+        expect(root.get_by_role("status").last).to_contain_text("Review this" if i == 3 else "Correct.")
+        if i == 3:
+            expect(root).to_contain_text("without executing")
+        if i < 6:
+            click("Next question")
+    expect(root).to_contain_text("6 correct / 7 attempted")
+    page.screenshot(path=shots/"practice.png")
+    click("Tour")
     for width in (1440, 768, 390, 320):
         page.set_viewport_size({"width": width, "height": 880})
         assert root.evaluate("e=>e.scrollWidth<=e.clientWidth"), width

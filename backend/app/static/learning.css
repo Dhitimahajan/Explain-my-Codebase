@@ -28,3 +28,14 @@
   .studyRail h2,.studyRail span:after {display:none}
   .studyRail button {flex:none;width:172px;margin:0}
 }
+
+.journeyBar strong {font-size:13px}
+.journeyBar button:first-of-type {margin-left:auto}
+.learning progress::-webkit-progress-bar {background:#d4dbc9;border-radius:6px}
+.learning progress::-webkit-progress-value {background:#2e5c40;border-radius:6px}
+.learning .exercise {border-top:1px solid #c4cdbb;padding-top:18px}
+.exercise h3 {font:600 21px/1.4 Georgia;margin:10px 0}
+.exercise pre {background:#edf0e6;padding:14px;border-left:3px solid #688264;font:13px/1.6 "JetBrains Mono",monospace;white-space:pre-wrap}
+.exercise :is(input,select,textarea) {width:100%;min-width:0;background:#fffdf6;color:#244533;padding:12px;border-radius:7px;border:1px solid #a1ad97;margin-top:12px;font:15px Inter,sans-serif}
+.exercise button:disabled {opacity:.6;cursor:default}
+.learning .scoreLine {font:600 13px Inter,sans-serif;color:#694730}

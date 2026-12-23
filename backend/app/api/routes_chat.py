@@ -34,7 +34,15 @@ def erase_preferences(owner: str = Depends(current_user)):
     return document(owner, "preferences", Preferences, erase=True)
 
 
+class Attempt(BaseModel):
+    path: str = Field(max_length=1024)
+    topic: str = Field(max_length=64)
+    correct: bool
+    at: int = Field(ge=0, le=8640000000000000)
+
+
 class Study(BaseModel):
+    attempts: list[Attempt] = Field(default_factory=list, max_length=200)
     revision: str = Field(max_length=100)
     completed: list[str] = Field(default_factory=list, max_length=50)
     review: list[str] = Field(default_factory=list, max_length=50)
@@ -53,7 +61,7 @@ def save_study(repo_id: str, value: Study, owner: str = Depends(current_user)):
     repo = owned(repo_id, owner)
     if value.revision != repo["architecture"]["index"]["revision"]:
         raise HTTPException(409, "Reopen the current snapshot.")
-    if any(path not in repo["files_by_path"] for path in value.completed + value.review):
+    if any(path not in repo["files_by_path"] for path in value.completed + value.review + [a.path for a in value.attempts]):
         raise HTTPException(422, "Unknown lesson.")
     return document(owner, conversations.scope_for(repo), Study, value)
 
