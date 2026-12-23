@@ -10,14 +10,14 @@ Build a codebase intelligence and interactive learning platform for students, de
 | 2. The First Impression | Landing page, login and signup. | Verified locally with hosted Supabase, 13 December 2026. |
 | 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Development closed through PR #19. Live acceptance deferred to the Phase 7 checklist in PHASE_4.md. |
-| 5. The Intelligence Layer | Codie, personalized retrieval and Learning Lab including practice and interviews. | [In development](PHASE_5.md) |
+| 5. The Intelligence Layer | Codie, personalized retrieval and Learning Lab including practice and interviews. | [Locally verified, live checks deferred](PHASE_5.md) |
 | 6. Beyond Understanding | Open-source contribution assistance and future approved work. | Planned |
 | 7. The Final Launch | Security, testing, deployment and documentation. | Planned |
 
 ## Development rules
 
 - Work directly in the existing project. Keep working entry points and reuse implementation that already serves the task.
-- Complete and verify the current phase before starting a later one. Phases 1–4 reached main. Phase 5 is authorized. Stop before Phase 6 and public deployment.
+- Complete and verify the current phase before starting a later one. Phases 1–4 reached main. Phase 5 development is locally verified. Stop before Phase 6 and public deployment.
 - Explain significant decisions in terms a second-year CSE student can follow. Show how the code behaves and how the change was tested.
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
@@ -98,3 +98,9 @@ Keep independent two-account browser-session isolation, live Google authenticati
 ### Phase 7 pre-deployment work
 
 Follow the [live-service checklist](PHASE_4.md#phase-7-live-service-checklist). Phase 4 visual approval does not verify hosted conversation persistence, deletion, live provider generation or authentication. Keep the three original deployment gates in force, recheck Chrome session loading and preserve the deployment guard.
+
+### Phase 5 handover
+
+Read [PHASE_5.md](PHASE_5.md) for the local verification scope and limitations. Codie is the default assistant name for blank input. Keep memory and study records encrypted and account scoped. Use the existing revision index for Learning Lab. Never execute submissions or repository code. Keep earned practice accuracy distinct from reading checkmarks and focus time.
+
+Run verification/phase_five.py and the earlier suites with COPILOT_HISTORY_STORE=local and COPILOT_ALLOW_CLOUD=0. Provider access now requires explicit owner approval and opt-in even if a key exists. Preserve all Phase 7 gates including hosted conversation checks, independent browser accounts, OAuth, Chrome loading and approved live AI verification. No Phase 6, public deployment or hosted migration without separate approval.
