@@ -34,6 +34,30 @@ def erase_preferences(owner: str = Depends(current_user)):
     return document(owner, "preferences", Preferences, erase=True)
 
 
+class Study(BaseModel):
+    revision: str = Field(max_length=100)
+    completed: list[str] = Field(default_factory=list, max_length=50)
+    review: list[str] = Field(default_factory=list, max_length=50)
+
+
+@router.get("/{repo_id}/study")
+def read_study(repo_id: str, owner: str = Depends(current_user)):
+    repo = owned(repo_id, owner)
+    revision = repo["architecture"]["index"]["revision"]
+    return document(owner, conversations.scope_for(repo), lambda: Study(revision=revision),
+                    schema=Study)
+
+
+@router.post("/{repo_id}/study")
+def save_study(repo_id: str, value: Study, owner: str = Depends(current_user)):
+    repo = owned(repo_id, owner)
+    if value.revision != repo["architecture"]["index"]["revision"]:
+        raise HTTPException(409, "Reopen the current snapshot.")
+    if any(path not in repo["files_by_path"] for path in value.completed + value.review):
+        raise HTTPException(422, "Unknown lesson.")
+    return document(owner, conversations.scope_for(repo), Study, value)
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str

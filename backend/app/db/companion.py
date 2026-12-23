@@ -36,7 +36,7 @@ class Preferences(BaseModel):
         return name
 
 
-def document(owner, section, model, value=None, *, erase=False):
+def document(owner, section, model, value=None, *, erase=False, schema=None):
     key = sha256(json.dumps([owner, section]).encode()).hexdigest()
     try:
         with closing(db.connect()) as conn, conn:
@@ -55,6 +55,6 @@ def document(owner, section, model, value=None, *, erase=False):
             saved, data = json.loads(local_cipher().decrypt(row[0]))
             if saved != key:
                 raise InvalidToken()
-            return model.model_validate(data)
+            return (schema or model).model_validate(data)
     except (db.sqlite3.Error, OSError, InvalidToken, ValueError):
         raise HTTPException(503, "Private storage unavailable.") from None

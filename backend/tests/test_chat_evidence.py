@@ -306,3 +306,16 @@ def test_memory_off_erase_and_isolation(repo, monkeypatch):
     assert client.post(url + "/erase").is_success
     assert client.get(url).json()["goals"] == ""
     assert client.get(url).json()["name"] == "Codie"
+
+
+def test_study_scope_and_snapshot(repo, monkeypatch):
+    from app.auth import current_user
+    client, data = repo
+    url = "/api/chat/" + data["repo_id"] + "/study"
+    value = client.get(url).json()
+    assert client.post(url, json=dict(value, revision="stale")).status_code == 409
+    assert client.post(url, json=dict(value, review=["not-present"])).status_code == 422
+    assert client.post(url, json=dict(value, completed=["main.py"])).is_success
+    assert client.get(url).json()["completed"] == ["main.py"]
+    monkeypatch.setitem(app.dependency_overrides, current_user, lambda: "unrelated")
+    assert client.get(url).status_code == client.post(url, json=value).status_code == 404

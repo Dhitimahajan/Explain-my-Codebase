@@ -1,0 +1,162 @@
+// The learning journey uses the same immutable source locations as Explorer.
+function itinerary(index, prefs) {
+  const known = new Set((prefs.languages || "").toLowerCase().split(/[,;\s]+/));
+  const level = prefs.experience === "Workspace" ? state.level : prefs.experience;
+  const count = level === "Advanced" ? 10 : level === "Beginner" ? 5 : 7;
+  const entry = /(^|\/)(main|index|app|server|run|__main__)\.[^.]+$/i;
+  const weights = new Map();
+  for (const edge of index.edges) {
+    if (edge.target) weights.set(edge.path, (weights.get(edge.path) || 0) + 1);
+  }
+  const goals = (prefs.goals || "").toLowerCase().split(/\W+/).filter(t => t.length > 3);
+  const score = file => (entry.test(file.path) ? 100 : 0)
+    + Math.min(20, weights.get(file.path) || 0)
+    + (goals.some(t => file.path.toLowerCase().includes(t)) ? 30 : 0)
+    - (/test|fixture/i.test(file.path) ? 25 : 0);
+  const candidates = index.files.filter(f => f.lines && !/^(license|copying)/i.test(f.path.split("/").pop()));
+  const code = candidates.filter(f => weights.has(f.path) || index.symbols.some(s => s.path === f.path));
+  const files = (code.length ? code : candidates).sort((a,b) => score(b)-score(a));
+  const order = new Set();
+  for (const file of files) {
+    order.add(file);
+    for (const edge of index.edges.filter(e => e.path === file.path && e.target).slice(0,3)) {
+      const target = files.find(f => f.path === edge.target);
+      if (target) order.add(target);
+    }
+    if (order.size >= count) break;
+  }
+  return [...order].slice(0,count).map(file => {
+    const path = file.path;
+    const sites = index.edges.filter(e => e.path === path);
+    const call = sites.find(e => e.kind === "call" && e.caller);
+    const symbol = index.symbols.find(s => s.path === path && s.name === call?.caller)
+      || index.symbols.find(s => s.path === path);
+    const dependency = sites.find(e => e.target && e.target !== path);
+    const framework = sites.find(e => e.kind === "import" && /react|vue|fastapi|flask|django|express|click|svelte|angular/i.test(e.name));
+    const prerequisite = known.has(file.language.toLowerCase()) ? "Review imports and scope" : "Read " + file.language + " syntax first";
+    return {path, file, symbol, call, dependency, framework, prerequisite, level,
+      entry:entry.test(path), start:symbol?.start || 1, end:symbol?.end || Math.min(12,file.lines)};
+  });
+}
+
+function mountLearning(index) {
+  const root = document.createElement("section");
+  root.className = "learning";
+  root.setAttribute("aria-label", "Repository journey");
+  document.querySelector("#workspaceView").append(root);
+  const url = "/api/chat/" + state.repoId + "/study";
+  let study, lessons, selected = 0, loading = false, saving = false;
+  function node(parent, tag, label, cls) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = label;
+    parent.append(el);
+    return el;
+  }
+  function button(parent, label, click, cls) {
+    const b = node(parent,"button",label,cls);
+    b.onclick = click;
+    return b;
+  }
+  async function save(patch) {
+    if (saving) return false;
+    saving = true;
+    try {
+      const response = await analyzerFetch(url, {method:"POST",body:JSON.stringify({...study,...patch})});
+      if (!response.ok) throw Error();
+      study = await response.json();
+      return true;
+    } catch {
+      showToast("Learning progress could not be saved. Retry this action.", "error");
+      return false;
+    } finally {
+      saving = false;
+    }
+  }
+  async function open() {
+    if (loading || saving) return;
+    loading = true;
+    try {
+      if (!study) root.textContent = "Mapping your reading path…";
+      const [profile, response] = await Promise.all([analyzerFetch("/api/chat/preferences"), analyzerFetch(url)]);
+      if (!response.ok || !profile.ok) throw Error();
+      const prefs = await profile.json();
+      study = await response.json();
+      const prior = lessons?.[selected]?.path;
+      lessons = itinerary(index, prefs.enabled ? prefs : {experience:"Workspace"});
+      selected = Math.max(0, lessons.findIndex(l => prior ? l.path === prior : !study.completed.includes(l.path)));
+      render();
+    } catch {
+      root.textContent = "Your learning path is unavailable. ";
+      button(root,"Retry",open);
+    } finally {
+      loading = false;
+    }
+  }
+  function render() {
+    root.replaceChildren();
+    if (!lessons.length) {
+      root.textContent = "No readable source was indexed. Analyze a repository with source files to start.";
+      return;
+    }
+    const current = lessons[selected];
+    const header = node(root,"div","","journeyBar");
+    const done = lessons.filter(l => study.completed.includes(l.path)).length;
+    node(header,"strong",done + " / " + lessons.length + " studied");
+    const meter = node(header,"progress","");
+    meter.max = lessons.length;
+    meter.value = done;
+    meter.setAttribute("aria-label","Modules studied");
+    if (index.limits?.length) node(header,"small","Partial snapshot");
+    const spread = node(root,"div","","spread");
+    const rail = node(spread,"nav","","studyRail");
+    rail.setAttribute("aria-label","Reading order");
+    node(rail,"h2","Reading path");
+    lessons.forEach((lesson,i) => {
+      const select = button(rail,"",() => {
+        selected = i;
+        render();
+        root.querySelector("article h2").focus();
+      });
+      select.setAttribute("aria-current",i === selected ? "step" : "false");
+      node(select,"span",study.completed.includes(lesson.path) ? "✓" : String(i+1).padStart(2,"0"));
+      const title = node(select,"strong",lesson.path.split("/").pop());
+      node(title,"small",lesson.file.language + (study.review.includes(lesson.path) ? " · revisit" : ""));
+    });
+    const page = node(spread,"article","");
+    node(page,"small",current.file.category + "  /  " + current.file.language);
+    node(page,"h2",current.symbol?.name || current.path.split("/").pop()).tabIndex = -1;
+    node(page,"code",current.path + " · L" + current.start + "–" + current.end);
+    tour(page,current);
+  }
+  function tour(page, l) {
+    const folder = l.path.includes("/") ? l.path.slice(0,l.path.lastIndexOf("/")) : "the repository root";
+    node(page,"p",l.prerequisite + ". " + (l.entry ? "The filename suggests a possible entry point. Verify how it starts. " : "") +
+      "In " + folder + ", " + (l.symbol ? "inspect the " + l.symbol.kind + " " + l.symbol.name : "read the opening lines") + ".");
+    if (l.framework) node(page,"p","Framework clue · inspect the import of " + l.framework.name + " at line " + l.framework.start + ".");
+    if (l.dependency) node(page,"p","Follow the " + l.dependency.kind + " at line " + l.dependency.start + " to " + l.dependency.target + " (" + l.dependency.confidence + ").");
+    node(page,"blockquote",l.level === "Advanced" ? "Which assumption would break if this interface changed?" :
+      l.level === "Beginner" ? "Find one input. Where does it go next?" : "Which responsibilities belong here, and which are delegated?");
+    const links = node(page,"div","","studyActions");
+    button(links,"Read source",() => openFileInViewer(l.path,l.start,l.end),"ink");
+    button(links,"Architecture",() => { navigateStudio(6); lab.locate(l.path); });
+    if (l.call) button(links,"Execution flow",() => { navigateStudio(6); lab.trace(l.call); });
+    button(links,"Ask about this",() => {
+      state.selection = {path:l.path,start:l.start,end:l.end,revision:index.revision};
+      navigateStudio(8);
+      elements.chatInput.value = "Explain this selection in " + l.path;
+    });
+    const mark = node(page,"div","","studyActions");
+    for (const [label, key] of [["Mark understood","completed"],["Revisit later","review"]]) {
+      const active = study[key].includes(l.path);
+      const b = button(mark,label,async () => {
+        const patch = {};
+        for (const field of ["completed","review"]) patch[field] = study[field].filter(path => path !== l.path);
+        if (!active) patch[key].push(l.path);
+        if (await save(patch)) render();
+      });
+      b.setAttribute("aria-pressed",String(active));
+    }
+  }
+  return {open, dispose:() => root.remove()};
+}

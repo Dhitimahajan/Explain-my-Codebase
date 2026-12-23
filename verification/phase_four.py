@@ -66,7 +66,7 @@ def check_click(page, frame, shots):
     print("Real Click symbol, selection, citation and navigation passed", line)
 
 
-def main():
+def main(learning_check=None):
     live = "--click" in sys.argv
     download = ingester.download_github_zip if live else archive
     shots = ROOT / "verification/build/studio4"
@@ -106,6 +106,11 @@ def main():
         expect(frame.locator(".labNode").first).to_be_visible(timeout=90000)
         expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        if learning_check:
+            learning_check(page, frame, shots)
+            assert not errors, errors
+            browser.close()
+            return
         if live:
             check_click(page, frame, shots)
             assert not errors, errors

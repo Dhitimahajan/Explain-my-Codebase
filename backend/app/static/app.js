@@ -212,7 +212,7 @@ function positionComposer(visible){
   if(dock)document.getElementById('workspaceTools').before(elements.chatForm);
   else composerHome.prepend(elements.chatForm);
   elements.chatInput.rows=dock?1:2;
-  elements.chatInput.placeholder=dock?'Ask Copilot…':'Ask about this codebase…';
+  elements.chatInput.placeholder=elements.chatInput.dataset.prompt || (dock?'Ask Copilot…':'Ask about this codebase…');
 }
 function setPanel(panel, visible) {
   if(panel==='copilot')positionComposer(visible);
@@ -255,6 +255,7 @@ function showDestination() {
       openFileInViewer(path,start,end);
     }
   }
+  if (destination === 9) learning?.open();
   if (destination === 8) {
     copilot?.context();
     if (document.getElementById('copilotPanel').classList.contains('hidden')) document.getElementById('toggleCopilot').click();
@@ -406,10 +407,12 @@ async function analyzeRepository(params, cache) {
       elements.archTitle.textContent = data.architecture.title.replace(data.repo_name, displayName);
     }
     renderSuggestedQuestions(data.suggested_questions);
+    learning?.dispose();
     copilot?.dispose();
     copilot=embedded&&data.architecture?.index?mountCopilot(data.architecture.index):null;
     switchTab('arch');
 
+    learning = embedded && data.architecture?.index ? mountLearning(data.architecture.index) : null;
     showDestination();
     recordAnalysis('success',data.source_url,data,!!cache);
     hideLoading();
@@ -474,7 +477,7 @@ async function renderArchitecture(arch) {
 
 // Render Active Diagram (Flow vs Seq)
 let diagramVersion = 0;
-let lab, explorer, copilot, resumeFile;
+let lab, explorer, copilot, resumeFile, learning;
 async function renderActiveDiagram() {
   if (!state.architecture) return;
   const arch = state.architecture;
@@ -841,6 +844,7 @@ async function submitChatMessage() {
   }
 
   if(copilot){
+    if(destination===9) navigateStudio(8);
     if(elements.chatForm.parentElement!==composerHome)setPanel('copilot',true);
     return copilot.submit(query);
   }

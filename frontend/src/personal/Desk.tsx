@@ -62,7 +62,7 @@ export default function Desk({ user }: { user: User }) {
   const { rows, error, report, save, refresh, busy } = useStore(user.id);
   const resumeKey = "studio:" + user.id;
   const [previous] = useState(() => {
-    if (![6,7,8].includes(route()) || sessionStorage.getItem("pendingRepository")) return;
+    if (![6,7,8,9].includes(route()) || sessionStorage.getItem("pendingRepository")) return;
     try { return JSON.parse(sessionStorage.getItem(resumeKey) || "null") as {repo:string,id:string}|null }
     catch { return null }
   });
@@ -126,7 +126,7 @@ export default function Desk({ user }: { user: User }) {
   function open(
     url: string,
     cache?: string,
-    target = page >= 6 && page <= 8 ? page : 6,
+    target = page >= 6 && page <= 9 ? page : 6,
   ) {
     select(url);
     restore(cache);
@@ -154,7 +154,7 @@ export default function Desk({ user }: { user: User }) {
           <Preferences {...{ name, save, busy, logout }} />
         ) : (
           <div className="setup" role="status">
-            {!error && <div className="skeleton">Opening your workspace…</div>}{" "}
+            {!error && <div className="skeleton">Opening your workspaceâ€¦</div>}{" "}
             <button onClick={logout}>Log out</button>
           </div>
         )}
@@ -255,7 +255,7 @@ export default function Desk({ user }: { user: User }) {
       )}
     </div>
   );
-  const lab = page >= 6 && page <= 8;
+  const lab = page >= 6 && page <= 9;
   const metrics = [
     [FolderGit2, s.explored, "Repositories explored"],
     [ListChecks, s.done.length, "Tasks completed"],
@@ -340,6 +340,21 @@ export default function Desk({ user }: { user: User }) {
             {!page && <Atlas />}
           {(page === 1 || (lab && !repo)) && <RepositoryForm open={open} />}
         </div>
+        <div hidden={!lab || !repo} className="lab">
+          <Workspace
+            navigate={go}
+            resumeKey={resumeKey}
+            level={p.level}
+            key={attempt}
+            {...{ repo, page, cache }}
+            record={(a, cached) => {
+              if (a.status==="success" && a.id) sessionStorage.setItem(resumeKey, JSON.stringify({repo:"https://github.com/"+a.repo,id:a.id}));
+              if (cached)
+                save("visit", a.repo, { at: a.at }, s.visits.get(a.repo));
+              else save("analysis", crypto.randomUUID(), a);
+            }}
+          />
+        </div>
         {(page === 0 || page === 9) && (
           <div className="metrics">
             {metrics.map(([Icon, value, label], index) => (
@@ -366,31 +381,11 @@ export default function Desk({ user }: { user: User }) {
             }}
           />
         )}
-        {page === 9 && (
-          <p>
-            Quizzes, guided walkthroughs and interview preparation are planned
-            for Phase 6.
-          </p>
-        )}
+
         {page === 10 && (
           <Preferences {...{ name, save, busy, logout }} row={profile} />
         )}
         {page === 11 && <Account {...{ name, p, s, email: user.email }} />}
-        <div hidden={!lab || !repo} className="lab">
-          <Workspace
-            navigate={go}
-            resumeKey={resumeKey}
-            level={p.level}
-            key={attempt}
-            {...{ repo, page, cache }}
-            record={(a, cached) => {
-              if (a.status==="success" && a.id) sessionStorage.setItem(resumeKey, JSON.stringify({repo:"https://github.com/"+a.repo,id:a.id}));
-              if (cached)
-                save("visit", a.repo, { at: a.at }, s.visits.get(a.repo));
-              else save("analysis", crypto.randomUUID(), a);
-            }}
-          />
-        </div>
       </div>
     </div>
   );

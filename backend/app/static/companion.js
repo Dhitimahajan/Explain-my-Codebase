@@ -40,7 +40,7 @@ function mountCompanion(panel) {
       (["Beginner","Intermediate","Advanced"].includes(state.level) ? state.level : "Intermediate");
     if (p.enabled === false) p = {name:"Codie"};
     launch.textContent = p.name + "  ·  Personalize";
-    elements.chatInput.placeholder = "Ask " + p.name + " about this codebase…";
+    elements.chatInput.dataset.prompt = elements.chatInput.placeholder = "Ask " + p.name + " about this codebase…";
   }
   const url = "/api/chat/preferences";
   launch.disabled = true;
