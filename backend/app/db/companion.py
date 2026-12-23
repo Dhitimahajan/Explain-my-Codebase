@@ -19,6 +19,14 @@ class Preferences(BaseModel):
                   "Humorous", "Gen Z", "Hinglish"] = "Adaptive"
     style: Literal["Balanced", "Hint first", "Direct", "Step by step"] = "Balanced"
 
+    enabled: bool = True
+    experience: Literal["Workspace", "Beginner", "Intermediate", "Advanced"] = "Workspace"
+    languages: str = Field("", max_length=200)
+    goals: str = Field("", max_length=400)
+    studied: str = Field("", max_length=400)
+    difficulties: str = Field("", max_length=400)
+    progress: str = Field("", max_length=400)
+
     @field_validator("name")
     @classmethod
     def clean_name(cls, value):

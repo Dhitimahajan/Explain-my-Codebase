@@ -286,3 +286,23 @@ def test_signal_detection_and_cloud_opt_in(monkeypatch):
     assert not LLMService().is_configured
     assert set(signals("yaar samajh nahi aaya, still stuck")) == {"Hinglish", "confused", "frustrated"}
     assert "excited" in signals("Awesome!")
+
+
+def test_memory_off_erase_and_isolation(repo, monkeypatch):
+    from app.auth import current_user
+    client, data = repo
+    url = "/api/chat/preferences"
+    value = {"name": "Nova", "goals": "testing", "enabled": False}
+    assert client.post(url, json=value).is_success
+    assert "Codie" in chat(repo, "hello")["answer"]
+    assert client.get(url).json()["goals"] == "testing"
+    with monkeypatch.context() as ctx:
+        ctx.setitem(app.dependency_overrides, current_user, lambda: "second")
+        assert not client.get(url).json()["goals"]
+        assert client.post(url + "/erase").is_success
+    assert client.get(url).json()["name"] == "Nova"
+    assert client.post(url, json=dict(value, enabled=True)).is_success
+    assert "Nova" in chat(repo, "hello")["answer"]
+    assert client.post(url + "/erase").is_success
+    assert client.get(url).json()["goals"] == ""
+    assert client.get(url).json()["name"] == "Codie"
