@@ -5,9 +5,10 @@ export default function Workspace({
   repo,
   page,
   cache,
-  record,
+  record, onStudy,
   navigate, resumeKey, level,
 }: {
+  onStudy: (summary:string) => void;
   resumeKey: string;
   level: string;
   navigate: (page: number) => void;
@@ -50,6 +51,12 @@ export default function Workspace({
         const {id,path,start,end}=event.data;
         if (/^[a-f0-9]{32}$/.test(id) && typeof path==="string" && path.length<=1024)
           sessionStorage.setItem(resumeKey+":"+id,JSON.stringify({path,start,end}));
+        return;
+      }
+      if (event.source === frame.current?.contentWindow && event.data?.kind === "study") {
+        const {modules, correct, attempts} = event.data;
+        if ([modules,correct,attempts].every(n => Number.isInteger(n) && n >= 0 && n <= 200))
+          onStudy(modules + " studied · " + correct + " of " + attempts + " practice answers correct");
         return;
       }
       const port = event.ports[0];

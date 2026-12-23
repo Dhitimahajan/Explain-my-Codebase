@@ -41,7 +41,18 @@ class Attempt(BaseModel):
     at: int = Field(ge=0, le=8640000000000000)
 
 
+class JournalEntry(BaseModel):
+    path: str = Field(max_length=1024)
+    start: int = Field(ge=1)
+    end: int = Field(ge=1)
+    kind: Literal["Note", "Bookmark", "Explanation"]
+    text: str = Field(min_length=1, max_length=8000)
+    at: int = Field(ge=0, le=8640000000000000)
+
+
 class Study(BaseModel):
+    version: int = Field(default=0, ge=0)
+    entries: list[JournalEntry] = Field(default_factory=list, max_length=100)
     attempts: list[Attempt] = Field(default_factory=list, max_length=200)
     revision: str = Field(max_length=100)
     completed: list[str] = Field(default_factory=list, max_length=50)
@@ -63,7 +74,11 @@ def save_study(repo_id: str, value: Study, owner: str = Depends(current_user)):
         raise HTTPException(409, "Reopen the current snapshot.")
     if any(path not in repo["files_by_path"] for path in value.completed + value.review + [a.path for a in value.attempts]):
         raise HTTPException(422, "Unknown lesson.")
-    return document(owner, conversations.scope_for(repo), Study, value)
+    for entry in value.entries:
+        file = repo["files_by_path"].get(entry.path)
+        if not file or not entry.start <= entry.end <= file["loc"]:
+            raise HTTPException(422, "Invalid journal source.")
+    return document(owner, conversations.scope_for(repo), Study, value, versioned=True)
 
 
 class ChatMessage(BaseModel):

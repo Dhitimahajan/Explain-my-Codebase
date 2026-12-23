@@ -319,3 +319,18 @@ def test_study_scope_and_snapshot(repo, monkeypatch):
     assert client.get(url).json()["completed"] == ["main.py"]
     monkeypatch.setitem(app.dependency_overrides, current_user, lambda: "unrelated")
     assert client.get(url).status_code == client.post(url, json=value).status_code == 404
+
+
+def test_journal_prevents_stale_writes_and_bad_references(repo):
+    client, data = repo
+    url = "/api/chat/" + data["repo_id"] + "/study"
+    original = client.get(url).json()
+    entry = dict(path="main.py", start=1, end=99, at=1, kind="Note", text="A private thought")
+    assert client.post(url, json=dict(original, entries=[entry])).status_code == 422
+    entry["end"] = 2
+    assert client.post(url, json=dict(original, entries=[entry])).is_success
+    assert client.post(url, json=original).status_code == 409
+    current = client.get(url).json()
+    assert current["entries"] == [entry]
+    assert client.post(url, json=dict(current, entries=[])).is_success
+    assert client.get(url).json()["entries"] == []

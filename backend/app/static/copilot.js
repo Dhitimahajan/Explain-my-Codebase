@@ -193,6 +193,7 @@ function mountCopilot(index) {
       }
     }
     const foot = text(body, "footer", data.provider);
+    if (data.citations.length) action(foot, "Save to journal", () => learning?.clip(data));
     action(foot, "Copy answer", () => copyStudio(data.answer));
     if (data.citations.length)
       action(foot, "Inspect evidence", () => {

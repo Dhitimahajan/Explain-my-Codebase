@@ -36,7 +36,7 @@ class Preferences(BaseModel):
         return name
 
 
-def document(owner, section, model, value=None, *, erase=False, schema=None):
+def document(owner, section, model, value=None, *, erase=False, schema=None, versioned=False):
     key = sha256(json.dumps([owner, section]).encode()).hexdigest()
     try:
         with closing(db.connect()) as conn, conn:
@@ -45,6 +45,18 @@ def document(owner, section, model, value=None, *, erase=False, schema=None):
                 conn.execute("DELETE FROM companion WHERE scope=?", (key,))
                 return model()
             if value is not None:
+                if versioned:
+                    conn.execute("BEGIN IMMEDIATE")
+                    current = conn.execute("SELECT encrypted FROM companion WHERE scope=?", (key,)).fetchone()
+                    version = 0
+                    if current:
+                        saved, data = json.loads(local_cipher().decrypt(current[0]))
+                        if saved != key:
+                            raise InvalidToken()
+                        version = data.get("version", 0)
+                    if version != value.version:
+                        raise HTTPException(409, "Study record changed. Reopen Learning Lab.")
+                    value = value.model_copy(update={"version": version + 1})
                 raw = json.dumps([key, value.model_dump()]).encode()
                 conn.execute("INSERT OR REPLACE INTO companion VALUES (?,?)",
                              (key, local_cipher().encrypt(raw)))

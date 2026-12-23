@@ -521,3 +521,7 @@
     flex-basis: 110px;
   }
 }
+
+.desk .studyRecap {display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px 16px;background:#e8eedf;color:#214733;border-block:1px solid #c5d3be;margin-block:14px;font-size:14px}
+.studyRecap a {text-decoration:underline;text-underline-offset:3px}
+.studyRecap strong {font:600 19px Georgia}
