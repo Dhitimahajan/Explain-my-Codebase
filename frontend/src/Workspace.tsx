@@ -21,14 +21,14 @@ export default function Workspace({
   const receive = useRef(record);
   receive.current = record;
   useEffect(() => {
-    if (page >= 6 && page <= 8)
+    if (page >= 6 && page <= 9)
       frame.current?.contentWindow?.postMessage({ kind: "section", page }, "*");
   }, [page]);
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pending = new Set<AbortController>();
     async function bridge(event: MessageEvent) {
-      if (event.source === frame.current?.contentWindow && event.data?.kind === "navigate" && [6,7,8].includes(event.data.page)) {
+      if (event.source === frame.current?.contentWindow && event.data?.kind === "navigate" && [6,7,8,9].includes(event.data.page)) {
         destination.current(event.data.page);
         return;
       }
