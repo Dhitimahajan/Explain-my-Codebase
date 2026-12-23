@@ -88,6 +88,7 @@ export default function Desk({ user }: { user: User }) {
       clearInterval(clock);
     };
   }, []);
+  const [study, setStudy] = useState("");
   const [request, taskFor] = useState("");
   const profile = rows?.find((r) => r.kind === "profile") as
     Row<"profile"> | undefined;
@@ -128,6 +129,7 @@ export default function Desk({ user }: { user: User }) {
     cache?: string,
     target = page >= 6 && page <= 9 ? page : 6,
   ) {
+    setStudy("");
     select(url);
     restore(cache);
     reload((n) => n + 1);
@@ -343,6 +345,7 @@ export default function Desk({ user }: { user: User }) {
         <div hidden={!lab || !repo} className="lab">
           <Workspace
             navigate={go}
+            onStudy={setStudy}
             resumeKey={resumeKey}
             level={p.level}
             key={attempt}
@@ -365,6 +368,14 @@ export default function Desk({ user }: { user: User }) {
               </a>
             ))}
           </div>
+        )}
+        {(page === 9 || (page === 0 && study)) && (
+          <section className="studyRecap">
+            <strong>Learning rhythm</strong>
+            {study && <a href={hash(9)}>{study}</a>}
+            <span>{duration(s.weekly)} of {p.hours}h this week</span>
+            <a href={hash(4)}>Open focus timer</a>
+          </section>
         )}
         <Focus
           {...{ page, p, s, busy, save, error, request }}

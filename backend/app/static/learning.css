@@ -45,3 +45,11 @@
 .interview output {display:block;border-left:2px solid #8caa82;padding-left:15px}
 .interview output:empty {display:none}
 .interview output p {margin:6px 0}
+
+.learning article h3 {font:600 21px Georgia;margin:20px 0 8px}
+.learning .journalEntry {border-top:1px solid #d2d9c7;padding:14px 0}
+.journalEntry p {white-space:pre-wrap;max-height:220px;overflow:auto}
+.learning .journalEntry button {margin:4px 4px 4px 0;max-width:100%}
+.learning .topic {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.topic progress {max-width:100%;width:30%;margin-left:auto;accent-color:#325c44}
+.learning .topic + small {color:#904925;margin-bottom:12px}

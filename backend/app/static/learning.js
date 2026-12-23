@@ -64,8 +64,13 @@ function mountLearning(index) {
     saving = true;
     try {
       const response = await analyzerFetch(url, {method:"POST",body:JSON.stringify({...study,...patch})});
+      if (response.status === 409) {
+        showToast("Progress changed in another tab. Reopen Learning Lab.", "error");
+        return false;
+      }
       if (!response.ok) throw Error();
       study = await response.json();
+      announce();
       return true;
     } catch {
       showToast("Learning progress could not be saved. Retry this action.", "error");
@@ -83,6 +88,7 @@ function mountLearning(index) {
       if (!response.ok || !profile.ok) throw Error();
       const prefs = await profile.json();
       study = await response.json();
+      announce();
       const prior = lessons?.[selected]?.path;
       lessons = itinerary(index, prefs.enabled ? prefs : {experience:"Workspace"});
       selected = Math.max(0, lessons.findIndex(l => prior ? l.path === prior : !study.completed.includes(l.path)));
@@ -109,7 +115,7 @@ function mountLearning(index) {
     meter.value = done;
     meter.setAttribute("aria-label","Modules studied");
     if (index.limits?.length) node(header,"small","Partial snapshot");
-    for (const label of ["Tour","Practice","Interview"]) {
+    for (const label of ["Tour","Practice","Interview","Journal","Mastery"]) {
       button(header,label,() => {
         tab = label;
         render();
@@ -137,7 +143,100 @@ function mountLearning(index) {
     node(page,"code",current.path + " · L" + current.start + "–" + current.end);
     if (tab === "Practice") practice(page,current);
     else if (tab === "Interview") interview(page,current);
+    else if (tab === "Journal") journal(page,current);
+    else if (tab === "Mastery") mastery(page);
     else tour(page,current);
+  }
+  function announce() {
+    if (root.isConnected) parent.postMessage({
+      kind:"study", modules:study.completed.length, attempts:study.attempts.length,
+      correct:study.attempts.filter(a => a.correct).length
+    },new URL(document.URL).origin);
+  }
+  async function record(entry) {
+    if (!study || study.entries.length >= 100) {
+      showToast("Open your journal and check the 100 entry limit.", "error");
+      return false;
+    }
+    return save({entries:[{...entry, at:Date.now()}, ...study.entries]});
+  }
+  async function clip(data) {
+    const ref = data.citations[0];
+    if (!ref || saving || loading) return;
+    try {
+      const response = await analyzerFetch(url);
+      if (!response.ok) throw Error();
+      study = await response.json();
+      if (data.answer.length > 8000) return showToast("Save a shorter excerpt as a note.", "error");
+      if (await record({path:ref.file_path,start:ref.start_line,end:ref.end_line,
+        kind:"Explanation", text:data.answer})) showToast("Saved to Learning Lab journal");
+    } catch {
+      showToast("Could not load journal. Try again.", "error");
+    }
+  }
+  function journal(page,l) {
+    const editor = node(page,"div","","exercise");
+    const field = node(editor,"label","Concept or personal note");
+    const input = node(field,"textarea","");
+    input.maxLength = 8000;
+    input.placeholder = "What clicked? What should you revisit?";
+    const row = node(editor,"div","","studyActions");
+    for (const kind of ["Note","Bookmark"]) {
+      button(row,kind === "Note" ? "Save note" : "Bookmark source",async () => {
+        const text = input.value.trim() || (kind === "Bookmark" ? l.symbol?.name || l.path : "");
+        if (!text) { input.focus(); return; }
+        if (await record({path:l.path,start:l.start,end:l.end,kind,text})) render();
+      });
+    }
+    node(page,"h3","Snapshot journal · " + study.entries.length + " / 100");
+    if (!study.entries.length) node(page,"p","Save a concept here or keep an explanation from Copilot.");
+    study.entries.forEach((entry,i) => {
+      const item = node(page,"section","","journalEntry");
+      node(item,"small",entry.kind + " · " + new Date(entry.at).toLocaleDateString());
+      node(item,"p",entry.text);
+      button(item,entry.path + " · L" + entry.start + "–" + entry.end,() =>
+        openFileInViewer(entry.path,entry.start,entry.end));
+      const remove = button(item,"Delete",async () => {
+        if (remove.textContent === "Delete") remove.textContent = "Confirm deletion";
+        else if (await save({entries:study.entries.filter((_,n) => n !== i)})) render();
+      });
+    });
+  }
+  function mastery(page) {
+    node(page,"h3","Topic mastery");
+    node(page,"p","Accuracy across the last 200 practice attempts in this snapshot, including hinted answers. Tour checkmarks and time do not affect accuracy.");
+    const topics = new Map();
+    for (const attempt of study.attempts) {
+      if (!topics.has(attempt.topic)) topics.set(attempt.topic,[]);
+      topics.get(attempt.topic).push(attempt);
+    }
+    if (!topics.size) node(page,"p","Try Practice to establish your first baseline.");
+    const revise = new Set(study.review);
+    for (const [topic,items] of topics) {
+      const correct = items.filter(a => a.correct).length;
+      const line = node(page,"div","","topic");
+      node(line,"strong",topic);
+      const meter = node(line,"progress","");
+      meter.setAttribute("aria-label",topic);
+      meter.max = items.length;
+      meter.value = correct;
+      node(line,"span",correct + " / " + items.length);
+      if (correct / items.length < 0.8) {
+        const missed = items.filter(a => !a.correct).at(-1);
+        revise.add(missed.path);
+        node(page,"small","Revise " + topic + " in " + missed.path);
+      }
+    }
+    for (const path of revise) button(page,"Review " + path,() => {
+      const i = lessons.findIndex(l => l.path === path);
+      if (i < 0) return openFileInViewer(path,1,1);
+      selected = i;
+      tab = "Tour";
+      render();
+    });
+    node(page,"h3","Recent practice");
+    for (const a of study.attempts.slice(-10).reverse())
+      node(page,"p",new Date(a.at).toLocaleDateString() + " · " + a.topic + " · " + a.path + (a.correct ? " · Correct" : " · Revisit"));
   }
   function interview(page,l) {
     const room = node(page,"div","","exercise interview");
@@ -281,5 +380,5 @@ function mountLearning(index) {
       b.setAttribute("aria-pressed",String(active));
     }
   }
-  return {open, dispose:() => root.remove()};
+  return {open, clip, dispose:() => root.remove()};
 }
