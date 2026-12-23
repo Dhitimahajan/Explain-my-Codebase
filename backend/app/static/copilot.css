@@ -166,3 +166,44 @@
 .studio header>#chatForm #sendBtn{width:28px;height:28px}
 .studio header>#chatForm:focus-within{box-shadow:0 0 0 2px #6c8d61}
 @media(min-width:841px){.studio[data-page] header #topSearchBar{flex:1 1 280px}}
+
+.companionName {
+  font: 600 15px Georgia, serif;
+  color: #214833;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.companionName:hover { text-decoration: underline; text-underline-offset: 4px; }
+.companionSheet {
+  margin: auto;
+  width: min(430px, 93vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 30px);
+  background: #fffaf0;
+  color: #203d2f;
+  border: 1px solid #98a995;
+  border-radius: 14px;
+  font: 14px/1.55 Inter, sans-serif;
+}
+.companionSheet::backdrop { background: #142e2366; }
+.companionSheet h2 { font: 600 30px Georgia; margin-bottom: 14px; }
+.companionSheet small { font: 700 21px Caveat, cursive; color: #915128; }
+.companionSheet label { display: block; margin: 12px 0; font-weight: 600; }
+.companionSheet :is(input,select,textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: 400 15px Inter, sans-serif;
+  border: 1px solid #899e8d;
+  border-radius: 6px;
+  background: #fffef8;
+  color: inherit;
+  padding: 10px;
+}
+.companionSheet p { font-size: 13px; }
+.companionSheet output { color: #923d22; }
+.companionSheet form > div { display: flex; justify-content: end; gap: 6px; margin-top: 14px; }
+.companionSheet button { padding: 9px; border-radius: 7px; }
+.companionSheet button:last-child { color: ivory; background: #214833; }
+.companionSheet :focus-visible, .companionName:focus-visible { outline: 2px solid #945526; outline-offset: 2px; }
