@@ -75,7 +75,8 @@ export default function Workspace({
           location.replace("/login");
           return;
         }
-        const streaming = url.pathname === "/api/repo/ingest";
+        const ingest = url.pathname === "/api/repo/ingest";
+        const streaming = ingest || url.pathname === "/api/chat/query";
         const response = await fetch(url, {
           method: event.data.method === "POST" ? "POST" : "GET",
           signal: controller.signal,
@@ -91,7 +92,7 @@ export default function Workspace({
           location.replace("/login?expired=1");
           return;
         }
-        if (streaming) sessionStorage.removeItem("pendingRepository");
+        if (ingest) sessionStorage.removeItem("pendingRepository");
         if (streaming && response.ok && response.body) {
           const reader = response.body
             .pipeThrough(new TextDecoderStream())
@@ -107,7 +108,7 @@ export default function Workspace({
               if (update.stage) port.postMessage({ progress: update });
               else if (update.result || update.error) {
                 port.postMessage({
-                  status: update.error ? 400 : 200,
+                  status: update.error ? (update.status || 400) : 200,
                   body: JSON.stringify(
                     update.result ?? { detail: update.error },
                   ),

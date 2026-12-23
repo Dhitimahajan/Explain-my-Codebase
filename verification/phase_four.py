@@ -1,5 +1,6 @@
 """Exercise the authenticated studio with real analysis and fixture identities."""
 from unittest.mock import patch
+import json
 import time
 import sys
 from phase_two import serve, sync_playwright, expect, encode, ROOT, ingester
@@ -276,9 +277,9 @@ def main():
         expect(frame.locator(".citation-link")).to_have_count(0)
         def long_answer(route):
             reply=route.fetch()
-            body=reply.json()
-            body["answer"]+="\\n\\n"+("Review this source. "*900)
-            route.fulfill(response=reply,json=body)
+            events = [json.loads(line) for line in reply.text().splitlines()]
+            events[-1]["result"]["answer"]+="\\n\\n"+("Review this source. "*900)
+            route.fulfill(response=reply, body="".join(json.dumps(event)+"\n" for event in events))
         page.route("**/api/chat/query",long_answer)
         question.fill("Explain loadProfile")
         question.press("Enter")

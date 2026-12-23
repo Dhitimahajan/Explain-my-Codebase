@@ -197,7 +197,14 @@ function mountCopilot(index) {
     elements.chatInput.value = "";
     const bubble = addBotMessage("Checking the indexed source…");
     try {
+      const pending = [];
       const res = await analyzerFetch("/api/chat/query", {
+        onProgress(event) {
+          if (event.stage !== "observation") return;
+          pending.push(event.text);
+          bubble.querySelector(".markdown-body").textContent =
+            "Model draft · checking sources…\n" + pending.join("\n");
+        },
         method: "POST",
         body: JSON.stringify({
           repo_id: state.repoId,
