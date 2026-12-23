@@ -13,6 +13,29 @@ function mountCopilot(index) {
  <button>Evidence</button><button hidden>Stop</button><button hidden></button>`;
   const [history, mode] = controls.querySelectorAll("select"),
     [fresh, toggle, stop, chip] = controls.querySelectorAll("button");
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Search chats…";
+  search.setAttribute("aria-label", "Search chats");
+  const matches = document.createElement("div");
+  matches.className = "threadResults";
+  controls.append(search, matches);
+  function filter() {
+    matches.replaceChildren();
+    const term = search.value.trim().toLowerCase();
+    matches.hidden = !term;
+    if (!term) return;
+    for (const [id, turns] of Object.entries(threads).reverse()) {
+      const hit = turns.find(item => (item.query + " " + item.answer).toLowerCase().includes(term));
+      if (hit) action(matches, hit.query.slice(0, 90), () => restore(id));
+    }
+    if (!matches.childElementCount) text(matches, "small", "No matching conversations in this snapshot.");
+  }
+  search.oninput = filter;
+  search.onkeydown = event => {
+    if (event.key === "Escape") { search.value = ""; filter(); }
+  };
+  matches.hidden = true;
   mode.value = ["Beginner", "Intermediate", "Advanced"].includes(state.level)
     ? state.level
     : "Intermediate";
@@ -135,6 +158,40 @@ function mountCopilot(index) {
         openFileInViewer(c.file_path, c.start_line, c.end_line),
       ).className = "citation-link";
     }
+    const sites = data.steps.map(id => index.edges.find(edge => edge.id === id)).filter(Boolean);
+    if (sites.length) {
+      const diagram = text(body, "details", "");
+      diagram.className = "answerMap";
+      text(diagram, "summary", "Explore static path · " + sites.length);
+      const lane = text(diagram, "div", "");
+      for (const site of sites) {
+        const jump = action(lane, site.caller + " → " + site.name, () =>
+          openFileInViewer(site.path, site.start, site.end));
+        text(jump, "small", site.confidence + " · L" + site.start);
+      }
+      action(diagram, "Trace in Architecture Lab", () => {
+        navigateStudio(6);
+        lab.trace(sites[0]);
+      });
+    }
+    const first = data.citations[0];
+    if (first) {
+      const follow = text(body, "div", "");
+      follow.className = "nextQuestions";
+      for (const [label, prompt] of [
+        ["Break it down", "Explain this more simply"],
+        ["Check a boundary", "Suggest a boundary test for this selection"],
+        ["Reveal answer", "Show the answer"],
+      ]) {
+        if (label === "Reveal answer" && !data.answer.startsWith("**Hint**")) continue;
+        action(follow, label, () => {
+          state.selection = {path:first.file_path, start:first.start_line, end:first.end_line, revision:index.revision};
+          context();
+          elements.chatInput.value = prompt;
+          elements.chatInput.focus();
+        });
+      }
+    }
     const foot = text(body, "footer", data.provider);
     action(foot, "Copy answer", () => copyStudio(data.answer));
     if (data.citations.length)
@@ -165,6 +222,8 @@ function mountCopilot(index) {
     context();
   };
   function restore(id) {
+    search.value = "";
+    filter();
     key = id;
     messages.replaceChildren();
     proof(null);
@@ -190,12 +249,15 @@ function mountCopilot(index) {
   async function submit(query) {
     if (controller) return;
     controller = new AbortController();
-    history.disabled = fresh.disabled = elements.clearChatBtn.disabled = true;
+    search.value = "";
+    filter();
+    search.disabled = history.disabled = fresh.disabled = elements.clearChatBtn.disabled = true;
     document.getElementById("suggestedQuestionsContainer").hidden = true;
     stop.hidden = false;
     addUserMessage(query);
     elements.chatInput.value = "";
     const bubble = addBotMessage("Checking the indexed source…");
+    bubble.setAttribute("role", "status");
     try {
       const pending = [];
       const res = await analyzerFetch("/api/chat/query", {
@@ -235,7 +297,7 @@ function mountCopilot(index) {
       action(body, "Retry", () => submit(query));
     } finally {
       if (controls.isConnected)
-        history.disabled =
+        search.disabled = history.disabled =
           fresh.disabled =
           elements.clearChatBtn.disabled =
             false;

@@ -211,3 +211,45 @@
 .companionSheet summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 .companionSheet details { border-block: 1px solid #ccd5c6; margin-bottom: 12px; }
 .companionSheet details .eraseMemory { color: #77391e; background: #f6eadb; margin: 10px 0; }
+
+.threadTools input[type=search] {
+  min-width: 0;
+  flex: 1 1 116px;
+  padding: 7px;
+  background: #fffdf6;
+  border: 1px solid #c4cbbd;
+  border-radius: 6px;
+  color: #254332;
+}
+.threadResults {
+  width: 100%;
+  max-height: 130px;
+  overflow: auto;
+  background: #fffdf6;
+  border-left: 2px solid #638460;
+  padding: 6px;
+}
+.threadResults button { display: block; width: 100%; }
+.answerMap {
+  margin: 16px 0;
+  background: radial-gradient(#a4b19855 .8px,transparent .9px) 0 0/10px 10px, #f7f6ec;
+  padding: 10px 14px;
+  border-block: 1px solid #d7ddcd;
+}
+.answerMap summary { font: 600 16px/1.6 Georgia; color: #204934; cursor: pointer; }
+.answerMap div, .nextQuestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.studio .answerMap div button {
+  background: #fffdf6;
+  border: 1px solid #87a28c;
+  box-shadow: 0 3px #e0e6d5;
+  font-family: "JetBrains Mono", monospace;
+}
+.answerMap small { display: block; color: #705036; }
+.studio .nextQuestions button { background: #ecf0df; border-radius: 16px; }
+.studio :is(.nextQuestions,.answerMap) button:hover { background: #dce8d6; }
+.studio[data-page="8"] #chatMessages .items-start > div:last-child { min-width: 0; max-width: min(95%,820px); }
+.studio[data-page="8"] #chatMessages .markdown-body { overflow-wrap: anywhere; }
+@media(max-width:540px) {
+  .threadTools { max-height: 28dvh; overflow-y: auto; flex-shrink: 0; }
+  .studio[data-page="8"] #chatMessages .items-start > div:last-child { max-width: calc(100% - 32px); }
+}
