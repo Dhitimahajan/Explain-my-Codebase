@@ -66,8 +66,8 @@ def check_click(page, frame, shots):
     print("Real Click symbol, selection, citation and navigation passed", line)
 
 
-def main(learning_check=None):
-    live = "--click" in sys.argv
+def main(learning_check=None, public_repo=None):
+    live = bool(public_repo) or "--click" in sys.argv
     download = ingester.download_github_zip if live else archive
     shots = ROOT / "verification/build/studio4"
     shots.mkdir(exist_ok=True, parents=True)
@@ -97,7 +97,7 @@ def main(learning_check=None):
         page.locator("#password").fill("sample-password")
         page.get_by_role("button",name="Sign in").click()
         page.locator("aside").get_by_text("Saved repositories",exact=True).click()
-        page.get_by_label("Public GitHub repository").fill("github.com/pallets/click" if live else "github.com/demo/example")
+        page.get_by_label("Public GitHub repository").fill("github.com/" + (public_repo or ("pallets/click" if live else "demo/example")))
         page.get_by_role("button",name="Save",exact=True).click()
         page.get_by_role("button",name="Analyze",exact=True).click()
         frame=page.frame_locator("iframe")
