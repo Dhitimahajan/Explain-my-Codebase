@@ -39,3 +39,9 @@
 .exercise :is(input,select,textarea) {width:100%;min-width:0;background:#fffdf6;color:#244533;padding:12px;border-radius:7px;border:1px solid #a1ad97;margin-top:12px;font:15px Inter,sans-serif}
 .exercise button:disabled {opacity:.6;cursor:default}
 .learning .scoreLine {font:600 13px Inter,sans-serif;color:#694730}
+
+.interview label {display:block;margin-top:16px;font-weight:600}
+.interview textarea {min-height:120px;resize:vertical;line-height:1.6}
+.interview output {display:block;border-left:2px solid #8caa82;padding-left:15px}
+.interview output:empty {display:none}
+.interview output p {margin:6px 0}

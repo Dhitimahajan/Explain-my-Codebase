@@ -109,7 +109,7 @@ function mountLearning(index) {
     meter.value = done;
     meter.setAttribute("aria-label","Modules studied");
     if (index.limits?.length) node(header,"small","Partial snapshot");
-    for (const label of ["Tour","Practice"]) {
+    for (const label of ["Tour","Practice","Interview"]) {
       button(header,label,() => {
         tab = label;
         render();
@@ -136,7 +136,67 @@ function mountLearning(index) {
     node(page,"h2",current.symbol?.name || current.path.split("/").pop()).tabIndex = -1;
     node(page,"code",current.path + " · L" + current.start + "–" + current.end);
     if (tab === "Practice") practice(page,current);
+    else if (tab === "Interview") interview(page,current);
     else tour(page,current);
+  }
+  function interview(page,l) {
+    const room = node(page,"div","","exercise interview");
+    const label = node(room,"label","Interview difficulty");
+    const level = node(label,"select","");
+    for (const value of ["Beginner","Intermediate","Advanced"]) level.add(new Option(value,value));
+    level.value = l.level || "Intermediate";
+    const task = node(room,"div","");
+    const edge = l.dependency || l.call;
+    function ask(round) {
+      task.replaceChildren();
+      const difficulty = Math.max(0,level.selectedIndex);
+      const evidence = edge?.target || edge?.name || l.file.language;
+      const name = l.symbol?.name || l.path;
+      const prompts = [
+        "Introduce this project to a teammate. Where would you start reading, and what declaration or file would you show?",
+        "Explain the role of " + name + " in this project. Which dependency or language feature supports your explanation?",
+        "Review a proposed change to " + name + ". What could break downstream and how would you test your assumption?"
+      ];
+      const follow = edge ? "Follow the " + edge.kind + " at L" + edge.start + ". What does it reference, and what would you verify at runtime?" :
+        "What does the " + l.file.language + " source leave uncertain? Describe one test you would run.";
+      node(task,"small",round ? "Follow-up · 02" : "Project pitch · 01");
+      node(task,"h3",round ? follow : prompts[difficulty]);
+      const field = node(task,"label","Your explanation");
+      const input = node(field,"textarea","");
+      input.maxLength = 3000;
+      input.placeholder = "Refer to a source location and explain your reasoning…";
+      const row = node(task,"div","","studyActions");
+      const output = node(task,"output","");
+      output.setAttribute("aria-live","polite");
+      button(row,"Review answer",() => {
+        const answer = input.value.trim().toLowerCase();
+        output.replaceChildren();
+        if (!answer) { output.textContent = "Write a short explanation first."; return; }
+        const tokens = answer.split(/[^\p{L}\p{N}_$]+/u);
+        const includes = word => /^[\w$]+$/.test(word) ? tokens.includes(word.toLowerCase()) : answer.includes(word.toLowerCase());
+        const criteria = [
+          [l.path + " or " + name, includes(l.path) || includes(name)],
+          ["reasoning about purpose or impact", /\b(because|so that|allows|purpose|responsible|depends|handles|returns|calls|break|imports)\b/.test(answer)]
+        ];
+        if (difficulty || round) criteria.push([evidence, includes(evidence)]);
+        if (difficulty === 2 || round)
+          criteria.push(["a verification step", /\b(test|trace|measure|check|assert|verify|simulate)\w*\b/.test(answer)]);
+        node(output,"strong","Local checklist · mentions only");
+        for (const [topic,found] of criteria)
+          node(output,"p",(found ? "Mentioned · " : "Revisit · ") + topic);
+        node(output,"p",edge ? "Compare your claim with " + edge.kind + " " + edge.name + " at L" + edge.start +
+          " (" + edge.confidence + "). Static analysis cannot confirm runtime behavior." :
+          "Check the declaration at L" + l.start + " before claiming any runtime behavior.");
+        node(output,"small","Keyword matches can miss paraphrases and cannot verify an entire explanation. Your draft stays in this view.");
+        button(output,round ? "New rehearsal" : "Follow-up question",() => {
+          ask(!round);
+          task.querySelector("textarea").focus();
+        });
+      },"ink");
+      button(row,"Inspect evidence",() => openFileInViewer(l.path,edge?.start || l.start,edge?.end || l.end));
+    }
+    level.onchange = () => ask(false);
+    ask(false);
   }
   function practice(page,l) {
     const items = exercises(l,index);
