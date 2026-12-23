@@ -1,6 +1,7 @@
 function mountCopilot(index) {
   const panel = document.querySelector("#copilotPanel"),
     messages = elements.chatMessages;
+  const disposeCompanion = mountCompanion(panel);
   const controls = document.createElement("div"),
     evidence = document.createElement("aside");
   controls.className = "threadTools";
@@ -269,6 +270,7 @@ function mountCopilot(index) {
     clear,
     dispose() {
       controller?.abort();
+      disposeCompanion();
       controls.remove();
       evidence.remove();
       elements.clearChatBtn.disabled = false;

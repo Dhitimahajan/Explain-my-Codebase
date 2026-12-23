@@ -228,3 +228,22 @@ def test_hosted_storage_uses_verified_session(repo,monkeypatch):
     assert read.kwargs["params"]["scope"]=="eq."+write.kwargs["json"]["scope"]
     assert write.kwargs["headers"]["Authorization"]==headers["Authorization"]
     assert not write.kwargs["allow_redirects"] and "owner_id" not in write.kwargs["json"]
+
+
+def test_private_companion_preferences(repo, monkeypatch):
+    from app.auth import current_user
+    from app import db
+    client, _ = repo
+    endpoint = "/api/chat/preferences"
+    assert client.get(endpoint).json()["name"] == "Codie"
+    assert client.post(endpoint, json={"owner": "another"}).status_code == 422
+    assert client.post(endpoint, json={"name": "<script>"}).status_code == 422
+    assert client.post(endpoint, json={"name": "  NovaStar  ", "style": "Hint first"}).is_success
+    assert "NovaStar" in chat(repo, "Hi")["answer"]
+    assert b"NovaStar" not in db.DB_PATH.read_bytes()
+    assert "**Hint**" in chat(repo, "What does double_total do?")["answer"]
+    with monkeypatch.context() as ctx:
+        ctx.setitem(app.dependency_overrides, current_user, lambda: "another")
+        assert client.get(endpoint).json()["name"] == "Codie"
+    assert client.get(endpoint).json()["name"] == "NovaStar"
+    assert client.post(endpoint, json={"name": "   "}).json()["name"] == "Codie"

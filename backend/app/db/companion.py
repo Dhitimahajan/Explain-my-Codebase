@@ -1,0 +1,52 @@
+"""Account-bound local documents. Never use a client-supplied account identifier."""
+import json
+from contextlib import closing
+from hashlib import sha256
+from typing import Literal
+
+from cryptography.fernet import InvalidToken
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app import db
+from app.db.conversations import local_cipher
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field("Codie", max_length=32)
+    tone: Literal["Adaptive", "Professional", "Casual", "Beginner-friendly",
+                  "Humorous", "Gen Z", "Hinglish"] = "Adaptive"
+    style: Literal["Balanced", "Hint first", "Direct", "Step by step"] = "Balanced"
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value):
+        name = " ".join(value.split()) or "Codie"
+        if not all(c.isalnum() or c in " .-'’" for c in name):
+            raise ValueError("Use letters, numbers, spaces, periods, apostrophes or hyphens.")
+        return name
+
+
+def document(owner, section, model, value=None, *, erase=False):
+    key = sha256(json.dumps([owner, section]).encode()).hexdigest()
+    try:
+        with closing(db.connect()) as conn, conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS companion (scope TEXT PRIMARY KEY, encrypted BLOB)")
+            if erase:
+                conn.execute("DELETE FROM companion WHERE scope=?", (key,))
+                return model()
+            if value is not None:
+                raw = json.dumps([key, value.model_dump()]).encode()
+                conn.execute("INSERT OR REPLACE INTO companion VALUES (?,?)",
+                             (key, local_cipher().encrypt(raw)))
+                return value
+            row = conn.execute("SELECT encrypted FROM companion WHERE scope=?", (key,)).fetchone()
+            if not row:
+                return model()
+            saved, data = json.loads(local_cipher().decrypt(row[0]))
+            if saved != key:
+                raise InvalidToken()
+            return model.model_validate(data)
+    except (db.sqlite3.Error, OSError, InvalidToken, ValueError):
+        raise HTTPException(503, "Private storage unavailable.") from None

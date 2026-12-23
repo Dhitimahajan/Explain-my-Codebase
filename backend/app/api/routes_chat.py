@@ -1,5 +1,6 @@
 from fastapi import Depends, Header
 from app.db import conversations
+from app.db.companion import Preferences, document
 from app.auth import current_user
 import re
 from typing import Literal
@@ -14,6 +15,16 @@ from app.core.evidence import citation, is_greeting, is_license, query_terms, to
 from app.core.llm_service import llm_service, local_result
 
 router = APIRouter(prefix="/api/chat", tags=["Copilot & Chat"])
+
+
+@router.get("/preferences")
+def preferences(owner: str = Depends(current_user)):
+    return document(owner, "preferences", Preferences)
+
+
+@router.post("/preferences")
+def save_preferences(value: Preferences, owner: str = Depends(current_user)):
+    return document(owner, "preferences", Preferences, value)
 
 
 class ChatMessage(BaseModel):
@@ -91,8 +102,9 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
     chosen = selected_chunk(repo_data, payload.selection) if payload.selection else None
     retrieved_chunks = []
     path = []
+    prefs = preferences(owner)
     if is_greeting(payload.query):
-        result = llm_service.answer_query(payload.query, [], repo_data["repo_name"], repo_data["modules"])
+        result = local_result(f"Hello! I’m {prefs.name}. Which file or function would you like to explore?")
     elif re.fullmatch(r"\s*(?:(?:explain|describe|show|give me|what is)\s+)?(?:an? |the )?(?:overall )?"
                       r"(?:(?:project|repository|repo|system) )?(?:overview|architecture)(?: of (?:this|the) (?:repository|project|repo|codebase))?[.?!\s]*",
                       payload.query, re.IGNORECASE):
@@ -113,7 +125,15 @@ def chat_with_codebase(payload: ChatQueryRequest, owner: str = Depends(current_u
         refs = []
         path = []
     if refs:
-        result["answer"] += teaching_notes(refs[0], path, payload.mode, payload.query)
+        depth = "Beginner" if prefs.tone == "Beginner-friendly" else payload.mode
+        notes = teaching_notes(refs[0], path, depth, payload.query)
+        if prefs.style == "Hint first" and not re.search(r"\b(answer|reveal|solution)\b", payload.query, re.I):
+            clue = "What value is returned?" if "return" in refs[0]["snippet"] else "Which names are introduced here?"
+            result = local_result(f"**Hint** · Start at {refs[0]['preview']}. {clue} Ask for the answer when ready.", refs)
+        elif prefs.style == "Step by step":
+            result["answer"] = "**1. Read the source**\n\n" + result["answer"] + "\n\n**2. Check your understanding**" + (notes or f" Compare the explanation with {refs[0]['preview']}.")
+        elif prefs.style != "Direct":
+            result["answer"] += notes
     response = {
         "steps": [site["id"] for site in path],
         "revision": index["revision"],
