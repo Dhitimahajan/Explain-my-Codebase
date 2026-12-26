@@ -36,3 +36,8 @@ assert.ok(hard.at(-1).accepts("return 4 * x"));
 assert.ok(!hard.at(-1).accepts("return x * 4; run()"));
 assert.equal(easy.at(-1).id,studio.exercises({...first,path:"other.py"},index).at(-1).id);
 console.log("Difficulty, retry identity and non-executing coding checks passed");
+
+const turn = {source:{path:"main.py"},name:"start",evidence:"service.py",level:"Advanced",round:1};
+assert.equal(studio.assessInterview({...turn,answer:"restart"}).criteria.filter(c=>c[1]).length,0);
+assert.ok(studio.assessInterview({...turn,answer:"start calls service.py. Verify with tests."}).criteria.every(c=>c[1]));
+console.log("Interview source terms and revision criteria passed");

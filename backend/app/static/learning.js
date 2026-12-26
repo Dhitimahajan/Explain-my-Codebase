@@ -1,3 +1,24 @@
+// A future assessor can consume the same turn with its pinned source reference.
+// Local practice makes no network requests and keeps the transcript in this view.
+function assessInterview({answer, level, round, source, name, evidence}) {
+  const lower = answer.toLowerCase();
+  const tokens = lower.split(/[^\p{L}\p{N}_$]+/u);
+  const includes = word => /^[\w$]+$/.test(word)
+    ? tokens.includes(word.toLowerCase()) : lower.includes(word.toLowerCase());
+  const criteria = [
+    [source.path + " or " + name, includes(source.path) || includes(name),
+      "Name the declaration and point to its source line."],
+    ["reasoning about purpose or impact", /\b(because|so that|allows|purpose|responsible|depends|handles|returns|calls|break|imports)\b/.test(lower),
+      "Explain why the relationship matters to a caller."],
+  ];
+  if (level !== "Beginner" || round)
+    criteria.push([evidence, includes(evidence), "Compare your answer with the indexed reference to " + evidence + "."]);
+  if (level === "Advanced" || round)
+    criteria.push(["a verification step", /\b(test|trace|measure|check|assert|verify|simulate)\w*\b/.test(lower),
+      "Describe a test input and the result you would check."]);
+  return {method:"Local keyword checklist", criteria};
+}
+
 // Group indexed evidence for study, without claiming these are runtime boundaries.
 const concepts = [
   ["Program entry", /(^|\/)(main|run|__main__|server)\.(py|go|rs|java|js|ts)$/i,
@@ -278,10 +299,42 @@ function mountLearning(index) {
     const level = node(label,"select","");
     for (const value of ["Beginner","Intermediate","Advanced"]) level.add(new Option(value,value));
     level.value = l.level || "Intermediate";
+    const transcript = [];
     const task = node(room,"div","");
+    function summary() {
+      task.replaceChildren();
+      level.disabled = false;
+      const heading = node(task,"h3","Session summary · 2 of 2");
+      heading.tabIndex = -1;
+      node(task,"small",level.value + " · Local keyword review. Mentions do not establish technical accuracy.");
+      const criteria = transcript.flatMap(turn => turn.criteria);
+      const strengths = new Set(criteria.filter(c => c[1]).map(c => c[0]));
+      const gaps = new Set(criteria.filter(c => !c[1]).map(c => c[0]));
+      const tips = new Set(criteria.filter(c => !c[1]).map(c => c[2]));
+      for (const [title,items,empty] of [
+        ["Strengths · mentioned",strengths,"No matching terms yet."],
+        ["Gaps · missing in at least one answer",gaps,"All checklist terms appeared."],
+        ["Next revision",tips,"Check the cited lines for a counterexample to your explanation."],
+      ]) {
+        node(task,"h4",title);
+        node(task,"p",items.size ? [...items].join(" · ") : empty);
+      }
+      const thread = node(task,"details","");
+      node(thread,"summary","Read your answers");
+      for (const turn of transcript) {
+        node(thread,"strong",turn.question);
+        node(thread,"p",turn.answer,"learnerReply");
+      }
+      const actions = node(task,"div","","studyActions");
+      button(actions,"New rehearsal",() => ask(0),"ink");
+      button(actions,"Review lesson",() => { tab = "Tour"; goLesson(selected); });
+      heading.focus();
+    }
     const edge = l.dependency || l.call;
     function ask(round) {
       task.replaceChildren();
+      if (!round) transcript.length = 0;
+      level.disabled = !!round;
       const difficulty = Math.max(0,level.selectedIndex);
       const evidence = edge?.target || edge?.name || l.file.language;
       const name = l.symbol?.name || l.path;
@@ -292,11 +345,18 @@ function mountLearning(index) {
       ];
       const follow = edge ? "Follow the " + edge.kind + " at L" + edge.start + ". What does it reference, and what would you verify at runtime?" :
         "What does the " + l.file.language + " source leave uncertain? Describe one test you would run.";
-      node(task,"small",round ? "Follow-up · 02" : "Project pitch · 01");
-      node(task,"h3",round ? follow : prompts[difficulty]);
+      node(task,"small","Question " + (round+1) + " of 2 · " + level.value + " · Local keyword review");
+      if (round) {
+        const previous = node(task,"details","");
+        node(previous,"summary","Your first answer");
+        node(previous,"p",transcript[0].answer,"learnerReply");
+      }
+      const question = node(task,"h3",round ? follow : prompts[difficulty],"interviewer");
+      if (edge && round) node(task,"small",l.path + " · L" + edge.start + " · " + edge.confidence);
       const field = node(task,"label","Your explanation");
       const input = node(field,"textarea","");
       input.maxLength = 3000;
+      input.oninput = () => output.replaceChildren();
       input.placeholder = "Refer to a source location and explain your reasoning…";
       const row = node(task,"div","","studyActions");
       const output = node(task,"output","");
@@ -305,15 +365,14 @@ function mountLearning(index) {
         const answer = input.value.trim().toLowerCase();
         output.replaceChildren();
         if (!answer) { output.textContent = "Write a short explanation first."; return; }
-        const tokens = answer.split(/[^\p{L}\p{N}_$]+/u);
-        const includes = word => /^[\w$]+$/.test(word) ? tokens.includes(word.toLowerCase()) : answer.includes(word.toLowerCase());
-        const criteria = [
-          [l.path + " or " + name, includes(l.path) || includes(name)],
-          ["reasoning about purpose or impact", /\b(because|so that|allows|purpose|responsible|depends|handles|returns|calls|break|imports)\b/.test(answer)]
-        ];
-        if (difficulty || round) criteria.push([evidence, includes(evidence)]);
-        if (difficulty === 2 || round)
-          criteria.push(["a verification step", /\b(test|trace|measure|check|assert|verify|simulate)\w*\b/.test(answer)]);
+        const turn = {
+          answer:input.value.trim(), question:question.textContent, level:level.value, round,
+          source:{path:l.path, start:edge?.start || l.start, end:edge?.end || l.end, revision:index.revision},
+          name, evidence
+        };
+        const result = assessInterview(turn);
+        transcript[round] = {...turn, ...result};
+        const {criteria} = result;
         node(output,"strong","Local checklist · mentions only");
         for (const [topic,found] of criteria)
           node(output,"p",(found ? "Mentioned · " : "Revisit · ") + topic);
@@ -321,15 +380,17 @@ function mountLearning(index) {
           " (" + edge.confidence + "). Static analysis cannot confirm runtime behavior." :
           "Check the declaration at L" + l.start + " before claiming any runtime behavior.");
         node(output,"small","Keyword matches can miss paraphrases and cannot verify an entire explanation. Your draft stays in this view.");
-        button(output,round ? "New rehearsal" : "Follow-up question",() => {
-          ask(!round);
+        button(output,round ? "Finish interview" : "Follow-up question",() => {
+          if (round) return summary();
+          ask(1);
           task.querySelector("textarea").focus();
         });
+        output.scrollIntoView({block:"nearest"});
       },"ink");
       button(row,"Inspect evidence",() => openFileInViewer(l.path,edge?.start || l.start,edge?.end || l.end));
     }
-    level.onchange = () => ask(false);
-    ask(false);
+    level.onchange = () => ask(0);
+    ask(0);
   }
   function practice(page,l) {
     const level = node(page,"select","","practiceLevel");

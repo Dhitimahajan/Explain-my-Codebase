@@ -79,3 +79,14 @@
 .feedback {padding:12px 15px;border-radius:8px;background:#e6eedf;color:#224b34}
 .feedback.revise {background:#f6ecde;color:#774128}
 @media(forced-colors:active) { .codeMirror {visibility:hidden} .learning .codeLine input {color:CanvasText} }
+
+.interview > label {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.interview label select {width:auto;margin:0;padding:6px}
+.interview h3.interviewer {position:relative;background:#edf1e6;padding:16px 16px 16px 54px;border-radius:3px 14px 14px 14px;font:500 20px/1.4 Georgia}
+.interviewer::before {content:"";position:absolute;left:12px;top:15px;width:30px;height:30px;background:url("/static/codie.svg") center/contain}
+.interview .learnerReply,.interview textarea {padding:14px;background:#f6f2e7;border-radius:14px 3px 14px 14px;white-space:pre-wrap;min-height:88px}
+.interview .learnerReply {margin-left:8%;min-height:0}
+.interview h4 {color:#28513b;margin-top:14px;font-weight:600}
+.interview h4 + p {margin:3px 0 10px}
+.interview summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin:10px 0}
+.interview output button {display:block;margin-top:10px}
