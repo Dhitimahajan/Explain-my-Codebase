@@ -200,13 +200,18 @@ function mountLearning(index) {
     rail.setAttribute("aria-label","Reading order");
     node(rail,"h2","Learning path");
     const topics = [...new Set(lessons.map(l => l.topic))];
+    const compact = node(rail,"select","","modulePicker");
+    compact.setAttribute("aria-label","Learning path");
+    compact.onchange = () => goLesson(Number(compact.value));
     topics.forEach((topic,i) => {
       const readings = lessons.filter(l => l.topic === topic);
       const count = readings.filter(l => study.completed.includes(l.path)).length;
-      const select = button(rail,"",() => {
-        const next = readings.find(l => !study.completed.includes(l.path)) || readings[0];
-        goLesson(lessons.indexOf(next));
-      });
+      const next = readings.find(l => !study.completed.includes(l.path)) || readings[0];
+      const target = lessons.indexOf(next);
+      const option = node(compact,"option",(i+1) + ". " + topic + " (" + count + "/" + readings.length + ")");
+      option.value = target;
+      option.selected = topic === current.topic;
+      const select = button(rail,"",() => goLesson(target));
       select.setAttribute("aria-current",topic === current.topic ? "step" : "false");
       node(select,"span",count === readings.length ? "✓" : String(i+1).padStart(2,"0"));
       const title = node(select,"strong",topic);
@@ -351,7 +356,9 @@ function mountLearning(index) {
       const heading = node(task,"h3","Session summary · 2 of 2");
       heading.tabIndex = -1;
       node(task,"small",level.value + " · Local keyword review. Mentions do not establish technical accuracy.");
-      const criteria = transcript.flatMap(turn => turn.criteria);
+      const criteria = transcript.flatMap((turn,i) => turn.criteria.map(
+        ([term,ok,tip]) => ["Q" + (i+1) + " / " + term,ok,tip]
+      ));
       const strengths = new Set(criteria.filter(c => c[1]).map(c => c[0]));
       const gaps = new Set(criteria.filter(c => !c[1]).map(c => c[0]));
       const tips = new Set(criteria.filter(c => !c[1]).map(c => c[2]));

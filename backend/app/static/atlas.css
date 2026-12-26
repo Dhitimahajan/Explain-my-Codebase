@@ -158,3 +158,22 @@ body:has(#landingView:not(.hidden)) header>div{display:flex;align-items:center;g
 @media(prefers-reduced-motion:no-preference){
   .studio .playbackControls button,.studio .callTimeline button{transition:background-color .16s,border-color .16s,box-shadow .16s}
 }
+
+/* In the embedded studio reserve space for status updates above the tools. */
+.studio #toastContainer {position:static;flex:none;max-height:18vh;overflow:auto;pointer-events:auto}
+.studio #toastContainer .toast {border-radius:0;box-shadow:none;overflow-wrap:anywhere;transform:none}
+.studio #toastContainer button {margin-left:auto;padding:4px 8px;text-decoration:underline}
+.studio[data-page] #repoStatsBar {height:auto;flex-wrap:wrap;white-space:normal;gap:5px;max-height:26vh;overflow:auto}
+.studio #repoStatsBar > div {flex-wrap:wrap;gap:5px 12px;max-width:100%}
+.studio #repoStatsBar > div > * {margin:0;min-width:0}
+.studio #statsRepoName {overflow-wrap:anywhere}
+.repoDetails {display:none}
+@media(max-width:820px) {
+  .studio #repoStatsBar > div:first-child,.studio #repoStatsBar > div:first-child > div:first-child {width:100%}
+  .studio #repoStatsBar > div:first-child > span,
+  .studio #repoStatsBar:not(.expanded) > div:first-child > div:not(:first-child),
+  .studio #repoStatsBar:not(.expanded) #statsLanguages {display:none}
+  .studio #repoStatsBar .repoDetails {display:block;flex:none;margin-left:auto;color:#244a36;padding:6px 8px;border:1px solid #b4c2a9;border-radius:5px}
+  .studio #repoStatsBar.partial:not(.expanded) #statsRepoName:after {content:"Partial coverage";display:block;font:500 12px Inter,sans-serif;color:#804020}
+}
+.studio[data-page] :is(#copilotPanel,.learning) :is(input,textarea)::placeholder {color:#596953;opacity:1}

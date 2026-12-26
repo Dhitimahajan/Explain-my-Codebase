@@ -286,6 +286,9 @@
 .studio[data-page="8"] .markdown-body footer { display:flex; flex-wrap:wrap; align-items:center; gap:3px; }
 .studio[data-page="8"] .markdown-body footer strong { margin-right:auto; font-size:12px; color:#38583d; }
 @media(max-width:560px) {
+  .studio[data-page="8"] #chatMessages .markdown-body :is(pre,pre code) {
+    white-space:pre-wrap; overflow-wrap:anywhere;
+  }
   .threadTools { padding:6px; gap:4px; }
   .studio[data-page="8"] #chatMessages .items-start > div:last-child { max-width:calc(100% - 39px); padding:10px; }
 }

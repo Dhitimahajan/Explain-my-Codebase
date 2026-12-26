@@ -22,11 +22,18 @@
 .learning article p,.studyActions {margin:18px 0}
 .learning blockquote {font:700 23px/1.3 Caveat,cursive;color:#904925;border-left:2px solid #cca178;padding-left:14px}
 .studyActions + .studyActions {padding-top:18px;border-top:1px solid #dedfce}
+.modulePicker {display:none}
+.learning article > code {display:block;overflow-wrap:anywhere}
+.learning :is(button,select,textarea,summary):focus-visible {outline:2px solid #854321;outline-offset:2px}
 @media(max-width:660px) {
   .learning .spread {display:block}
-  .studyRail {display:flex;overflow:auto;padding:8px}
-  .studyRail h2,.studyRail span:after {display:none}
-  .studyRail button {flex:none;width:172px;margin:0}
+  .studyRail {padding:10px 12px;border:0;border-bottom:1px solid #d9decc}
+  .studyRail h2,.studyRail button {display:none}
+  .modulePicker {display:block;width:100%;background:#204732;color:white;padding:10px;border-radius:6px;font-size:14px}
+  .learning .journeyBar {padding:10px 12px;gap:6px}
+  .journeyBar button {padding:8px;font-size:12px;min-height:38px}
+  .journeyBar strong {font-size:13px}
+  .learning article :is(input:not(.codeLine input),textarea,select) {font-size:16px}
 }
 
 .journeyBar strong {font-size:13px}

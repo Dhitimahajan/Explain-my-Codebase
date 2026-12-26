@@ -135,7 +135,14 @@ function showToast(message, type = 'info') {
   const iconName = type === 'error' ? 'alert-circle' : 'check-circle-2';
   toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
   
-  elements.toastContainer.appendChild(toast);
+  if (embedded) {
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Dismiss';
+    close.onclick = () => toast.remove();
+    toast.append(close);
+    elements.toastContainer.replaceChildren(toast);
+  } else elements.toastContainer.appendChild(toast);
   if (window.lucide) lucide.createIcons();
 
   requestAnimationFrame(() => toast.classList.add('show'));
@@ -204,7 +211,23 @@ retryButton.onclick = () => analyzeRepository(lastAnalysis);
 let destination = 6;
 const narrowStudio = matchMedia('(max-width:840px)');
 const embedded = window !== window.parent;
-if (embedded) document.body.classList.add('studio');
+if (embedded) {
+  document.body.classList.add('studio');
+  elements.toastContainer.setAttribute('role', 'status');
+  elements.repoStatsBar.before(elements.toastContainer);
+  const details = document.createElement('button');
+  details.className = 'repoDetails';
+  details.type = 'button';
+  details.setAttribute('aria-controls', 'statsFiles statsLoc statsChunks statsLanguages');
+  details.setAttribute('aria-expanded', 'false');
+  details.textContent = 'Details';
+  details.onclick = () => {
+    const expanded = elements.repoStatsBar.classList.toggle('expanded');
+    details.setAttribute('aria-expanded', String(expanded));
+    details.textContent = expanded ? 'Hide details' : 'Details';
+  };
+  elements.repoStatsBar.firstElementChild.firstElementChild.append(details);
+}
 const composerHome=elements.chatForm.parentElement;
 function positionComposer(visible){
   if(!embedded)return;
@@ -226,6 +249,8 @@ function compactPanels(view) {
 }
 narrowStudio.addEventListener('change', () => {
   if (!embedded) return;
+  // Reopening Learning Lab would discard the current exercise or interview draft.
+  if (destination === 9) return positionComposer(false);
   if (narrowStudio.matches) compactPanels(destination);
   else showDestination();
 });
@@ -384,6 +409,7 @@ async function analyzeRepository(params, cache) {
     elements.statsLoc.textContent = `${data.total_loc.toLocaleString()} LOC`;
     const limits = data.architecture.index?.limits || [];
     elements.statsChunks.textContent = `${data.total_chunks} chunks` + (limits.length ? ' · Partial coverage' : '');
+    elements.repoStatsBar.classList.toggle('partial', Boolean(limits.length));
     elements.statsChunks.title = limits.length ? 'Limits reached for ' + limits.join(', ') : '';
 
     // Render Languages
