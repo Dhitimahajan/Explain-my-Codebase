@@ -25,3 +25,14 @@ const expanded = studio.itinerary({...index, files:[...index.files,second],
   symbols:[...index.symbols,{...index.symbols[1],path:second.path}]},{experience:"Intermediate"});
 assert.equal(expanded.filter(l => l.topic === "Interface composition").length,2);
 console.log("Concept grouping and exact source links passed");
+
+const first = {...path[0],start:2};
+const easy = studio.exercises(first,index,"Beginner");
+const hard = studio.exercises(first,index,"Advanced");
+assert.equal(easy[0].options.length,2);
+assert.equal(hard[0].options,undefined);
+assert.equal(easy[0].id,hard[0].id);
+assert.ok(hard.at(-1).accepts("return 4 * x"));
+assert.ok(!hard.at(-1).accepts("return x * 4; run()"));
+assert.equal(easy.at(-1).id,studio.exercises({...first,path:"other.py"},index).at(-1).id);
+console.log("Difficulty, retry identity and non-executing coding checks passed");
