@@ -1,5 +1,5 @@
 // Exact source facts and small reference exercises. No evaluation of input.
-function exercises(lesson, index) {
+function exercises(lesson, index, difficulty = "Intermediate") {
   const {file, path, dependency, symbol} = lesson;
   const questions = [];
   function choice(topic, question, correct, alternatives, hint, explanation) {
@@ -39,5 +39,54 @@ function exercises(lesson, index) {
       hints:["Start with return, followed by a space.","Use x and the multiplier with a single star."],
       explanation:"Multiplication scales x. This checks the requested expression shape only."}
   );
+  for (const item of questions) {
+    // A repeated educational example is the same task even in another module.
+    const source = item.example ? item.topic === "Find the bug" ? "index" : n :
+      item.topic === "Architecture" ? "static" : path;
+    item.id = item.topic + "/" + source;
+    if (item.options && difficulty === "Beginner") {
+      item.options = item.options.filter(opt => opt === item.correct || opt === item.options.find(v => v !== item.correct));
+    }
+    if (difficulty === "Advanced" && item.options && item.topic !== "Architecture") {
+      delete item.options;
+      item.question += item.topic === "Dependencies" ? " Enter the exact path." : " Enter the indexed label.";
+    }
+  }
   return questions;
+}
+
+// A plain text control owns selection and IME. Highlight tokens via text nodes.
+function codeEditor(host, code) {
+  const editor = document.createElement("div");
+  editor.className = "codeEditor";
+  host.append(editor);
+  function line(n) {
+    const row = document.createElement("div");
+    row.className = "codeLine";
+    row.dataset.number = n;
+    editor.append(row);
+    return row;
+  }
+  function paint(target, value) {
+    target.replaceChildren();
+    for (const part of value.split(/(\b(?:return|def|if|else|True|False|None)\b|\b\d+\b|[+*=/-])/g)) {
+      const span = document.createElement("span");
+      span.className = /^\d+$/.test(part) ? "number" : /^(return|def|if|else|True|False|None)$/.test(part) ? "keyword" : "";
+      span.textContent = part;
+      target.append(span);
+    }
+  }
+  paint(line(1),code.split("\n")[0]);
+  const row = line(2);
+  const mirror = document.createElement("div");
+  mirror.className = "codeMirror";
+  mirror.setAttribute("aria-hidden","true");
+  const input = document.createElement("input");
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.placeholder = "return …";
+  input.oninput = () => { paint(mirror,input.value); input.onscroll(); };
+  input.onscroll = () => { mirror.scrollLeft = input.scrollLeft; };
+  row.append(mirror,input);
+  return input;
 }

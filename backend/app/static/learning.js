@@ -332,21 +332,37 @@ function mountLearning(index) {
     ask(false);
   }
   function practice(page,l) {
-    const items = exercises(l,index);
+    const level = node(page,"select","","practiceLevel");
+    level.setAttribute("aria-label","Practice difficulty");
+    for (const label of ["Beginner","Intermediate","Advanced"]) level.add(new Option(label,label));
+    level.value = l.level || "Intermediate";
+    let items = exercises(l,index,level.value);
     const session = new Map();
+    level.onchange = () => {
+      items = exercises(l,index,level.value);
+      session.clear();
+      display(0);
+    };
+    const meter = node(page,"progress","","questionMeter");
+    meter.setAttribute("aria-label","Question position");
     const score = node(page,"p","","scoreLine");
     const task = node(page,"div","","exercise");
     function display(i) {
       task.replaceChildren();
       const item = items[i];
+      meter.max = items.length;
+      meter.value = i+1;
+      const prior = study.attempts.find(a => a.question === item.id);
+      if (prior) node(task,"small","Review only · first response saved");
       score.textContent = "Question " + (i+1) + " of " + items.length + " · " +
         [...session.values()].filter(Boolean).length + " correct / " + session.size + " attempted";
       node(task,"small",item.topic + (item.example ? " · Educational example · Python" :
         item.topic === "Architecture" ? " · Concept check" : " · Repository evidence"));
       const prompt = node(task,"h3",item.question);
       prompt.tabIndex = -1;
-      if (item.code) node(task,"pre",item.code);
-      const input = node(task,item.options ? "select" : "input","");
+      const coding = item.topic === "Write code";
+      if (item.code && !coding) node(task,"pre",item.code);
+      const input = coding ? codeEditor(task, item.code) : node(task,item.options ? "select" : "input","");
       input.setAttribute("aria-label","Your answer");
       if (item.options) {
         input.add(new Option("Choose an answer",""));
@@ -360,15 +376,22 @@ function mountLearning(index) {
         const value = input.value.trim();
         if (!value) { feedback.textContent = "Enter an answer first."; return; }
         const correct = item.accepts ? item.accepts(value) : value === item.correct;
-        const result = {path:l.path, topic:item.topic, correct, at:Date.now()};
+        const result = {path:l.path, topic:item.topic, correct, at:Date.now(),
+          question:item.id, difficulty:level.value, hints};
         check.disabled = input.disabled = true;
-        if (!await save({attempts:[...study.attempts.slice(-199),result]})) {
+        if (!prior && !await save({attempts:[...study.attempts.slice(-199),result]})) {
           check.disabled = input.disabled = false;
           return;
         }
-        session.set(i,correct);
+        if (!session.has(i)) session.set(i,correct);
+        feedback.className = correct ? "feedback positive" : "feedback revise";
         hint.disabled = true;
         feedback.textContent = (correct ? "Correct. " : "Review this. Answer · " + item.correct + ". ") + item.explanation;
+        if (!correct) {
+          feedback.textContent += " Revisit " + l.topic + " or try again without changing your first score.";
+          button(row,"Retry question",() => { display(i); task.querySelector("[aria-label='Your answer']").focus(); });
+          button(row,"Review lesson",() => { tab = "Tour"; goLesson(selected); });
+        }
         score.textContent = [...session.values()].filter(Boolean).length + " correct / " + session.size + " attempted";
         const next = button(row,i+1 < items.length ? "Next question" : "Practice again",() => {
           if (i+1 === items.length) session.clear();
@@ -378,10 +401,10 @@ function mountLearning(index) {
         next.focus();
       },"ink");
       const hint = button(row,"Hint",() => {
-        feedback.textContent = item.hints[hints++];
+        feedback.textContent = "Hint " + (hints+1) + " of 2 · " + item.hints[hints++];
         hint.disabled = hints === item.hints.length;
       });
-      input.onkeydown = event => { if (event.key === "Enter" && !item.options) check.click(); };
+      input.onkeydown = event => { if (event.key === "Enter" && !item.options) { event.preventDefault(); check.click(); } };
     }
     display(0);
   }

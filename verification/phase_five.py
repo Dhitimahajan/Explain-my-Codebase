@@ -38,18 +38,33 @@ def check(page, frame, shots):
     root.locator("nav button").first.press("Enter")
     expect(root.locator("article h2")).to_be_focused()
     click("Practice")
+    difficulty = root.get_by_label("Practice difficulty")
+    difficulty.select_option("Beginner")
+    expect(root.get_by_label("Your answer").locator("option")).to_have_count(3)
+    difficulty.select_option("Advanced")
+    expect(root.locator("input[aria-label='Your answer']")).to_be_visible()
+    difficulty.select_option("Intermediate")
     answer = root.get_by_label("Your answer")
     for i, value in enumerate(["Python", "function", "service.py", "Measured execution time", "6", "-", "return x * 4"]):
         if i < 4:
             answer.select_option(label=value)
         else:
             answer.fill(value)
+        if i == 6:
+            expect(root.locator(".codeMirror .keyword")).to_have_text("return")
+            expect(root.locator(".codeLine")).to_have_count(2)
         click("Hint")
+        expect(root.get_by_role("status").last).to_contain_text("Hint 1")
         click("Hint")
         click("Check answer")
         expect(root.get_by_role("status").last).to_contain_text("Review this" if i == 3 else "Correct.")
         if i == 3:
             expect(root).to_contain_text("without executing")
+            click("Retry question")
+            answer.select_option(label="A source relationship")
+            click("Check answer")
+            expect(root).to_contain_text("Correct.")
+            expect(root).to_contain_text("Review only")
         if i < 6:
             click("Next question")
     expect(root).to_contain_text("6 correct / 7 attempted")

@@ -61,3 +61,21 @@
 .learning .lessonSteps {justify-content:space-between}
 .learning article {padding:clamp(16px,2.6vw,34px)}
 .learning article p,.learning .studyActions {margin-block:12px}
+
+.learning .practiceLevel {background:#fffcf4;border:1px solid #94a591;border-radius:6px;padding:7px;color:#294430;margin:12px 12px 0 0}
+.questionMeter {width:min(140px,40%);height:8px;accent-color:#25543a}
+.codeEditor {border:1px solid #a8b59d;border-radius:9px;background:#f2f3e8;overflow:hidden;margin:15px 0}
+.codeLine {position:relative;font:14px/2 "JetBrains Mono",monospace;color:#18382a;padding:5px 10px 5px 46px;white-space:pre}
+.codeLine:before {content:attr(data-number);position:absolute;left:0;width:34px;text-align:center;border-right:1px solid #c5cdb8;color:#596651}
+.codeLine:last-child {background:#e5ecdc;padding-left:60px}
+.codeLine .keyword {color:#813662;font-weight:600}
+.codeLine .number {color:#864322}
+.codeMirror,.learning .codeLine input {font:inherit;letter-spacing:normal;line-height:28px;white-space:pre;height:28px;overflow:hidden}
+.learning .codeLine input {position:absolute;inset:5px 10px 5px 60px;width:calc(100% - 70px);color:transparent;caret-color:#18382a;background:transparent;padding:0;margin:0;border:0;border-radius:0}
+.codeLine:focus-within {outline:2px solid #965235;outline-offset:-2px}
+.learning .codeLine input:focus {outline:none}
+.learning .codeLine input::placeholder {color:#596651}
+.learning .codeLine input::selection {background:#94b6a1aa}
+.feedback {padding:12px 15px;border-radius:8px;background:#e6eedf;color:#224b34}
+.feedback.revise {background:#f6ecde;color:#774128}
+@media(forced-colors:active) { .codeMirror {visibility:hidden} .learning .codeLine input {color:CanvasText} }

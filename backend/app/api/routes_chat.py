@@ -35,6 +35,9 @@ def erase_preferences(owner: str = Depends(current_user)):
 
 
 class Attempt(BaseModel):
+    question: str | None = Field(None, max_length=1200)
+    difficulty: Literal["Beginner", "Intermediate", "Advanced"] | None = None
+    hints: int | None = Field(None, ge=0, le=2)
     path: str = Field(max_length=1024)
     topic: str = Field(max_length=64)
     correct: bool
