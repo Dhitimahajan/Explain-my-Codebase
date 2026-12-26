@@ -3,6 +3,48 @@ import argparse
 from phase_four import main, expect
 
 
+def survey(page, frame, shots, area, *, chat=False, anchor=None):
+    """Exercise the real responsive layout at normal zoom in both documents."""
+    previous = page.viewport_size
+    panel = frame.locator("#copilotPanel" if chat else ".learning")
+    stats = frame.locator("#repoStatsBar")
+    expect(frame.locator("#toastContainer .toast")).to_have_count(0, timeout=12000)
+    for width in (1440, 1280, 1024, 768, 390, 320):
+        page.set_viewport_size({"width": width, "height": 1050 if width >= 1024 else 900})
+        page.evaluate("window.scrollTo(0,0)")
+        expect(panel).to_be_visible()
+        if not chat:
+            panel.evaluate("e => e.scrollTop=0")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (area, width)
+        for region in [frame.locator("body"), stats, panel,
+                       frame.locator("#chatMessages" if chat else ".learning article")]:
+            assert region.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), (area, width, region)
+        clipped = panel.locator("button:visible,select:visible,textarea:visible,input:visible").evaluate_all(
+            """items=>items.filter(e=>{
+                const r=e.getBoundingClientRect();
+                return r.left < -1 || r.right > innerWidth+1;
+            }).map(e=>e.getAttribute("aria-label") || e.textContent.slice(0,32))""")
+        assert not clipped, (area,width,clipped)
+        if chat and width <= 390:
+            assert panel.locator(".markdown-body pre").evaluate_all(
+                "blocks=>blocks.every(e=>e.scrollWidth<=e.clientWidth+1)"), (area,width)
+        if width in (390,1440):
+            if chat:
+                panel.locator(".markdown-body").last.evaluate("""e=>{
+                    const p=e.closest('#chatMessages');
+                    p.scrollTop+=e.getBoundingClientRect().top-p.getBoundingClientRect().top-12;
+                }""")
+            if anchor and width == 390:
+                panel.locator(anchor).first.evaluate("""e=>{
+                    const p=e.closest('.learning');
+                    p.scrollTop=e.getBoundingClientRect().top-p.getBoundingClientRect().top-10;
+                }""")
+            page.wait_for_timeout(250)
+            page.screenshot(path=shots/f"51-{area}-{width}.png")
+    page.set_viewport_size(previous)
+    print("Six widths passed", area, flush=True)
+
+
 def check(page, frame, shots):
     def nav(label):
         page.locator("aside").get_by_text(label, exact=True).click()
@@ -27,6 +69,7 @@ def check(page, frame, shots):
     click("Mark understood")
     expect(root).to_contain_text("1 /")
     page.screenshot(path=shots/"journey.png")
+    survey(page, frame, shots, "concepts")
     click("Read source")
     expect(frame.locator(".cited-lines")).to_be_visible()
     nav("Learning lab")
@@ -69,6 +112,8 @@ def check(page, frame, shots):
             click("Next question")
     expect(root).to_contain_text("6 correct / 7 attempted")
     page.screenshot(path=shots/"practice.png")
+    survey(page, frame, shots, "practice", anchor=".exercise")
+    expect(answer).to_have_value("return x * 4")
     click("Interview")
     level = root.get_by_label("Interview difficulty")
     for label in ("Beginner", "Intermediate", "Advanced"):
@@ -82,6 +127,9 @@ def check(page, frame, shots):
     click("Review answer")
     expect(root.locator("output")).not_to_contain_text("Revisit")
     page.screenshot(path=shots/"interview.png")
+    survey(page, frame, shots, "interview", anchor=".exercise")
+    expect(level).to_have_value("Advanced")
+    expect(draft).to_have_value("start calls run in service.py. Check this with a test.")
     click("Follow-up question")
     expect(root.locator("h3")).to_contain_text("at L1")
     expect(draft).to_be_focused()
@@ -93,13 +141,19 @@ def check(page, frame, shots):
     expect(root).to_contain_text("Next revision")
     expect(root).to_contain_text("Explain why")
     page.screenshot(path=shots/"interview-summary.png")
+    survey(page, frame, shots, "summary", anchor=".exercise")
     click("New rehearsal")
     expect(root).to_contain_text("Question 1 of 2")
     click("Tour")
     click("Ask about this")
     frame.locator("#chatInput").press("Enter")
+    expect(frame.locator(".citation-link").first).to_be_visible()
+    survey(page, frame, shots, "codie", chat=True)
     click("Save to journal")
     expect(frame.locator("#toastContainer")).to_contain_text("Saved to Learning Lab journal")
+    assert frame.locator("#toastContainer").evaluate("""e=>e.getBoundingClientRect().bottom <=
+        document.querySelector('#repoStatsBar').getBoundingClientRect().top""")
+    frame.get_by_role("button",name="Dismiss",exact=True).click()
     nav("Learning lab")
     click("Journal")
     expect(root.locator(".journalEntry")).to_contain_text("Explanation")
@@ -109,6 +163,7 @@ def check(page, frame, shots):
     root.get_by_label("Concept or personal note").fill("A static path is a candidate")
     click("Save note")
     expect(root.locator(".journalEntry")).to_contain_text("static path")
+    survey(page, frame, shots, "journal")
     click("Bookmark source")
     expect(root.locator(".journalEntry")).to_have_count(2)
     click("Mastery")
@@ -117,6 +172,7 @@ def check(page, frame, shots):
     expect(root.locator(".topic").first).to_contain_text("Insufficient evidence")
     expect(root.locator(".topic").first).to_contain_text("1 guided")
     page.screenshot(path=shots/"mastery.png")
+    survey(page, frame, shots, "mastery", anchor=".studyMetrics")
     nav("Dashboard")
     expect(page.locator(".studyRecap")).to_contain_text("6 of 7")
     page.get_by_text("Open focus timer", exact=True).click()
@@ -136,6 +192,25 @@ def check(page, frame, shots):
         page.set_viewport_size({"width": width, "height": 880})
         assert root.evaluate("e=>e.scrollWidth<=e.clientWidth"), width
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
+    # Stress the source label without creating a path beyond Windows filesystem limits.
+    assert root.locator("article > code").evaluate("""e=>{
+        const text=e.textContent;
+        try {
+            e.textContent="src/"+"veryLongIdentifier".repeat(10)+".tsx";
+            return e.scrollWidth <= e.clientWidth && e.parentElement.scrollWidth <= e.parentElement.clientWidth;
+        } finally { e.textContent=text; }
+    }""")
+    expect(frame.locator("header #chatForm")).to_have_count(0)
+    details = frame.locator(".repoDetails")
+    details.press("Enter")
+    expect(frame.locator("#statsFiles")).to_be_visible()
+    expect(frame.locator("#statsLanguages")).to_be_visible()
+    details.press("Space")
+    expect(frame.locator("#statsFiles")).to_be_hidden()
+    picker = root.get_by_label("Learning path", exact=True)
+    picker.select_option(index=0)
+    expect(root.locator("article h2")).to_have_text("Program entry")
+    expect(root.locator("article h2")).to_be_focused()
     page.screenshot(path=shots/"journey-mobile.png")
     print("Journey, source, Copilot, reload, keyboard and responsive checks passed")
 
@@ -151,6 +226,7 @@ def actual(page, frame, shots, slug):
     expect(root.locator("article h2")).to_be_visible(timeout=15000)
     print(slug, root.locator("article code").inner_text(), root.locator("nav button").count(), flush=True)
     page.screenshot(path=shots/(tag+"-learning.png"))
+    survey(page, frame, shots, tag+"-concepts")
     click("Practice")
     expect(root.get_by_label("Your answer")).to_be_visible()
     click("Tour")
@@ -160,6 +236,7 @@ def actual(page, frame, shots, slug):
     expect(frame.locator(".citation-link").first).to_contain_text(path, timeout=20000)
     expect(frame.locator("#chatMessages")).to_contain_text("Local source analysis")
     page.screenshot(path=shots/(tag+"-copilot.png"))
+    survey(page, frame, shots, tag+"-codie", chat=True)
     frame.locator(".citation-link").first.click()
     expect(frame.locator(".cited-lines")).to_be_visible(timeout=15000)
     print("Live public source, simulated identity and local citation navigation passed",slug)
