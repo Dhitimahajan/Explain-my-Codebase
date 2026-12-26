@@ -4,6 +4,7 @@ function mountCompanion(panel) {
   launch.setAttribute("aria-haspopup", "dialog");
   launch.setAttribute("aria-label", "Personalize assistant");
   panel.querySelector("div span").replaceWith(launch);
+  launch.previousElementSibling.classList.add("codieGlyph");
   const dialog = document.createElement("dialog");
   dialog.className = "companionSheet";
   dialog.setAttribute("aria-labelledby", "companionTitle");
@@ -11,8 +12,9 @@ function mountCompanion(panel) {
     <small>Codebase Copilot</small><h2 id="companionTitle">Your companion</h2>
     <label>Assistant name<input name="name" maxlength="32" placeholder="Codie" autocomplete="off"></label>
     <label>Communication<select name="tone">
-    <option>Adaptive</option><option>Professional</option><option>Casual</option>
+    <option value="Adaptive">Automatic · match my tone</option><option>Professional</option><option>Casual</option>
     <option>Beginner-friendly</option><option>Humorous</option><option>Gen Z</option><option>Hinglish</option></select></label>
+    <p>Automatic follows your wording when a model is connected. Choose a style above to override it.</p>
     <label>Teaching style<select name="style"><option>Balanced</option><option>Hint first</option>
     <option>Direct</option><option>Step by step</option></select></label>
     <details><summary>Private learning memory</summary>
@@ -39,7 +41,10 @@ function mountCompanion(panel) {
     if (mode) mode.value = p.enabled && p.experience !== "Workspace" ? p.experience :
       (["Beginner","Intermediate","Advanced"].includes(state.level) ? state.level : "Intermediate");
     if (p.enabled === false) p = {name:"Codie"};
-    launch.textContent = p.name + "  ·  Personalize";
+    launch.textContent = p.name;
+    const settings = document.createElement("small");
+    settings.textContent = "Personalize";
+    launch.append(settings);
     elements.chatInput.dataset.prompt = elements.chatInput.placeholder = "Ask " + p.name + " about this codebase…";
   }
   const url = "/api/chat/preferences";

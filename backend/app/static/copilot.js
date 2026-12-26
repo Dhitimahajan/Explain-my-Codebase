@@ -56,12 +56,29 @@ function mountCopilot(index) {
   }
   function show(on) {
     evidence.hidden = !on;
+    toggle.textContent = on ? "Hide evidence" : "Evidence";
+    if (narrowStudio.matches) panel.inert = on;
+    else panel.inert = false;
     toggle.setAttribute("aria-expanded", on);
   }
-  toggle.onclick = () => show(evidence.hidden);
+  evidence.id = "sourceEvidence";
+  evidence.setAttribute("aria-label", "Source evidence");
+  toggle.setAttribute("aria-controls", evidence.id);
+  function closeEvidence() {
+    show(false);
+    toggle.focus();
+  }
+  function expandEvidence() {
+    show(true);
+    if (narrowStudio.matches) evidence.querySelector(".paneClose")?.focus();
+  }
+  toggle.onclick = () => evidence.hidden ? expandEvidence() : closeEvidence();
+  evidence.onkeydown = e => { if (e.key === "Escape") closeEvidence(); };
+  const compact = () => show(!narrowStudio.matches);
+  narrowStudio.addEventListener("change", compact);
   function proof(data) {
     evidence.replaceChildren();
-    action(evidence, "Close", () => show(false)).className = "paneClose";
+    action(evidence, "Close", closeEvidence).className = "paneClose";
     text(evidence, "h3", "Source evidence");
     if (!data?.citations.length) {
       text(
@@ -192,13 +209,14 @@ function mountCopilot(index) {
         });
       }
     }
-    const foot = text(body, "footer", data.provider);
+    const foot = text(body, "footer", "");
+    text(foot, "strong", data.provider === "Local source analysis" ? data.provider : "Model · " + data.provider);
     if (data.citations.length) action(foot, "Save to journal", () => learning?.clip(data));
     action(foot, "Copy answer", () => copyStudio(data.answer));
     if (data.citations.length)
       action(foot, "Inspect evidence", () => {
         proof(data);
-        show(true);
+        expandEvidence();
       });
     proof(data);
     messages.scrollTop = messages.scrollHeight;
@@ -207,9 +225,12 @@ function mountCopilot(index) {
     history.replaceChildren();
     for (const id of new Set([key, ...Object.keys(threads).reverse()])) {
       const title = threads[id]?.[0]?.query || "New conversation";
-      history.add(new Option(title.slice(0, 45), id));
+      const option = new Option(title.length > 54 ? title.slice(0, 54) + "…" : title, id);
+      option.title = title;
+      history.add(option);
     }
     history.value = key;
+    history.title = history.selectedOptions[0]?.title || "New conversation";
     document.getElementById("suggestedQuestionsContainer").hidden =
       !!threads[key]?.length;
   }
@@ -340,6 +361,8 @@ function mountCopilot(index) {
     clear,
     dispose() {
       controller?.abort();
+      panel.inert = false;
+      narrowStudio.removeEventListener("change", compact);
       disposeCompanion();
       controls.remove();
       evidence.remove();
