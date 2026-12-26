@@ -1,3 +1,28 @@
+// Group indexed evidence for study, without claiming these are runtime boundaries.
+const concepts = [
+  ["Program entry", /(^|\/)(main|run|__main__|server)\.(py|go|rs|java|js|ts)$/i,
+    "Imports and function calls", "Separate declarations from code that might run at startup."],
+  ["Identity & access", /(^|[\/_.-])(auth|oauth|login|session|permissions?|identity|password)/i,
+    "Requests and credentials", "Locate identity checks and distinguish sign-in from permission checks."],
+  ["Data persistence", /(^|[\/_.-])(db|store|sqlite|storage|persist|database|schema|migrations?)([\/_.-]|$)/i,
+    "Records and keys", "Find where state is read or saved. Check how records are identified."],
+  ["Repository intelligence", /(^|[\/_.-])(ingester|intelligence|evidence|chunker|grounding|vector_store|retrieval)/i,
+    "Collections and indexing", "Follow a transformation from source text to searchable evidence."],
+  ["API boundaries", /(^|[\/_.-])(api|routes?|controllers?|endpoints?|http|client)([\/_.-]|$)/i,
+    "Parameters and return values", "Trace one input across a boundary and identify the expected result."],
+  ["Interface composition", /(^|\/)(frontend|web|components?|views?|pages?)(\/|$)|\.(tsx|jsx|vue|svelte)$/i,
+    "Events and state", "Identify a view or event handler and follow its dependencies."],
+  ["Verification", /(^|[\/_.-])(tests?|spec|fixtures?)([\/_.-]|$)/i,
+    "Inputs and assertions", "Find the behavior a check describes. A test file alone cannot establish that it passes."],
+  ["Public interfaces", /(^|\/)(index|__init__)\./i,
+    "Imports and exports", "Compare local definitions with the names exposed to other files."],
+];
+function classify(file, sites) {
+  return concepts.find(([, pattern]) => pattern.test(file.path)) ||
+    (sites.some(e => e.target)
+      ? ["Module dependencies", null, "Imports and names", "Trace how one module references another."]
+      : ["Source structure", null, "Language syntax", "Identify declarations and the boundaries of their scope."]);
+}
 // The learning journey uses the same immutable source locations as Explorer.
 function itinerary(index, prefs) {
   const known = new Set((prefs.languages || "").toLowerCase().split(/[,;\s]+/));
@@ -16,25 +41,31 @@ function itinerary(index, prefs) {
   const candidates = index.files.filter(f => f.lines && !/^(license|copying)/i.test(f.path.split("/").pop()));
   const code = candidates.filter(f => weights.has(f.path) || index.symbols.some(s => s.path === f.path));
   const files = (code.length ? code : candidates).sort((a,b) => score(b)-score(a));
-  const order = new Set();
-  for (const file of files) {
-    order.add(file);
-    for (const edge of index.edges.filter(e => e.path === file.path && e.target).slice(0,3)) {
-      const target = files.find(f => f.path === edge.target);
-      if (target) order.add(target);
-    }
-    if (order.size >= count) break;
+  const grouped = new Map();
+  const edges = new Map();
+  for (const edge of index.edges) {
+    if (!edges.has(edge.path)) edges.set(edge.path, []);
+    edges.get(edge.path).push(edge);
   }
-  return [...order].slice(0,count).map(file => {
+  for (const file of files) {
+    const topic = classify(file, edges.get(file.path) || [])[0];
+    if (!grouped.has(topic)) grouped.set(topic, []);
+    grouped.get(topic).push(file);
+  }
+  // Cover each available concept before assigning further readings.
+  const groups = [...grouped.values()].slice(0,count);
+  const ordered = groups.flatMap(group => group.slice(0, Math.max(2, Math.min(4, Math.ceil(count / groups.length)))));
+  return ordered.map(file => {
     const path = file.path;
-    const sites = index.edges.filter(e => e.path === path);
+    const sites = edges.get(path) || [];
+    const [topic, , required, objective] = classify(file,sites);
     const call = sites.find(e => e.kind === "call" && e.caller);
     const symbol = index.symbols.find(s => s.path === path && s.name === call?.caller)
       || index.symbols.find(s => s.path === path);
     const dependency = sites.find(e => e.target && e.target !== path);
     const framework = sites.find(e => e.kind === "import" && /react|vue|fastapi|flask|django|express|click|svelte|angular/i.test(e.name));
     const prerequisite = known.has(file.language.toLowerCase()) ? "Review imports and scope" : "Read " + file.language + " syntax first";
-    return {path, file, symbol, call, dependency, framework, prerequisite, level,
+    return {topic, required, objective, path, file, symbol, call, dependency, framework, prerequisite, level,
       entry:entry.test(path), start:symbol?.start || 1, end:symbol?.end || Math.min(12,file.lines)};
   });
 }
@@ -125,21 +156,24 @@ function mountLearning(index) {
     const spread = node(root,"div","","spread");
     const rail = node(spread,"nav","","studyRail");
     rail.setAttribute("aria-label","Reading order");
-    node(rail,"h2","Reading path");
-    lessons.forEach((lesson,i) => {
+    node(rail,"h2","Learning path");
+    const topics = [...new Set(lessons.map(l => l.topic))];
+    topics.forEach((topic,i) => {
+      const readings = lessons.filter(l => l.topic === topic);
+      const count = readings.filter(l => study.completed.includes(l.path)).length;
       const select = button(rail,"",() => {
-        selected = i;
-        render();
-        root.querySelector("article h2").focus();
+        const next = readings.find(l => !study.completed.includes(l.path)) || readings[0];
+        goLesson(lessons.indexOf(next));
       });
-      select.setAttribute("aria-current",i === selected ? "step" : "false");
-      node(select,"span",study.completed.includes(lesson.path) ? "✓" : String(i+1).padStart(2,"0"));
-      const title = node(select,"strong",lesson.path.split("/").pop());
-      node(title,"small",lesson.file.language + (study.review.includes(lesson.path) ? " · revisit" : ""));
+      select.setAttribute("aria-current",topic === current.topic ? "step" : "false");
+      node(select,"span",count === readings.length ? "✓" : String(i+1).padStart(2,"0"));
+      const title = node(select,"strong",topic);
+      node(title,"small",count + " of " + readings.length + " studied" +
+        (readings.some(l => study.review.includes(l.path)) ? " · revisit" : ""));
     });
     const page = node(spread,"article","");
-    node(page,"small",current.file.category + "  /  " + current.file.language);
-    node(page,"h2",current.symbol?.name || current.path.split("/").pop()).tabIndex = -1;
+    node(page,"small","Module " + (topics.indexOf(current.topic)+1) + " / " + topics.length + "   ·   " + current.file.language);
+    node(page,"h2",current.topic).tabIndex = -1;
     node(page,"code",current.path + " · L" + current.start + "–" + current.end);
     if (tab === "Practice") practice(page,current);
     else if (tab === "Interview") interview(page,current);
@@ -351,10 +385,28 @@ function mountLearning(index) {
     }
     display(0);
   }
+  function goLesson(i) {
+    selected = i;
+    render();
+    root.querySelector("article h2").focus();
+  }
   function tour(page, l) {
-    const folder = l.path.includes("/") ? l.path.slice(0,l.path.lastIndexOf("/")) : "the repository root";
-    node(page,"p",l.prerequisite + ". " + (l.entry ? "The filename suggests a possible entry point. Verify how it starts. " : "") +
-      "In " + folder + ", " + (l.symbol ? "inspect the " + l.symbol.kind + " " + l.symbol.name : "read the opening lines") + ".");
+    const readings = lessons.filter(item => item.topic === l.topic);
+    node(page,"p","Prerequisites · " + l.required + ". " + l.prerequisite + ".", "prerequisites");
+    node(page,"p",l.objective,"objective");
+    const list = node(page,"div","","readings");
+    node(list,"small","Source lessons · suggested by indexed paths and relationships");
+    for (const reading of readings) {
+      const buttonEl = button(list,reading.path,() => goLesson(lessons.indexOf(reading)));
+      buttonEl.setAttribute("aria-pressed", String(l === reading));
+    }
+    const source = l.symbol
+      ? "The index identifies " + l.symbol.name + " as a " + l.symbol.kind + " at L" + l.start +
+        " (" + l.symbol.confidence + ")."
+      : "Begin with the first " + l.end + " lines. No declaration was resolved here.";
+    node(page,"p",source + (l.entry ? " Its filename suggests a possible entry point. Verify startup in source." : ""));
+    if (l.call) node(page,"p","At L" + l.call.start + ", the index records " + l.call.caller +
+      " → " + l.call.name + " (" + l.call.confidence + "). A call site shows a possible handoff, not a runtime trace.");
     if (l.framework) node(page,"p","Framework clue · inspect the import of " + l.framework.name + " at line " + l.framework.start + ".");
     if (l.dependency) node(page,"p","Follow the " + l.dependency.kind + " at line " + l.dependency.start + " to " + l.dependency.target + " (" + l.dependency.confidence + ").");
     node(page,"blockquote",l.level === "Advanced" ? "Which assumption would break if this interface changed?" :
@@ -379,6 +431,11 @@ function mountLearning(index) {
       });
       b.setAttribute("aria-pressed",String(active));
     }
+    const steps = node(page,"div","","studyActions lessonSteps");
+    if (selected) button(steps,"← Previous lesson",() => goLesson(selected-1));
+    const next = lessons[selected+1];
+    if (next) button(steps,next.topic === l.topic ? "Next lesson →" : "Next module →",() => goLesson(selected+1),"ink");
+    else button(steps,"Review progress",() => { tab = "Mastery"; goLesson(selected); });
   }
   return {open, clip, dispose:() => root.remove()};
 }

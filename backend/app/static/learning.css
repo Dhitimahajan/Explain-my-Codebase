@@ -53,3 +53,11 @@
 .learning .topic {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 .topic progress {max-width:100%;width:30%;margin-left:auto;accent-color:#325c44}
 .learning .topic + small {color:#904925;margin-bottom:12px}
+
+.learning article .objective {font:500 19px/1.4 Georgia;color:#143e2b;margin:12px 0}
+.learning article .prerequisites {font-size:13px;color:#465e4b;margin-bottom:8px}
+.learning .readings {border-block:1px solid #dde1d2;padding:12px 0}
+.learning .readings button {font:12px/1.5 "JetBrains Mono",monospace;max-width:100%;padding:6px 10px;margin:6px 6px 0 0}
+.learning .lessonSteps {justify-content:space-between}
+.learning article {padding:clamp(16px,2.6vw,34px)}
+.learning article p,.learning .studyActions {margin-block:12px}
