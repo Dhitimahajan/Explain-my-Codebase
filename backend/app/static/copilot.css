@@ -277,9 +277,9 @@
 .threadResults button + button { border-top:1px solid #dee2d4; }
 .studio[data-page="8"] #chatMessages > div { max-width:860px; margin:0 auto 20px; }
 .studio[data-page="8"] #chatMessages .markdown-body { font-size:15px; line-height:1.7; }
-.studio[data-page="8"] .markdown-body pre {
+.studio[data-page="8"] #chatMessages .markdown-body pre {
   font:13px/1.75 "JetBrains Mono",monospace;
-  background:#f0f3e9; color:#213a2b; padding:14px; border:1px solid #d6ddce;
+  background-color:#f0f3e9 !important; color:#213a2b; padding:14px; border:1px solid #d6ddce;
   border-left:3px solid #688669; white-space:pre; overflow:auto;
 }
 .studio[data-page="8"] .markdown-body pre code { font:inherit; background:none; color:inherit; text-shadow:none; }

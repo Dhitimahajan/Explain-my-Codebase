@@ -247,6 +247,9 @@ def main(learning_check=None, public_repo=None):
         expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3",timeout=15000)
         expect(frame.locator(".evidencePane")).to_contain_text("return read()")
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        code = frame.locator("#chatMessages pre code").first
+        expect(code).to_have_css("color", "rgb(33, 58, 43)")
+        expect(frame.locator("#chatMessages pre").first).to_have_css("background-color", "rgb(240, 243, 233)")
         toggle = frame.get_by_role("button", name="Hide evidence", exact=True)
         before = frame.locator("#copilotPanel").bounding_box()["width"]
         toggle.press("Enter")
