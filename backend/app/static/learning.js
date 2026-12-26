@@ -1,3 +1,24 @@
+// History before Phase 5.1 has no trustworthy hint or difficulty metadata.
+function proficiency(attempts) {
+  const unique = new Map();
+  for (const a of attempts) {
+    if (a.question && a.difficulty && Number.isInteger(a.hints) && !unique.has(a.question))
+      unique.set(a.question,a);
+  }
+  const trials = [...unique.values()];
+  const solo = trials.filter(a => a.hints === 0);
+  const solved = solo.filter(a => a.correct);
+  const days = new Set(solved.map(a => new Date(a.at).toDateString())).size;
+  const challenging = solved.filter(a => a.difficulty !== "Beginner").length;
+  const accuracy = solo.length ? solved.length / solo.length : 0;
+  const demonstrated = solved.length >= 2 && accuracy >= 0.7;
+  const mastered = solved.length >= 4 && accuracy >= 0.8 && challenging >= 2 && days >= 2;
+  const status = mastered ? "Mastery" : demonstrated ? "Proficient" :
+    solo.length < 2 ? "Insufficient evidence" : "Developing";
+  return {status, accuracy, days, challenging, correct:solved.length,
+    independent:solo.length, guided:trials.length-solo.length, excluded:attempts.length-trials.length};
+}
+
 // A future assessor can consume the same turn with its pinned source reference.
 // Local practice makes no network requests and keeps the transcript in this view.
 function assessInterview({answer, level, round, source, name, evidence}) {
@@ -259,27 +280,50 @@ function mountLearning(index) {
   }
   function mastery(page) {
     node(page,"h3","Topic mastery");
-    node(page,"p","Accuracy across the last 200 practice attempts in this snapshot, including hinted answers. Tour checkmarks and time do not affect accuracy.");
     const topics = new Map();
-    for (const attempt of study.attempts) {
-      if (!topics.has(attempt.topic)) topics.set(attempt.topic,[]);
-      topics.get(attempt.topic).push(attempt);
+    for (const a of study.attempts) {
+      if (!topics.has(a.topic)) topics.set(a.topic,[]);
+      topics.get(a.topic).push(a);
     }
-    if (!topics.size) node(page,"p","Try Practice to establish your first baseline.");
+    const metrics = node(page,"div","","studyMetrics");
+    const practiced = new Set([...study.completed,...study.review,...study.attempts.map(a => a.path),
+      ...study.entries.map(e => e.path)]);
+    const explored = new Set(lessons.filter(l => practiced.has(l.path)).map(l => l.topic));
+    const levels = [...topics.values()].map(items => proficiency(items).status);
+    for (const [amount,label] of [
+      [explored.size,"Modules explored"],[study.completed.length,"Lessons self-rated understood"],
+      [levels.filter(s => s === "Proficient").length,"Proficient skills"],
+      [levels.filter(s => s === "Mastery").length,"Mastered skills"]
+    ]) {
+      const stat = node(metrics,"div","");
+      node(stat,"strong",String(amount));
+      node(stat,"small",label);
+    }
+    const guide = node(page,"details","","scoreGuide");
+    node(guide,"summary","How progress is measured");
+    node(guide,"p","Exploration includes saved activity in this path. Reading checkmarks and weekly focus hours never increase skill ratings. The dashboard counts all recorded first answers, including guided work.");
+    node(guide,"p","Each skill uses distinct questions from the last 200 records. Guided, repeated and older unclassified answers are excluded. Proficiency requires at least 2 independent correct answers and 70% accuracy. Mastery requires 4 correct at 80% or better across 2 days, including 2 intermediate or advanced answers.");
+    if (!topics.size) node(page,"p","Insufficient evidence. Start Practice and answer different questions to establish a baseline.");
     const revise = new Set(study.review);
     for (const [topic,items] of topics) {
-      const correct = items.filter(a => a.correct).length;
+      const result = proficiency(items);
       const line = node(page,"div","","topic");
       node(line,"strong",topic);
       const meter = node(line,"progress","");
-      meter.setAttribute("aria-label",topic);
-      meter.max = items.length;
-      meter.value = correct;
-      node(line,"span",correct + " / " + items.length);
-      if (correct / items.length < 0.8) {
-        const missed = items.filter(a => !a.correct).at(-1);
+      meter.setAttribute("aria-label",topic + " independent accuracy");
+      meter.max = 1;
+      meter.value = result.accuracy;
+      node(line,"span",result.status);
+      node(line,"small",result.correct + " / " + result.independent + " independent · " +
+        result.guided + " guided · " + result.challenging + " harder solves · " + result.days + " successful days" +
+        (result.excluded ? " · " + result.excluded + " unclassified or repeated" : ""));
+      const missed = items.filter(a => !a.correct).at(-1);
+      if (missed && result.status !== "Mastery") {
         revise.add(missed.path);
-        node(page,"small","Revise " + topic + " in " + missed.path);
+        node(line,"small","Revise " + topic + " in " + missed.path + " before trying a new example.","revisionTip");
+      } else if (result.status !== "Mastery") {
+        node(line,"small",result.independent < 2 ? "Try another distinct question without hints." :
+          result.challenging < 2 ? "Try a new intermediate or advanced task." : "Revisit on another day with a new example.","revisionTip");
       }
     }
     for (const path of revise) button(page,"Review " + path,() => {

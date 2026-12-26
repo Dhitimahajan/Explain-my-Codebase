@@ -90,3 +90,14 @@
 .interview h4 + p {margin:3px 0 10px}
 .interview summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin:10px 0}
 .interview output button {display:block;margin-top:10px}
+
+.studyMetrics {display:grid;grid-template-columns:repeat(4,1fr);background:#e9efde;border-block:1px solid #c5d2b9;margin:16px 0}
+.studyMetrics > div {padding:14px;border-inline-end:1px solid #c5d2b9}
+.studyMetrics strong {font:600 30px Georgia}
+.studyMetrics small {line-height:1.4;color:#3f5948}
+.scoreGuide summary {cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.learning .topic {margin:0;padding:14px 0;border-bottom:1px solid #dadfcc;gap:4px 14px}
+.learning .topic small {flex-basis:100%;letter-spacing:0;color:#465d4d}
+.learning .topic .revisionTip {color:#834723}
+.learning .topic span {font-size:13px;font-weight:600}
+@media(max-width:960px) { .studyMetrics {grid-template-columns:repeat(2,1fr)} .studyMetrics > div {padding:9px} }
