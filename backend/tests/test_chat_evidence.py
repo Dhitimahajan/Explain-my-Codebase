@@ -364,3 +364,14 @@ def test_hostile_source_stays_in_data_and_cannot_choose_reference(repo, monkeypa
         assert [ref["preview"] for ref in result["citations"]] == ["main.py:1-2"]
         assert ("Anthropic" in result["provider"]) == (source == 1)
         assert (len(events) == 1) == (source == 99)
+
+
+def test_default_style_matches_user_language_with_optional_override():
+    from app.core.dialogue import conversation
+    from app.db.companion import Preferences
+    adaptive = conversation("yaar what does this do?", Preferences(), [])
+    assert adaptive["tone"] == "Adaptive"
+    assert "Hinglish" in adaptive["communication"] and "Gen Z" in adaptive["communication"]
+    manual = conversation("lol", Preferences(tone="Professional"), [])
+    assert "explicit Professional" in manual["communication"]
+    assert "Infer register" not in manual["communication"]

@@ -247,6 +247,13 @@ def main(learning_check=None, public_repo=None):
         expect(frame.locator(".citation-link").first).to_contain_text("service.py:2-3",timeout=15000)
         expect(frame.locator(".evidencePane")).to_contain_text("return read()")
         expect(frame.locator("#toastContainer .toast")).to_have_count(0,timeout=12000)
+        toggle = frame.get_by_role("button", name="Hide evidence", exact=True)
+        before = frame.locator("#copilotPanel").bounding_box()["width"]
+        toggle.press("Enter")
+        expect(frame.locator(".evidencePane")).to_be_hidden()
+        assert frame.locator("#copilotPanel").bounding_box()["width"] > before
+        btn("Evidence").press("Enter")
+        expect(frame.locator(".evidencePane")).to_be_visible()
         personalize = frame.get_by_role("button", name="Personalize assistant")
         expect(personalize).to_contain_text("Codie")
         personalize.press("Enter")

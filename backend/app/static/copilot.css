@@ -253,3 +253,39 @@
   .threadTools { max-height: 28dvh; overflow-y: auto; flex-shrink: 0; }
   .studio[data-page="8"] #chatMessages .items-start > div:last-child { max-width: calc(100% - 32px); }
 }
+
+/* The same sprout marks the settings entry and each assistant turn. */
+.studio #copilotPanel .codieGlyph,
+.studio #chatMessages .items-start > div:first-child {
+  flex: none;
+  width: 31px;
+  height: 31px;
+  background: url("/static/codie.svg") center / contain no-repeat;
+  animation: none;
+}
+.studio #chatMessages .items-start > div:first-child > * { display:none }
+.studio #copilotPanel > div:first-child { height:auto; padding:8px 14px; }
+.companionName { font:600 21px/1.2 Georgia; letter-spacing:-.03em; padding:3px }
+.companionName small {
+  font:500 12px Inter,sans-serif; letter-spacing:0; color:#425e4b;
+  margin-left:12px; padding-left:12px; border-left:1px solid #92a789;
+}
+.threadTools { gap:7px; padding:10px 14px; border-bottom:1px solid #d8ddcf; }
+.threadTools select:first-child { flex:2 1 150px; }
+.threadTools button[aria-controls] { border:1px solid #adc0ab; }
+.threadTools input[type=search] { flex:1 1 120px; }
+.threadResults button + button { border-top:1px solid #dee2d4; }
+.studio[data-page="8"] #chatMessages > div { max-width:860px; margin:0 auto 20px; }
+.studio[data-page="8"] #chatMessages .markdown-body { font-size:15px; line-height:1.7; }
+.studio[data-page="8"] .markdown-body pre {
+  font:13px/1.75 "JetBrains Mono",monospace;
+  background:#f0f3e9; color:#213a2b; padding:14px; border:1px solid #d6ddce;
+  border-left:3px solid #688669; white-space:pre; overflow:auto;
+}
+.studio[data-page="8"] .markdown-body pre code { font:inherit; background:none; color:inherit; text-shadow:none; }
+.studio[data-page="8"] .markdown-body footer { display:flex; flex-wrap:wrap; align-items:center; gap:3px; }
+.studio[data-page="8"] .markdown-body footer strong { margin-right:auto; font-size:12px; color:#38583d; }
+@media(max-width:560px) {
+  .threadTools { padding:6px; gap:4px; }
+  .studio[data-page="8"] #chatMessages .items-start > div:last-child { max-width:calc(100% - 39px); padding:10px; }
+}
