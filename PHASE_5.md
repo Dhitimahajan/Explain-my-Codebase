@@ -45,9 +45,9 @@ Local implementation and regression checks passed. Owner review and live accepta
 
 - Choose Personalize in Copilot. An empty name resets to Codie. Change communication, teaching style and experience. Open Private learning memory to edit languages, goals, studied topics, difficulties and progress notes. Disable restores defaults while retaining preferences. Delete removes this document and leaves saved conversations and study records alone. Names already quoted in old replies can remain in history.
 - Ask about a selection and try Break it down. Expand the static path where a call is available. Follow a citation to Explorer or open Architecture Lab. Search questions and replies within the current snapshot. History remains bounded to eight threads and twelve turns each.
-- Choose Learning lab. Follow the guided tour and mark understanding or revisit later. Reading order is heuristic. It uses up to 5, 7 or 10 lessons by level, filenames, goals, imports and linked targets. Known languages adjust prerequisite text. Check source before treating entry filenames or framework import clues as proof of runtime behavior.
+- Choose Learning lab. Follow the guided tour and mark understanding or revisit later. Reading order is heuristic. It uses up to 5, 7 or 10 concept groups by level, with up to four readings each, guided by filenames, goals, imports and linked targets. Known languages adjust prerequisite text. Check source before treating entry filenames or framework import clues as proof of runtime behavior.
 - Try Practice. Source questions vary by available facts. Static concepts and educational Python examples cover output, bugs and a constrained return expression. Answers are checked without execution. Hints and explanations are available. Interview feedback checks terms against source facts and prompts a follow-up. It cannot grade semantic correctness, negation or all valid paraphrases.
-- Save a cited answer to Journal. Add a personal note or source bookmark. Delete an individual item when finished. Each snapshot holds up to 100 entries. Mastery shows topic accuracy for the latest 200 attempts including hinted answers. Below 80% it suggests revision. The active session sends counts to Dashboard. Focus minutes alone advance the weekly time goal. Reopen Learning Lab to refresh the dashboard recap after a new session.
+- Save a cited answer to Journal. Add a personal note or source bookmark. Delete an individual item when finished. Each snapshot holds up to 100 entries. Mastery separates guided answers from independent evidence. See the Phase 5.1 thresholds below. The active session sends counts to Dashboard. Focus minutes alone advance the weekly time goal. Reopen Learning Lab to refresh the dashboard recap after a new session.
 
 ### Privacy and generation
 
@@ -69,3 +69,46 @@ Cloud access is disabled by default. Only after separate owner approval set COPI
 ### Phase 7 handoff
 
 Preserve every [live release gate](PHASE_4.md#phase-7-live-service-checklist). Verify independent two-account browser isolation including memory and journal, Google and GitHub OAuth, token refresh, Chrome loading, hosted conversation ownership, restart, restore and deletion. Test live provider quality, safety, cost and latency only after approval. Review retention, backup and multi-server persistence before launch. Keep the deployment guard and skip Render. Phase 6 requires separate direction.
+
+## Phase 5.1 experience refinement
+
+### What changed
+
+- Codie defaults to automatic communication for enabled provider conversations. Recent wording guides formality, slang, humor and Hinglish. Explicit tone, teaching style and custom names take precedence. The leaf and code mark, compact history, keyboard evidence toggle and source labels also work locally. Local answers use deterministic source rules. The provider tests use controlled responses and cannot establish how natural a live conversation sounds.
+- The learning path groups indexed readings into suggested concepts. File paths suggest a topic. Symbols and static edges supply evidence, with links to the pinned source lines, architecture view and Codie. A name alone cannot establish runtime behavior. Missing edges and capped snapshots limit the lessons and execution paths available.
+- Practice offers three difficulty levels, progressive hints, feedback and a constrained highlighted editor. Expression checks inspect text only. An incorrect first answer followed by a correct retry stays one incorrect scored attempt. Repeated answers remain available for review.
+- Interviews use a local two-turn rehearsal with an evidence-based prompt when available. The summary attributes keyword matches and omissions to the question and suggests revision. The assessor takes a structured answer and source reference for future evaluation. A match cannot establish correctness or semantic understanding. No paid assessment is active.
+- Learning Lab preserves drafts across viewport changes. Narrow screens have a module picker and keyboard-accessible repository details. Status messages occupy their own space and can be dismissed. The practice input remains a native control with visible focus and a forced-color fallback.
+
+### Interpreting progress
+
+Saved learning activity counts toward exploration. Marking a lesson understood is a self-rating. The dashboard reports first answers including guided work. Weekly goals still use focus time. Neither a self-rating nor time spent earns proficiency.
+
+The local policy uses distinct question IDs in the retained 200-attempt window per snapshot. Hinted work and older attempts lacking evidence metadata cannot count as independent answers. Proficiency requires at least two correct unaided answers with 70% accuracy. Mastery requires four correct unaided answers with at least 80% accuracy across two or more local calendar days, including at least two correct intermediate or advanced items. A small repository may never supply enough distinct questions for some skills. These are transparent practice thresholds for self-study. They have not been validated as an assessment of expertise.
+
+### Local verification on 26 December 2026
+
+| Check | Observed result |
+| --- | --- |
+| Backend pytest with live GitHub cases enabled | 67 passed with normal capture. |
+| Frontend | TypeScript and Vite production build passed. The existing runtime stylesheet warning for /static/type.css remains. Node model, ownership and learning suites passed including calendar and goal calculations, local Postgres policies, hint and retry scoring, interview evidence and mastery thresholds. |
+| Earlier Edge suites | Passed offline fallback and online Mermaid, Prism and citation layout. Phase 2 fixture authentication and recovery, Phase 3 task and timer workflows, Phase 4 graph, Explorer, long replies and chat restoration passed. |
+| Tracked source | 109 files, 862 chunks, 442 symbols and 6,000 retained relationships. All three test citations matched. Analysis remains partial at the cap. |
+| Phase 5.1 Edge fixture | Concept navigation, private journal reload, highlighted exercise, two interview turns, revision feedback, dashboard and weekly goal links passed. Seven first attempts with hints included one deliberate error. Its successful retry left the score at 6/7 and zero mastered skills. |
+| Responsive checks | 320, 390, 768, 1024, 1280 and 1440 CSS pixels. Checked control bounds, source label wrapping, status layout, keyboard navigation, preserved drafts and mobile code wrapping. This is practical Edge coverage. Physical devices and screen-reader certification remain unverified. |
+| Public source downloads | Dhitimahajan/Explain-my-Codebase returned seven suggested modules with the first cited range at backend/app/static/app.js L2-28. sindresorhus/ky returned six with source/index.ts L17-31. Tour, practice entry, selection question, local answer, six-width checks and citation navigation passed for both using fixture identities. Upstream snapshots can change. |
+
+Resizing originally reset an in-progress rehearsal. The corrected browser test verifies both draft and difficulty after resizing. During concurrent browser runs setup and Explorer restoration timed out. Both passed sequentially with the original assertions. A Windows connection reset was logged in the Phase 2 run, which finished successfully. For reproducibility run the browser scripts individually.
+
+Run the Phase 5 script above once with the fixture and once per public slug. It writes normal-zoom desktop (1440 by 1050) and mobile (390 by 900) PNGs prefixed with 51- under verification/build/studio4. Captures use isolated accounts and stay outside Git. Production remains guarded. The Phase 7 checklist above still applies in full.
+
+### GitHub milestones
+
+| Change | Pull request | Individual commits | Regular merge |
+| --- | --- | --- | --- |
+| Codie and code contrast | [#32](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/32) | 3c17bbf, fad5cf0 | dce8fc7 |
+| Concept tours | [#33](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/33) | 8be6f57 | 14e01fe |
+| Interactive practice | [#34](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/34) | 611e313 | 30430ef |
+| Interview Room | [#35](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/35) | 5537de3 | d1077e7 |
+| Mastery evidence | [#36](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/36) | 759e332 | a76e225 |
+| Responsive studio and browser checks | [#37](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/37) | 68231e5 | 41a2de7 |
