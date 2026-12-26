@@ -41,3 +41,15 @@ const turn = {source:{path:"main.py"},name:"start",evidence:"service.py",level:"
 assert.equal(studio.assessInterview({...turn,answer:"restart"}).criteria.filter(c=>c[1]).length,0);
 assert.ok(studio.assessInterview({...turn,answer:"start calls service.py. Verify with tests."}).criteria.every(c=>c[1]));
 console.log("Interview source terms and revision criteria passed");
+
+const attempt = (question,days=0) => ({question,correct:true,at:days*86400000,difficulty:"Intermediate",hints:0});
+const one = attempt("A");
+const several = [one,attempt("B"),attempt("C"),attempt("D")];
+const spaced = [...several.slice(0,3),attempt("D",2)];
+assert.equal(studio.proficiency([one,one,one,one]).status,"Insufficient evidence");
+assert.equal(studio.proficiency([...spaced.map(a=>({...a,hints:1})),{correct:true}]).independent,0);
+assert.equal(studio.proficiency(several).status,"Proficient");
+assert.equal(studio.proficiency(spaced.map(a=>({...a,difficulty:"Beginner"}))).status,"Proficient");
+assert.equal(studio.proficiency(spaced).status,"Mastery");
+assert.equal(studio.proficiency([...spaced,{...attempt("E"),correct:false},{...attempt("F"),correct:false}]).status,"Developing");
+console.log("Retry, hint, legacy, difficulty, accuracy and spaced mastery rules passed");
