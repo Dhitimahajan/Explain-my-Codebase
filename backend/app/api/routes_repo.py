@@ -252,6 +252,15 @@ def _analyze(payload: IngestRequest, owner: str):
         raise HTTPException(status_code=500, detail="Failed to process repository. Check the server log.")
 
 
+@router.get("/{repo_id}/health")
+def review_health(repo_id: str, owner: str = Depends(current_user)):
+    from app.core.health_review import review
+    entry = REPO_CACHE.get(repo_id)
+    if not entry or entry["owner"] != owner:
+        raise HTTPException(404, "Analysis unavailable.")
+    return review(entry["architecture"]["index"], entry["files_by_path"])
+
+
 @router.get("/{repo_id}/compare")
 def compare_revision(repo_id: str, ref: str = Query(min_length=1, max_length=255), owner: str = Depends(current_user)):
     from app.core.comparison import compare

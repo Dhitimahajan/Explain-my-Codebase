@@ -2,6 +2,20 @@
 from phase_four import main, expect
 
 
+def local(page, frame, shots):
+    frame.locator("#repoStatsBar .reviewLaunch").press("Enter")
+    desk=frame.locator(".revisionDesk")
+    desk.get_by_role("button",name="Code health").click()
+    expect(desk).to_contain_text("Limited test evidence")
+    expect(desk).to_contain_text("main.py:1")
+    for width in (1440,1280,1024,768,390,320):
+        page.set_viewport_size({"width":width,"height":960})
+        assert desk.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        if width in (1440,390):
+            page.screenshot(path=shots/f"6-health-{width}.png")
+    print("Health evidence passed")
+
+
 def check(page, frame, shots):
     def click(label):
         frame.get_by_role("button", name=label, exact=True).click(timeout=10000)
