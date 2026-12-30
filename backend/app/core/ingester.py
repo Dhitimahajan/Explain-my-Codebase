@@ -161,6 +161,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     # The shared importer accepts public sources only. A server token could
     # otherwise let any signed-in user read the operator's private repositories.
     session = requests.Session()
+    session.trust_env = False  # Public archives must never inherit local netrc credentials.
     response = None
     last_error = None
 
@@ -238,6 +239,16 @@ def extract_archive(response, target_dir):
         if parts[0]:
             top_dir = parts[0] + "/"
             break
+
+    names = set()
+    for member in zf.infolist():
+        name = member.filename.rstrip("/")
+        parts = name.split("/")
+        if (parts[0]+"/" != top_dir or not member.is_dir() and len(parts) < 2
+                or name.casefold() in names or any(not p or re.fullmatch(
+                    r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?", p) for p in parts)):
+            raise ValueError("Archive contains conflicting or unsupported paths.")
+        names.add(name.casefold())
 
     target_dir_resolved = target_dir.resolve()
 

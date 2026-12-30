@@ -16,6 +16,7 @@ from app.api.routes_repo import router as repo_router, REPO_CACHE
 from app.api.routes_chat import router as chat_router
 from app.core.llm_service import llm_service
 from app.auth import public_config
+from app.protection import Protection
 from app.db import check_database
 import logging
 import sqlite3
@@ -25,6 +26,8 @@ app = FastAPI(
     description="AI-Powered GitHub Repository Visualizer & Architecture Copilot",
     version="1.0.0",
 )
+
+app.add_middleware(Protection)
 
 # Same-origin frontend: cross-origin access is not enabled.
 # Include API Routers

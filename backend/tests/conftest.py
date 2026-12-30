@@ -19,4 +19,6 @@ def isolate_services(monkeypatch, tmp_path):
 
     from app.main import app
     from app.auth import current_user
+    # Each test simulates a separate server lifetime, including its rate windows.
+    monkeypatch.setattr(app, "middleware_stack", None)
     monkeypatch.setitem(app.dependency_overrides, current_user, lambda: "phase-one-test-user")
