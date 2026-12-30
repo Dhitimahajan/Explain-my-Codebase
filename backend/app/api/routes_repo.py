@@ -252,6 +252,22 @@ def _analyze(payload: IngestRequest, owner: str):
         raise HTTPException(status_code=500, detail="Failed to process repository. Check the server log.")
 
 
+@router.get("/{repo_id}/compare")
+def compare_revision(repo_id: str, ref: str = Query(min_length=1, max_length=255), owner: str = Depends(current_user)):
+    from app.core.comparison import compare
+    entry = REPO_CACHE.get(repo_id)
+    if not entry or entry["owner"] != owner:
+        raise HTTPException(404, "Analysis unavailable.")
+    head = entry.get("git")
+    if not head:
+        raise HTTPException(409, "Pin the active repository to a Git commit first.")
+    base, git = github_read.snapshot(owner, head["repository"], ref)
+    diff = compare(base["files"], entry["scan_data"]["files"], entry["architecture"]["index"])
+    if base["total_files"] >= MAX_FILES_TO_SCAN:
+        diff["base_limits"].append("files")
+    return dict(base=git, head=head, **diff)
+
+
 @router.get("/{repo_id}/resume")
 async def resume_repository(repo_id: str, owner: str = Depends(current_user)):
     """Replay only the original ingest response. Never serialize the internal cache."""
