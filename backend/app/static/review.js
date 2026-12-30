@@ -175,6 +175,38 @@ const revisionDesk = (() => {
     elements.chatInput.value=question;
     elements.chatInput.focus();
   }
+  function download(title, extra) {
+    const text=studioReport(active,title,extra);
+    const link=el(dialog,"a");
+    const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+    link.href=url;
+    link.download=title.toLowerCase().replaceAll(" ","-")+".txt";
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  function reports() {
+    page("Private downloads");
+    if(!active) return el(content,"p","Analyze a repository first.");
+    el(content,"p","Save a plain-text report to this device. Each file names the snapshot and its coverage. Pin a Git commit for source URLs.");
+    const list=el(content,"div","","reviewRow");
+    for(const title of ["Overview","Architecture","Dependency summary","Dependency diagram","Onboarding"])
+      button(list,title,()=>download(title));
+    el(content,"p","For an impact report, select a file or symbol under Change impact.");
+    el(content,"h3","Learning notes and progress");
+    el(content,"p","This separate file contains private journal text and answers on this snapshot. Keep it on a trusted device.");
+    const status=el(content,"p");
+    status.role="status";
+    button(content,"Download my private learning report",async()=>{
+      const pinned=active;
+      try {
+        const response=await analyzerFetch("/api/chat/"+pinned.repo_id+"/study");
+        const data=await response.json();
+        if(!response.ok || pinned!==active || !status.isConnected || !dialog.open) throw Error();
+        download("Private learning",data);
+      } catch {status.textContent="Could not verify this study record. Reopen the snapshot and try again.";}
+    });
+  }
   function contribute() {
     page("Prepare a contribution");
     if(!active) return el(content,"p","Analyze a repository first.");
@@ -277,6 +309,7 @@ const revisionDesk = (() => {
       const root=button(graph,label(selected),()=>source(selected.path,selected.start,selected.end));
       root.className="reviewPrimary";
       const actions=el(graph,"div","","reviewRow");
+      button(actions,"Download impact",()=>download("Change impact",{selected,report,depth:depth.value,filter:filter.value}));
       button(actions,"Architecture",()=>{dialog.close();navigateStudio(6);lab.locate(selected.path);});
       button(actions,"Ask Codie",()=>ask(selected.path,"Which callers depend on "+(selected.name||selected.path)+"?",selected.start,selected.end));
       function group(title,sites) {
@@ -318,6 +351,7 @@ const revisionDesk = (() => {
   button(bar,"Change impact",impact);
   button(bar,"Code health",health);
   button(bar,"Contribute",contribute);
+  button(bar,"Downloads",reports);
   button(bar,"Compare revisions",()=>comparison());
   const launch=button(elements.repoStatsBar,"Review changes",show);
   launch.className="reviewLaunch";
