@@ -175,6 +175,32 @@ const revisionDesk = (() => {
     elements.chatInput.value=question;
     elements.chatInput.focus();
   }
+  function health() {
+    page("Code health");
+    if(!active) return el(content,"p","Analyze a repository first.");
+    el(content,"p","Inspection prompts from indexed source. Python supports branch and duplicate-body checks. No runtime tests were run. Limits · "+(active.architecture.index.limits.join(", ")||"standard scan filters"));
+    const list=el(content,"div");
+    load(active.repo_id+"/health",list,notes=>{
+      if(!notes.length) el(list,"p","No findings within these checks.");
+      for(const kind of new Set(notes.map(n=>n.kind))) {
+        const group=el(list,"details");
+        const matches=notes.filter(n=>n.kind===kind);
+        group.open=list.children.length===1;
+        el(group,"summary",kind+" · "+matches.length);
+        group.ontoggle=()=>{
+          if(!group.open || group.children.length>1) return;
+          for(const n of matches.slice(0,100)) {
+            const row=el(group,"div","","reviewLine");
+            button(row,n.path+":"+n.line,()=>source(n.path,n.line));
+            el(row,"span",n.detail);
+            el(row,"small",n.check);
+            button(row,"Ask about evidence",()=>ask(n.path,"Explain this "+kind+" observation: "+n.detail,n.line,n.line+8));
+          }
+          if(matches.length>100) el(group,"p","First 100 observations shown.");
+        };
+      }
+    });
+  }
   function impact() {
     page("What could break if I change this?");
     if(!active) return el(content,"p","Analyze a repository to inspect its references.");
@@ -257,6 +283,7 @@ const revisionDesk = (() => {
   dialog.onclose=()=>request?.abort();
   button(bar,"Revisions",revisions);
   button(bar,"Change impact",impact);
+  button(bar,"Code health",health);
   button(bar,"Compare revisions",()=>comparison());
   const launch=button(elements.repoStatsBar,"Review changes",show);
   launch.className="reviewLaunch";
