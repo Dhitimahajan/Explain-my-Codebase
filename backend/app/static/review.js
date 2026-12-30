@@ -63,7 +63,7 @@ const revisionDesk = (() => {
   function revisions() {
     page("Choose a revision");
     const git = active?.git;
-    if (git) el(content,"code",git.repository+" · "+git.ref+" · "+git.sha);
+    if (git) el(content,"code",git.repository+" · "+(git.ref===git.sha?"":git.ref+" · ")+git.sha);
     el(content,"p","Select a branch, tag or commit to analyze its exact source. Lists show up to 30 results.");
     const row = el(content,"div","","reviewRow");
     const repo = input(row,"Owner/repository",git?.repository || active?.source_url || elements.heroRepoInput.value);
@@ -175,12 +175,88 @@ const revisionDesk = (() => {
     elements.chatInput.value=question;
     elements.chatInput.focus();
   }
+  function impact() {
+    page("What could break if I change this?");
+    if(!active) return el(content,"p","Analyze a repository to inspect its references.");
+    const index=active.architecture.index;
+    el(content,"p","Possible impact from static evidence. Inferred calls may not run. Route decorators may omit prefixes. Coverage · "+(index.limits.join(", ")||"indexed files"));
+    const row=el(content,"div","","reviewRow");
+    const query=input(row,"Find file, symbol or endpoint");
+    function picker(label,choices) {
+      const select=el(row,"select");
+      select.setAttribute("aria-label",label);
+      for(const [key,text] of choices) el(select,"option",text).value=key;
+      return select;
+    }
+    const depth=picker("Dependency depth",[1,2,3,4,5].map(n=>[n,"Depth "+n]));
+    depth.value="2";
+    const filter=picker("Relationships",[["all","All relationships"],["call","Calls"],["import","Imports"]]);
+    const split=el(content,"div","","reviewSplit");
+    const results=el(split,"div");
+    const detail=el(split,"div");
+    const choices=[...index.files,...index.symbols];
+    const label=n=>[...(n.routes||[]),n.name,n.path].filter(Boolean).join(" · ");
+    let selected=choices.find(n=>n.path===state.activeFilePath)||choices[0];
+    function search() {
+      results.replaceChildren();
+      const matches=choices.filter(n=>label(n).toLowerCase().includes(query.value.trim().toLowerCase()));
+      el(results,"small",matches.length+" matches · up to 60 shown");
+      for(const n of matches.slice(0,60)) {
+        const b=button(results,label(n),()=>{
+          selected=n;
+          for(const other of results.querySelectorAll("button")) other.setAttribute("aria-pressed",String(other===b));
+          draw();
+        });
+        b.setAttribute("aria-pressed",String(n===selected));
+      }
+    }
+    function draw() {
+      detail.replaceChildren();
+      if(!selected) return;
+      const report=changeImpact(index,selected,depth.value,filter.value);
+      const graph=el(detail,"div","","reviewGraph impactMap");
+      const root=button(graph,label(selected),()=>source(selected.path,selected.start,selected.end));
+      root.className="reviewPrimary";
+      const actions=el(graph,"div","","reviewRow");
+      button(actions,"Architecture",()=>{dialog.close();navigateStudio(6);lab.locate(selected.path);});
+      button(actions,"Ask Codie",()=>ask(selected.path,"Which callers depend on "+(selected.name||selected.path)+"?",selected.start,selected.end));
+      function group(title,sites) {
+        if(!sites.length) return;
+        const section=el(graph,"details");
+        section.open=title!=="Unresolved";
+        el(section,"summary",title+" · "+sites.length);
+        for(const e of sites.slice(0,40)) {
+          const line=el(section,"div","","impactEdge");
+          el(line,"small",e.kind+" · "+e.confidence);
+          button(line,e.path+":"+e.start+" → "+(e.target||e.name),()=>source(e.path,e.start,e.end));
+          if(e.kind==="call") button(line,"Trace",()=>{dialog.close();navigateStudio(6);lab.trace(e);});
+        }
+        if(sites.length>40) el(section,"small","First 40 sites shown. Narrow the selection for details.");
+      }
+      for(let i=1;i<=Number(depth.value);i++) group(i===1?"Direct incoming":"Indirect · "+i+" steps",
+        report.callers.filter(c=>c.distance===i).map(c=>c.site));
+      group("Outgoing",report.direct);
+      group("Unresolved",report.unresolved);
+      el(detail,"h3",report.paths.length+" potentially affected files");
+      el(detail,"p",report.paths.length?"Check the listed consumers for changed return shapes, error handling and argument order.":
+        "No incoming references matched. Dynamic calls, aliases and omitted files may still depend on this code.");
+      for(const n of report.boundaries.slice(0,10)) button(detail,n.routes.join(", "),()=>source(n.path,n.start,n.end));
+      el(detail,"p",report.tests.length?"Inspect linked tests before and after the change.":"No linked test found here. Add a focused regression for the existing behavior.");
+      for(const path of report.tests) button(detail,path,()=>source(path));
+    }
+    query.oninput=search;
+    depth.onchange=filter.onchange=draw;
+    search();
+    draw();
+    query.focus();
+  }
   function show() {
     revisions();
     dialog.showModal();
   }
   dialog.onclose=()=>request?.abort();
   button(bar,"Revisions",revisions);
+  button(bar,"Change impact",impact);
   button(bar,"Compare revisions",()=>comparison());
   const launch=button(elements.repoStatsBar,"Review changes",show);
   launch.className="reviewLaunch";

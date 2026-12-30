@@ -165,7 +165,17 @@ class SourceVisitor(ast.NodeVisitor):
     def visit_FunctionDef(self, node):
         name = ".".join([*self.scopes, node.name])
         kind = "class" if isinstance(node, ast.ClassDef) else "function"
-        self.symbol(name, kind, node.lineno, node.end_lineno, "static")
+        declaration = self.symbol(name, kind, node.lineno, node.end_lineno, "static")
+        if declaration and kind == "function":
+            routes = []
+            for dec in node.decorator_list:
+                if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
+                        and dec.func.attr in {"get","post","put","delete","patch","route"}
+                        and dec.args and isinstance(dec.args[0], ast.Constant)
+                        and isinstance(dec.args[0].value, str) and dec.args[0].value.startswith("/")):
+                    routes.append(dec.func.attr.upper()+" "+dec.args[0].value[:160])
+            if routes:
+                declaration["routes"] = routes  # Decorator hints. Router prefixes can be dynamic.
         old = self.shadow
         self.shadow = old.copy()
         for n in ast.walk(node):
@@ -228,6 +238,7 @@ def build_index(files):
             item = dict(path=path, name=name, kind=kind, start=start, end=end, confidence=confidence)
             symbols.append(item)
             definitions[path, name].append(item)
+            return item
 
         def edge(kind, name, start, end, target, confidence, **kwargs):
             nonlocal truncated, dropped, ordinal
