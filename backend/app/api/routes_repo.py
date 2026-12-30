@@ -284,6 +284,9 @@ def compare_revision(repo_id: str, ref: str = Query(min_length=1, max_length=255
     diff = compare(base["files"], entry["scan_data"]["files"], entry["architecture"]["index"])
     if base["total_files"] >= MAX_FILES_TO_SCAN:
         diff["base_limits"].append("files")
+    # Retain only the latest change summary. Never keep the base archive or diff text.
+    entry["comparison"] = (git["sha"], {row["after"]: (row["status"], row["symbols"])
+                                        for row in diff["files"] if row["after"]})
     return dict(base=git, head=head, **diff)
 
 

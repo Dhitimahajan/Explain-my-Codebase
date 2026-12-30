@@ -140,7 +140,7 @@ const revisionDesk = (() => {
         if(file.after) {
           button(detail,"Open after in Explorer",()=>source(file.after));
           button(detail,"Architecture",()=>{dialog.close();navigateStudio(6);lab.locate(file.after);});
-          button(detail,"Ask about source",()=>ask(file.after,"Explain the current implementation in "+file.after));
+          button(detail,"Ask about source",()=>ask(file.after,"Explain changes since "+data.base.sha+" in "+file.after));
         }
         const links=el(detail,"div","","reviewGraph");
         for(const [kind,side] of [["added","after"],["removed","before"]]) {
@@ -259,7 +259,7 @@ const revisionDesk = (() => {
             button(row,n.path+":"+n.line,()=>source(n.path,n.line));
             el(row,"span",n.detail);
             el(row,"small",n.check);
-            button(row,"Ask about evidence",()=>ask(n.path,"Explain this "+kind+" observation: "+n.detail,n.line,n.line+8));
+            button(row,"Ask about evidence",()=>ask(n.path,"Explain this health observation: "+kind,n.line,n.line+8));
           }
           if(matches.length>100) el(group,"p","First 100 observations shown.");
         };
