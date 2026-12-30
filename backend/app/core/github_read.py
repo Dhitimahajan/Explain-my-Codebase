@@ -88,6 +88,21 @@ def refs(owner, repo, kind):
     return [dict(name=r["name"], sha=r["commit"]["sha"]) for r in rows]
 
 
+def issues(owner, repo, paths):
+    name = slug(repo)
+    rows = request(owner, f"/repos/{name}/issues?state=open&labels=good%20first%20issue&per_page=30")
+    results = []
+    for row in rows:
+        if "pull_request" in row or row.get("state") != "open":
+            continue
+        number = int(row["number"])
+        text = row["title"] + " " + (row.get("body") or "")[:10000]
+        matches = [p for p in paths if p in text]
+        results.append(dict(number=number, title=row["title"][:240], paths=matches[:10],
+                            url=f"https://github.com/{name}/issues/{number}"))
+    return results
+
+
 def snapshot(owner, repo, ref):
     name = slug(repo)
     if not ref.strip() or len(ref) > 255 or any(s in ("", ".", "..") for s in ref.split("/")):

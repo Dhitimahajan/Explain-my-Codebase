@@ -14,6 +14,16 @@ def local(page, frame, shots):
         if width in (1440,390):
             page.screenshot(path=shots/f"6-health-{width}.png")
     print("Health evidence passed")
+    desk.get_by_role("button",name="Contribute",exact=True).click()
+    page.route("**/issues",lambda route: route.fulfill(json=[]))
+    desk.get_by_role("button",name="Load beginner issues").click()
+    expect(desk).to_contain_text("No matching open issues")
+    for width in (1440,1280,1024,768,390,320):
+        page.set_viewport_size({"width":width,"height":960})
+        assert desk.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        if width in (1440,390):
+            page.screenshot(path=shots/f"6-contribute-{width}.png")
+    print("Contribution orientation and simulated empty result passed")
 
 
 def check(page, frame, shots):
