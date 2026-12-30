@@ -188,7 +188,8 @@ def answer(payload, owner, authorization, stream=False):
     else:
         retrieved_chunks = [chosen] if chosen else (repo_data.get("store") or get_or_create_vector_store(repo_id)).search(query, top_k=7)
         result = llm_service.answer_query(query, retrieved_chunks, repo_data["repo_name"],
-                                          repo_data["modules"], payload.mode, dialogue, stream)
+                                          repo_data["modules"], payload.mode, dialogue, stream,
+                                          local_only=bool(repo_data.get("git", {}).get("connected")))
         if result["citations"]:
             ref = result["citations"][0]
             path = call_path(index, query, Selection(path=ref["file_path"],start=ref["start_line"],

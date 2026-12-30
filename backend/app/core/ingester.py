@@ -195,6 +195,10 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     if response is None:
         raise ValueError(last_error or f"Failed to download repository '{owner}/{repo}'.")
 
+    return extract_archive(response, target_dir)
+
+
+def extract_archive(response, target_dir):
     progress("download")
     # Read stream with size limit check
     max_bytes = MAX_REPO_SIZE_MB * 1024 * 1024
@@ -218,7 +222,7 @@ def download_github_zip(owner: str, repo: str, target_dir: Path) -> Path:
     try:
         zf = zipfile.ZipFile(buffer)
     except zipfile.BadZipFile:
-        raise ValueError(f"Failed to unpack repository archive for '{owner}/{repo}'. The archive may be corrupted or invalid.")
+        raise ValueError("Failed to unpack repository archive. The archive may be corrupted or invalid.")
 
     # Guard against zip-bomb decompression attacks
     uncompressed_size = sum(m.file_size for m in zf.infolist())
