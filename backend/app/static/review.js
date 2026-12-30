@@ -32,6 +32,8 @@ const revisionDesk = (() => {
   function page(title) {
     request?.abort();
     content.replaceChildren();
+    dialog.scrollTop=0;
+    for(const item of bar.children) item.removeAttribute("aria-pressed");
     el(content,"h3",title);
   }
   async function load(path, target, show) {
@@ -120,7 +122,57 @@ const revisionDesk = (() => {
       el(result,"p","Indexed files only. Additions and deletions describe observed snapshots. Renames are unique identical-text candidates. Diffs are bounded previews. Limits · "+
         [...new Set([...data.base_limits,...data.head_limits])].join(", ").concat(data.base_limits.length+data.head_limits.length?"":"standard scan filters"));
       el(result,"h3",data.files.length+" changed files · "+data.added.length+" new links · "+data.removed.length+" removed");
+      const panel=el(result,"details","","reviewPaths");
+      el(panel,"summary","Explore architecture changes");
+      const chooser=el(panel,"div","","reviewRow");
+      const lookup=input(chooser,"Filter changed paths");
+      const kind=el(chooser,"select");
+      kind.setAttribute("aria-label","Link status");
+      for(const key of ["All","Added","Removed"]) el(kind,"option",key);
+      const graph=el(panel,"div","","reviewGraph");
       const split=el(result,"div","","reviewSplit");
+      function drawPaths() {
+        graph.replaceChildren();
+        const query=lookup.value.trim().toLowerCase();
+        for(const [name,side] of [["Added","after"],["Removed","before"]]) {
+          if(kind.value!=="All" && kind.value!==name) continue;
+          const groups=new Map();
+          for(const [from,type,to] of data[name.toLowerCase()]) {
+            if(!(from+" "+to).toLowerCase().includes(query)) continue;
+            if(!groups.has(from)) groups.set(from,[]);
+            groups.get(from).push({type,to});
+          }
+          for(const [from,targets] of groups) {
+            const group=el(graph,"details","","pathGroup");
+            group.dataset.status=name;
+            el(group,"summary",name+" · "+from+" ("+targets.length+")");
+            function module(node,path) {
+              const change=data.files.find(f=>f[side]===path);
+              if(change) button(node,path,()=>{
+                inspect(change);
+                detail.tabIndex=-1;
+                detail.focus();
+              });
+              else if(side==="after") button(node,path,()=>source(path));
+              else el(node,"code",path);
+            }
+            function expand() {
+              if(!group.open || group.children.length>1) return;
+              for(const {type,to} of targets) {
+                const row=el(group,"div","","pathLane");
+                module(row,from);
+                el(row,"span",type,"pathArrow");
+                module(row,to);
+              }
+            }
+            group.ontoggle=expand;
+            if(graph.children.length===1) { group.open=true; expand(); }
+          }
+        }
+        if(!graph.children.length) el(graph,"p","No changed relationships match this filter.");
+      }
+      lookup.oninput=kind.onchange=drawPaths;
+      drawPaths();
       const files=el(split,"div");
       const detail=el(split,"div");
       function inspect(file) {
@@ -345,8 +397,12 @@ const revisionDesk = (() => {
   function show() {
     revisions();
     dialog.showModal();
+    dialog.scrollTop=0;
   }
   dialog.onclose=()=>request?.abort();
+  bar.addEventListener("click",event=>{
+    for(const item of bar.children) item.setAttribute("aria-pressed",String(item===event.target));
+  });
   button(bar,"Revisions",revisions);
   button(bar,"Change impact",impact);
   button(bar,"Code health",health);
