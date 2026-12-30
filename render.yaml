@@ -1,13 +1,15 @@
-﻿services:
+# Preparation only. Creating a service still requires explicit approval.
+services:
   - type: web
     name: explain-my-codebase
-    env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /ready
     envVars:
-      - key: HOST
-        value: 0.0.0.0
-      - key: PORT
-        value: 10000
-      - key: PYTHON_VERSION
-        value: 3.11.8
+      - key: COPILOT_ALLOW_CLOUD
+        value: "0"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

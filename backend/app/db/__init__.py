@@ -27,4 +27,4 @@ def record_repository(repo_id, repo_name, source_url, total_files, total_loc):
 
 def check_database():
     with closing(connect()) as conn:
-        return conn.execute('SELECT 1 FROM repository_history LIMIT 1').fetchone() is not None
+        return conn.execute('SELECT EXISTS(SELECT 1 FROM repository_history LIMIT 1)').fetchone() is not None

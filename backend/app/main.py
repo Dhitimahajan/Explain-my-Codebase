@@ -71,6 +71,16 @@ app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), na
 app.get("/api/auth/config")(public_config)
 
 
+@app.get("/ready", include_in_schema=False)
+def readiness():
+    try:
+        if (DIST / "index.html").is_file() and any((DIST / "assets").glob("*.js")) and check_database():
+            return {"ready": True}
+    except (OSError, sqlite3.Error):
+        pass
+    raise HTTPException(503, "Service is not ready.")
+
+
 @app.get("/api/fonts/{family}.woff2")
 def font(family: str):
     if family not in {"caveat", "inter", "jetbrains-mono"}:
