@@ -30,7 +30,8 @@ export function useStore(owner: string) {
           .eq("owner_id", owner)
           .order("kind")
           .order("item_key")
-          .range(all.length, all.length + 499);
+          .range(all.length, all.length + 499)
+          .abortSignal(AbortSignal.timeout(20000));
         if (error) throw error;
         all.push(...(data as Row[]));
         if (data.length < 500) break;

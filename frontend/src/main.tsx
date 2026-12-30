@@ -18,10 +18,17 @@ function App() {
     [configured, configure] = useState(false),
     [providers, setProviders] = useState<string[]>([]),
     [error, fail] = useState("");
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const timer = window.setTimeout(() => setDelayed(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
   useEffect(() => {
     let unsubscribe = () => {};
     async function start() {
-      const { client, providers } = await settings;
+      const { client, providers, unavailable } = await settings;
+      if (unavailable && path !== "/auth/callback") throw Error();
       configure(!!client);
       setProviders(providers);
       if (path === "/auth/callback") {
@@ -84,9 +91,17 @@ function App() {
     return () => unsubscribe();
   }, [path]);
   useEffect(() => {
-    if (ready && path === "/workspace" && !session) location.replace("/login");
-  }, [ready, path, session]);
+    if (ready && !error && path === "/workspace" && !session) location.replace("/login");
+  }, [ready, path, session, error]);
   if (path === "/" || path === "/demo") return <Landing session={!!session} />;
+  if (path !== "/auth/callback" && (error || (!ready && delayed)))
+    return (
+      <main><section>
+        <p role="status">{error ? "Unable to open your session." : "Your session is taking longer than usual."} Check your connection and try again.</p>
+        <button className="btn" onClick={() => location.reload()}>Retry</button>{" "}
+        <a href="/">Return home</a>
+      </section></main>
+    );
   if (
     error ||
     (path === "/reset-password" &&
