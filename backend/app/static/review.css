@@ -15,6 +15,15 @@
 .impactEdge{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 0 7px 19px;margin-left:9px;border-left:1px solid #739178}
 .impactEdge:before{content:"";position:absolute;width:14px;left:0;top:50%;border-top:1px solid #739178}
 .impactEdge small {flex-basis:100%}
+.revisionDesk .reviewPaths {border-block:1px solid #c2cbb9;margin-bottom:16px}
+.pathGroup{color:#23472f;border-left:3px solid #678762;padding:3px 12px;margin:6px 0}
+.pathGroup[data-status=Removed]{color:#823f24;border-left:3px dashed #9a5236}
+.pathLane {display:grid;grid-template-columns:minmax(0,1fr) 100px minmax(0,1fr);align-items:center;margin:10px 0}
+.pathLane button,.pathLane code {padding:10px;border:1px solid currentColor;background:#fffdf6;color:inherit;border-radius:7px;text-align:center}
+.pathArrow {position:relative;text-align:center;font:12px/2 "JetBrains Mono",monospace;border-bottom:2px solid;margin-bottom:24px}
+.pathArrow:after {content:"";position:absolute;right:2px;bottom:-5px;transform:rotate(45deg);width:9px;height:9px;border-top:2px solid;border-right:2px solid}
+.pathGroup[data-status=Removed] .pathArrow {border-bottom-style:dashed}
+@media(max-width:660px){.pathLane{grid-template-columns:100%}.pathArrow{margin:0 auto;padding-left:10px;border-bottom:0!important;border-left:2px solid;line-height:3}.pathArrow:after{bottom:2px;left:-5px;transform:rotate(135deg)}}
 .reviewNote {font:700 22px Caveat;color:#874722}
 .reviewRow,.reviewLine {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}
 .reviewLine,.revisionDesk nav {border-bottom:1px solid #ced5c3}
