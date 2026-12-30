@@ -175,6 +175,39 @@ const revisionDesk = (() => {
     elements.chatInput.value=question;
     elements.chatInput.focus();
   }
+  function contribute() {
+    page("Prepare a contribution");
+    if(!active) return el(content,"p","Analyze a repository first.");
+    const index=active.architecture.index;
+    const guides=index.files.filter(f=>/(^|\/)(readme|contributing|code_of_conduct)(\.|$)/i.test(f.path));
+    el(content,"p",active.repo_name+" · "+index.files.length+" indexed files. Start with the project instructions. Hidden folders and unindexed files may contain additional guidance.");
+    for(const f of guides) button(content,f.path,()=>source(f.path));
+    if(!guides.length) el(content,"p","No contribution guide found in this snapshot. Check the repository root and .github folder.");
+    el(content,"h3","01 · Get oriented");
+    const languages=active.languages.slice(0,3).map(l=>l.language).join(", ");
+    el(content,"p","Review "+(languages||"the source languages")+", imports and the nearest tests. Trace one function from its caller before editing.");
+    button(content,"Open Learning Lab",()=>{dialog.close();navigateStudio(9);});
+    if(guides.length) button(content,"Ask about the guide",()=>ask(guides[0].path,"Explain the contribution guidance in "+guides[0].path,1,60));
+    el(content,"h3","02 · Find a starting point");
+    el(content,"p","GitHub · up to 30 current open items labeled good first issue. Issues can change independently of the pinned revision.");
+    const target=el(content,"div");
+    button(target,"Load beginner issues",()=>load(active.repo_id+"/issues",target,items=>{
+      if(!items.length) el(target,"p","No matching open issues in these results.");
+      for(const issue of items) {
+        const line=el(target,"div","","reviewLine");
+        el(line,"strong","#"+issue.number+" · "+issue.title);
+        button(line,"Copy issue link",()=>{
+          const url=input(line,"Issue URL",issue.url);
+          url.select();
+          if(!document.execCommand("copy")) url.focus();
+        });
+        if(issue.paths.length) el(line,"small","Paths mentioned in the issue · verify relevance");
+        for(const path of issue.paths) button(line,path,()=>source(path));
+      }
+    }));
+    el(content,"h3","03 · Propose a focused change");
+    el(content,"p","Check the discussion and confirm scope with maintainers. Fork if needed, create a topic branch from the requested base and reproduce the behavior. Review the project’s test instructions in a trusted environment. Add a regression test, inspect your diff for secrets and draft a PR linking the issue, evidence and limitations. Nothing is submitted here.");
+  }
   function health() {
     page("Code health");
     if(!active) return el(content,"p","Analyze a repository first.");
@@ -284,6 +317,7 @@ const revisionDesk = (() => {
   button(bar,"Revisions",revisions);
   button(bar,"Change impact",impact);
   button(bar,"Code health",health);
+  button(bar,"Contribute",contribute);
   button(bar,"Compare revisions",()=>comparison());
   const launch=button(elements.repoStatsBar,"Review changes",show);
   launch.className="reviewLaunch";
