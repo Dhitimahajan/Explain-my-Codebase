@@ -1,0 +1,43 @@
+"""Real public revision review in the isolated Edge studio."""
+from phase_four import main, expect
+
+
+def check(page, frame, shots):
+    def click(label):
+        frame.get_by_role("button", name=label, exact=True).click(timeout=10000)
+
+    def survey(name):
+        for width in (1440,1280,1024,768,390,320):
+            page.set_viewport_size({"width":width,"height":960})
+            assert desk.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), (name,width)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if width in (1440,390):
+                page.screenshot(path=shots/f"6-{name}-{width}.png")
+        page.set_viewport_size({"width":1440,"height":960})
+        print(name,"passed")
+
+    desk = frame.locator(".revisionDesk")
+    frame.locator("#repoStatsBar .reviewLaunch").press("Enter")
+    expect(desk).to_be_visible()
+    desk.get_by_placeholder("Owner/repository").fill("Dhitimahajan/Explain-my-Codebase")
+    click("Commits")
+    rows = desk.locator(".reviewLine button")
+    expect(rows.first).to_be_visible(timeout=30000)
+    await_sha = rows.first.inner_text().split(" · ")[-1]
+    survey("revisions")
+    rows.first.click()
+    expect(frame.locator("#repoStatsBar .reviewLaunch")).to_contain_text(await_sha[:8],timeout=90000)
+    expect(frame.locator("#loadingOverlay")).to_be_hidden(timeout=30000)
+    frame.locator("#repoStatsBar .reviewLaunch").click()
+    click("Compare revisions")
+    desk.get_by_placeholder("Before · branch, tag or SHA").fill("d8b08abbc412005024241025ca02e5087c86feb9")
+    click("Compare")
+    expect(desk.locator("pre")).to_be_visible(timeout=90000)
+    expect(desk).to_contain_text("github_read.py")
+    survey("comparison")
+    page.keyboard.press("Escape")
+    expect(desk).to_be_hidden()
+
+
+if __name__ == "__main__":
+    main(check)
