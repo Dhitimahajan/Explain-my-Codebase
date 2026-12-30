@@ -24,6 +24,17 @@ def local(page, frame, shots):
         if width in (1440,390):
             page.screenshot(path=shots/f"6-contribute-{width}.png")
     print("Contribution orientation and simulated empty result passed")
+    desk.get_by_role("button",name="Downloads").click()
+    for width in (1440,390):
+        page.set_viewport_size({"width":width,"height":960})
+        page.screenshot(path=shots/f"6-downloads-{width}.png")
+    for label in ("Overview","Dependency diagram","Download my private learning report"):
+        with page.expect_download() as event:
+            desk.get_by_role("button",name=label,exact=True).click()
+        text=event.value.path().read_text(encoding="utf8")
+        assert "Snapshot" in text and "Coverage" in text
+        assert ("Private ·" in text) == ("private" in label)
+    print("Local downloads passed")
 
 
 def check(page, frame, shots):
