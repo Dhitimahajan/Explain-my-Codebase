@@ -35,6 +35,15 @@ def check(page, frame, shots):
     expect(desk.locator("pre")).to_be_visible(timeout=90000)
     expect(desk).to_contain_text("github_read.py")
     survey("comparison")
+    expect(desk).to_contain_text("regression case")
+    click("Revisions")
+    click("Pull requests")
+    review = desk.get_by_role("button",name="Review PR",exact=True).first
+    expect(review).to_be_visible(timeout=30000)
+    survey("pulls")
+    review.click()
+    expect(desk.locator("pre")).to_be_visible(timeout=90000)
+    expect(desk).to_contain_text("Direct base-to-head")
     page.keyboard.press("Escape")
     expect(desk).to_be_hidden()
 

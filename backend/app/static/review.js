@@ -28,7 +28,7 @@ const revisionDesk = (() => {
   button(head,"Close",()=>dialog.close());
   const bar = el(dialog,"nav","","reviewRow");
   const content = el(dialog,"section");
-  let active, request;
+  let active, request, pending;
   function page(title) {
     request?.abort();
     content.replaceChildren();
@@ -57,7 +57,8 @@ const revisionDesk = (() => {
   }
   function analyze(repo,ref) {
     dialog.close();
-    analyzeRepository({repo_url:repo,git_ref:ref});
+    pending=null;
+    return analyzeRepository({repo_url:repo,git_ref:ref});
   }
   function revisions() {
     page("Choose a revision");
@@ -80,8 +81,8 @@ const revisionDesk = (() => {
         ref.focus();
       });
     }));
-    for (const kind of ["branches","tags","commits"]) {
-      button(choices,kind[0].toUpperCase()+kind.slice(1),()=>{
+    for (const kind of ["branches","tags","commits","pulls"]) {
+      button(choices,kind==="pulls"?"Pull requests":kind[0].toUpperCase()+kind.slice(1),()=>{
         const name = repo.value.trim();
         load("github/refs?"+new URLSearchParams({repo:name,kind}),list,rows=>{
           if (!rows.length) el(list,"p","No "+kind+" found.");
@@ -89,6 +90,10 @@ const revisionDesk = (() => {
             const line=el(list,"div","","reviewLine");
             button(line,item.name+" · "+item.sha.slice(0,10),()=>analyze(name,item.sha));
             if(item.author) el(line,"small",item.author+" · "+item.date);
+            if(item.parent) button(line,kind==="pulls"?"Review PR":"Review commit",()=>{
+              analyze(name,item.sha);
+              pending=item;
+            });
           }
         });
       });
@@ -98,7 +103,7 @@ const revisionDesk = (() => {
     dialog.close();
     openFileInViewer(path,start,end);
   }
-  function comparison() {
+  function comparison(item=null) {
     page("Compare revisions");
     if (!active?.git) {
       el(content,"p","The current source has no Git commit attached. Analyze a revision first to pin the after side.");
@@ -107,9 +112,10 @@ const revisionDesk = (() => {
     }
     el(content,"code","After · "+active.git.repository+" · "+active.git.sha);
     const row = el(content,"div","","reviewRow");
-    const ref = input(row,"Before · branch, tag or SHA");
+    if(item) el(content,"p",item.name+" · "+item.author+" · Direct base-to-head comparison. Merge commits use the first parent.");
+    const ref = input(row,"Before · branch, tag or SHA",item?.parent || "");
     const result = el(content,"div");
-    button(row,"Compare",()=>load(active.repo_id+"/compare?ref="+encodeURIComponent(ref.value.trim()),result,data=>{
+    const compareButton=button(row,"Compare",()=>load(active.repo_id+"/compare?ref="+encodeURIComponent(ref.value.trim()),result,data=>{
       el(result,"code","Before · "+data.base.sha);
       el(result,"p","Indexed files only. Additions and deletions describe observed snapshots. Renames are unique identical-text candidates. Diffs are bounded previews. Limits · "+
         [...new Set([...data.base_limits,...data.head_limits])].join(", ").concat(data.base_limits.length+data.head_limits.length?"":"standard scan filters"));
@@ -121,7 +127,21 @@ const revisionDesk = (() => {
         detail.replaceChildren();
         el(detail,"strong",file.status+" · "+[...new Set([file.before,file.after].filter(Boolean))].join(" → "));
         if(file.symbols.length) el(detail,"p","Changed declarations · "+file.symbols.join(", "));
-        if(file.after) button(detail,"Open after in Explorer",()=>source(file.after));
+        const path=file.after || file.before;
+        const consumers=active.architecture.index.edges.filter(e=>e.target===path && e.path!==path);
+        const modules=[...new Set(consumers.map(e=>e.path))];
+        el(detail,"p",file.status==="deleted" || file.status==="renamed" ?
+          "Check existing imports of "+file.before+" for stale paths. A missing index entry alone cannot establish removal." :
+          "Check callers for changed inputs and return values. Verify both success and error paths.");
+        if(modules.length) el(detail,"p","Possible consumers · "+modules.slice(0,8).join(", "));
+        const tests=modules.filter(p=>/test|spec/i.test(p));
+        el(detail,"p",tests.length?"Review linked tests · "+tests.slice(0,5).join(", "):
+          "No direct test link identified. Add a regression case for the affected behavior.");
+        if(file.after) {
+          button(detail,"Open after in Explorer",()=>source(file.after));
+          button(detail,"Architecture",()=>{dialog.close();navigateStudio(6);lab.locate(file.after);});
+          button(detail,"Ask about source",()=>ask(file.after,"Explain the current implementation in "+file.after));
+        }
         const links=el(detail,"div","","reviewGraph");
         for(const [kind,side] of [["added","after"],["removed","before"]]) {
           const edges=data[kind].filter(([a,,b])=>a===file[side] || b===file[side]);
@@ -142,7 +162,18 @@ const revisionDesk = (() => {
       }
       for(const file of data.files) button(files,file.status+" · "+(file.after||file.before),()=>inspect(file));
       if(data.files.length) inspect(data.files[0]);
-    })).className="reviewPrimary";
+    }));
+    compareButton.className="reviewPrimary";
+    if(item) compareButton.click();
+  }
+  function ask(path,question,start=1,end=10) {
+    const file=active.architecture.index.files.find(f=>f.path===path);
+    if(!file?.lines) return;
+    dialog.close();
+    state.selection={path,start,end:Math.min(file.lines,start+79,end),revision:active.architecture.index.revision};
+    navigateStudio(8);
+    elements.chatInput.value=question;
+    elements.chatInput.focus();
   }
   function show() {
     revisions();
@@ -150,12 +181,17 @@ const revisionDesk = (() => {
   }
   dialog.onclose=()=>request?.abort();
   button(bar,"Revisions",revisions);
-  button(bar,"Compare revisions",comparison);
+  button(bar,"Compare revisions",()=>comparison());
   const launch=button(elements.repoStatsBar,"Review changes",show);
   launch.className="reviewLaunch";
   if (embedded) button(document.querySelector(".surveySamples"),"Browse revisions",show).className="reviewLaunch";
   return {set(data) {
     active=data;
+    if (pending && pending.sha===data.git?.sha) {
+      comparison(pending);
+      dialog.showModal();
+    }
+    pending=null;
     launch.hidden=false;
     launch.textContent=data.git ? "Review · "+data.git.sha.slice(0,8) : "Review changes";
   }};
