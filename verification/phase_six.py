@@ -25,9 +25,24 @@ def local(page, frame, shots):
             page.screenshot(path=shots/f"6-contribute-{width}.png")
     print("Contribution orientation and simulated empty result passed")
     desk.get_by_role("button",name="Downloads").click()
-    for width in (1440,390):
+    for width in (1440,1280,1024,768,390,320):
         page.set_viewport_size({"width":width,"height":960})
-        page.screenshot(path=shots/f"6-downloads-{width}.png")
+        # The sandboxed document can paint a frame after its parent resizes.
+        size = page.locator("iframe").evaluate("e => e.clientWidth")
+        frame.locator("body").evaluate("""async (_, width) => {
+            for (let n=0; n<120; n++) {
+                await new Promise(requestAnimationFrame)
+                if (innerWidth === width) return
+            }
+            throw Error("Analyzer viewport did not settle")
+        }""", size)
+        assert desk.evaluate("e=>e.scrollWidth<=e.clientWidth+1"), width
+        for button in desk.get_by_role("button").all():
+            button.scroll_into_view_if_needed()
+            expect(button).to_be_in_viewport(ratio=0.98)
+        desk.evaluate("e => e.scrollTop=0")
+        if width in (1440,390):
+            page.screenshot(path=shots/f"6-downloads-{width}.png")
     for label in ("Overview","Dependency diagram","Download my private learning report"):
         with page.expect_download() as event:
             desk.get_by_role("button",name=label,exact=True).click()
