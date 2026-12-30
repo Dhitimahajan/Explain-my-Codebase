@@ -9,6 +9,12 @@
 .revisionDesk::backdrop {background:#132f2355}
 .revisionDesk h2,.revisionDesk h3 {font:600 clamp(23px,3vw,36px)/1.2 Georgia;letter-spacing:-.035em}
 .revisionDesk h3 {font-size:23px;margin:20px 0 10px}
+.revisionDesk button[aria-pressed=true]{background:#deead7;border-color:#638064}
+.impactMap{padding:14px;border:1px solid #cad3bf;border-radius:10px}
+.impactMap summary{cursor:pointer;font:600 17px Georgia;padding:10px 0}
+.impactEdge{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 0 7px 19px;margin-left:9px;border-left:1px solid #739178}
+.impactEdge:before{content:"";position:absolute;width:14px;left:0;top:50%;border-top:1px solid #739178}
+.impactEdge small {flex-basis:100%}
 .reviewNote {font:700 22px Caveat;color:#874722}
 .reviewRow,.reviewLine {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0}
 .reviewLine,.revisionDesk nav {border-bottom:1px solid #ced5c3}
