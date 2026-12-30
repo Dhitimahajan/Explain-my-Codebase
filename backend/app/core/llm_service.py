@@ -118,7 +118,7 @@ class LLMService:
             "node_files": node_files,
         }
 
-    def answer_query(self, query, retrieved_chunks, repo_name, modules, mode="Intermediate", dialogue=None, stream=False):
+    def answer_query(self, query, retrieved_chunks, repo_name, modules, mode="Intermediate", dialogue=None, stream=False, local_only=False):
         if is_greeting(query):
             return local_result(f"Hello! Which file or function in {repo_name} would you like to explore?")
 
@@ -155,7 +155,7 @@ class LLMService:
             ("Anthropic", self.anthropic_client, ANTHROPIC_MODEL),
             ("OpenAI", self.openai_client, OPENAI_MODEL),
         ):
-            if not client:
+            if local_only or not client:
                 continue
             messages = [{"role": "user", "content": context}]
             options = dict(model=model, messages=messages, max_tokens=2000, timeout=15.0)

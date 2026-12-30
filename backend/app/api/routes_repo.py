@@ -4,6 +4,7 @@ from fastapi import Depends, Header
 from app.core.progress import Cancelled, progress, stream_analysis
 from app.auth import current_user
 from app.core.intelligence import build_index
+from app.core import github_read
 import os
 import shutil
 from pathlib import Path
@@ -32,7 +33,18 @@ REPO_CACHE: Dict[str, Dict[str, Any]] = {}
 class IngestRequest(BaseModel):
     repo_url: Optional[str] = Field(None, description="Public GitHub repository URL")
     local_path: Optional[str] = Field(None, description="Local folder path on machine")
+    git_ref: Optional[str] = Field(None, max_length=255)
     sample_key: Optional[str] = Field(None, description="Sample repository key")
+
+
+@router.get("/github/discover")
+def discover(account: str = "", owner: str = Depends(current_user)):
+    return github_read.discover(owner, account)
+
+
+@router.get("/github/refs")
+def references(repo: str, kind: str, owner: str = Depends(current_user)):
+    return github_read.refs(owner, repo, kind)
 
 
 # Curated sample repositories for quick 1-click testing
@@ -105,7 +117,14 @@ def _analyze(payload: IngestRequest, owner: str):
     try:
         if sum(bool(x) for x in (payload.sample_key, payload.repo_url, payload.local_path)) != 1:
             raise HTTPException(400, "Provide exactly one repository source.")
-        if payload.sample_key:
+        git = None
+        if payload.git_ref is not None:
+            if not payload.repo_url:
+                raise HTTPException(400, "Choose a GitHub repository for revision analysis.")
+            scan_data, git = github_read.snapshot(owner, payload.repo_url, payload.git_ref)
+            source_url = "https://github.com/" + git["repository"]
+            repo_id = sanitize_repo_name(source_url)
+        elif payload.sample_key:
             sample = next((s for s in SAMPLE_REPOS if s["key"] == payload.sample_key), None)
             if not sample:
                 raise HTTPException(status_code=404, detail="Sample repository not found")
@@ -136,7 +155,8 @@ def _analyze(payload: IngestRequest, owner: str):
 
         # 1. Scan and filter files
         progress("scan")
-        scan_data = scan_repository(repo_path)
+        if git is None:
+            scan_data = scan_repository(repo_path)
 
         if scan_data["total_files"] == 0:
             raise HTTPException(status_code=400, detail="No readable code files found in the specified repository.")
@@ -178,7 +198,7 @@ def _analyze(payload: IngestRequest, owner: str):
         suggested_questions = llm_service.suggest_questions(modules)
 
         # Persist public repository metadata only; never record local filesystem paths.
-        if not payload.local_path:
+        if not payload.local_path and not git:
             record_repository(metadata_id, scan_data["repo_name"], source_url, scan_data["total_files"], scan_data["total_loc"])
 
         # Cache repository metadata
@@ -214,6 +234,9 @@ def _analyze(payload: IngestRequest, owner: str):
             "ai_provider": llm_service.active_provider,
         }
 
+        if git:
+            result["git"] = git
+            entry["git"] = git
         entry["result"] = result
         with _guard:
             if len(REPO_CACHE) >= 10:
