@@ -74,6 +74,10 @@ def discover(owner, account):
 
 
 def refs(owner, repo, kind):
+    if kind == "pulls":
+        pulls = request(owner, f"/repos/{slug(repo)}/pulls?state=all&per_page=30")
+        return [dict(name=f"#{p['number']} {p['title']}", author=(p.get("user") or {}).get("login","unknown"),
+                     date=p["state"], sha=p["head"]["sha"], parent=p["base"]["sha"]) for p in pulls]
     if kind not in ("branches", "tags", "commits"):
         raise HTTPException(400, "Choose branches, tags or commits.")
     rows = request(owner, f"/repos/{slug(repo)}/{kind}?per_page=30")

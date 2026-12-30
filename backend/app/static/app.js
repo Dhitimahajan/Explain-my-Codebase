@@ -378,7 +378,7 @@ async function analyzeRepository(params, cache) {
     cancelButton.disabled = true;
     updateProgress({stage:'prepare', files:data.total_files, chunks:data.total_chunks});
     state.repoId = data.repo_id;
-    if (embedded) revisionDesk.set(data);
+
     state.repoName = data.repo_name;
     state.fileTree = data.file_tree;
     state.architecture = data.architecture;
@@ -443,6 +443,7 @@ async function analyzeRepository(params, cache) {
     showDestination();
     if (!data.git?.connected) recordAnalysis('success',data.source_url,data,!!cache);
     hideLoading();
+    if (embedded) revisionDesk.set(data);
     showToast((cache ? 'Reopened ' : 'Successfully analyzed ') + displayName);
   } catch (err) {
     if (!cache && !params.git_ref) recordAnalysis(analysisController.signal.aborted?'cancelled':'failed',params.repo_url,null,false);
