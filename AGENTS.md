@@ -11,7 +11,7 @@ Build a codebase intelligence and interactive learning platform for students, de
 | 3. The Personal Workspace | Personal workspace, focus tools and repository library. | Developer Studio on codex/phase-3-workspace. Implementation approved. Three mandatory checks remain before public deployment. See [PHASE_3.md](PHASE_3.md). |
 | 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Development closed through PR #19. Live acceptance deferred to the Phase 7 checklist in PHASE_4.md. |
 | 5. The Intelligence Layer | Codie, personalized retrieval and Learning Lab including practice and interviews. | [Phase 5.1 locally verified, live checks deferred](PHASE_5.md) |
-| 6. Beyond Understanding | Revision comparison, change impact and contribution guidance. | [In progress](PHASE_6.md) |
+| 6. Beyond Understanding | Revision comparison, change impact and contribution guidance. | [Local verification and live limitations](PHASE_6.md) |
 | 7. The Final Launch | Security, testing, deployment and documentation. | Planned |
 
 ## Development rules
@@ -112,3 +112,5 @@ For studio changes, run the browser suites sequentially. Verify 320, 390, 768, 1
 ### Phase 6
 
 Read PHASE_6.md before continuing. Use read-only GitHub operations in the product, simulated private access and local analysis. Keep Git commit IDs distinct from filtered snapshot digests. No changes to account permissions or hosted configuration without explicit approval. All Phase 7 gates remain open.
+
+Phase 6 local verification passed through PR #48. Keep GitHub discovery read-only and private access simulated until separately approved. The current product has no live private credential adapter. Keep the filtered snapshot ID, Git SHA and comparison base distinct. Reuse the existing source index and preserve bounded, explicitly uncertain caller and health findings. Only export private study records by explicit user action. Maintain the source and privacy checks in PHASE_6.md. The baseline is 83 backend passes with live public GitHub enabled, five Node suites, production build and sequential browser tests. Do not start Phase 7 without explicit approval.
