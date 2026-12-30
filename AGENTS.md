@@ -12,12 +12,12 @@ Build a codebase intelligence and interactive learning platform for students, de
 | 4. The Architecture Engine | Shared intelligence index, interactive graph, Explorer and evidence-grounded Copilot. | Development closed through PR #19. Live acceptance deferred to the Phase 7 checklist in PHASE_4.md. |
 | 5. The Intelligence Layer | Codie, personalized retrieval and Learning Lab including practice and interviews. | [Phase 5.1 locally verified, live checks deferred](PHASE_5.md) |
 | 6. Beyond Understanding | Revision comparison, change impact and contribution guidance. | [Local verification and live limitations](PHASE_6.md) |
-| 7. The Final Launch | Security, testing, deployment and documentation. | Planned |
+| 7. The Final Launch | Security, testing, deployment and documentation. | [Readiness review in progress, launch blocked](PHASE_7.md) |
 
 ## Development rules
 
 - Work directly in the existing project. Keep working entry points and reuse implementation that already serves the task.
-- Complete and verify the current phase before starting a later one. Phases 1–4 reached main. Phase 5 and the 5.1 refinements are locally verified. Phase 6 development is authorized. Stop before Phase 7 and public deployment.
+- Complete and verify the current phase before starting a later one. Phases 1–4 reached main. Phase 5 and the 5.1 refinements are locally verified. Phase 6 reached main. Phase 7 local readiness work is authorized. Stop before public deployment.
 - Explain significant decisions in terms a second-year CSE student can follow. Show how the code behaves and how the change was tested.
 - Test every major change through the relevant entry point. Record actual passes, failures, skips and dependencies in the phase notes. Label fixtures and simulated providers separately from live integration.
 - Ground source claims in the indexed repository. Preserve paths and one-based inclusive line ranges. Show uncertainty when the available evidence cannot establish a relationship.
@@ -113,4 +113,8 @@ For studio changes, run the browser suites sequentially. Verify 320, 390, 768, 1
 
 Read PHASE_6.md before continuing. Use read-only GitHub operations in the product, simulated private access and local analysis. Keep Git commit IDs distinct from filtered snapshot digests. No changes to account permissions or hosted configuration without explicit approval. All Phase 7 gates remain open.
 
-Phase 6 local verification passed through PR #48. Keep GitHub discovery read-only and private access simulated until separately approved. The current product has no live private credential adapter. Keep the filtered snapshot ID, Git SHA and comparison base distinct. Reuse the existing source index and preserve bounded, explicitly uncertain caller and health findings. Only export private study records by explicit user action. Maintain the source and privacy checks in PHASE_6.md. The baseline is 83 backend passes with live public GitHub enabled, five Node suites, production build and sequential browser tests. Do not start Phase 7 without explicit approval.
+Phase 6 local verification passed through PR #48. Keep GitHub discovery read-only and private access simulated until separately approved. The current product has no live private credential adapter. Keep the filtered snapshot ID, Git SHA and comparison base distinct. Reuse the existing source index and preserve bounded, explicitly uncertain caller and health findings. Only export private study records by explicit user action. Maintain the source and privacy checks in PHASE_6.md. The baseline is 83 backend passes with live public GitHub enabled, five Node suites, production build and sequential browser tests. See PHASE_7.md for the current release gates.
+
+## Phase 7
+
+Keep main auto-deployment disabled and Render autoDeployTrigger off. Keep cloud AI off and private repositories simulated. No public launch, hosted changes, new services, paid calls or provider permission changes without separate approval. Keep SQL proposals outside migrations. Use dedicated accounts only, never personal records. Simulated browser checks and policy tests cannot close live gates. Verify both OAuth providers, email and recovery, token refresh, independent browser isolation, persistence and deletion before release. Keep outstanding findings and the rollback plan in [PHASE_7.md](PHASE_7.md).
