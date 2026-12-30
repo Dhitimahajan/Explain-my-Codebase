@@ -6,6 +6,7 @@ from app.db.companion import Preferences, document
 from app.auth import current_user
 import re
 from typing import Literal
+from app.core.review_answers import review_answer
 from app.core.grounding import validate, selected_chunk, call_path, describe_path, teaching_notes
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException
@@ -176,7 +177,10 @@ def answer(payload, owner, authorization, stream=False):
     chosen = selected_chunk(repo_data, payload.selection) if payload.selection else None
     retrieved_chunks = []
     path = []
-    if is_greeting(payload.query):
+    review = review_answer(repo_data, payload.selection, payload.query)
+    if review:
+        result = review
+    elif is_greeting(payload.query):
         result = local_result(f"Hello! I’m {prefs.name}. Which file or function would you like to explore?")
     elif re.fullmatch(r"\s*(?:(?:explain|describe|show|give me|what is)\s+)?(?:an? |the )?(?:overall )?"
                       r"(?:(?:project|repository|repo|system) )?(?:overview|architecture)(?: of (?:this|the) (?:repository|project|repo|codebase))?[.?!\s]*",
