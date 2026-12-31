@@ -78,6 +78,7 @@ export default function Workspace({
           throw Error();
         const { client } = await settings;
         const session = (await client?.auth.getSession())?.data.session;
+        if (controller.signal.aborted) return;
         if (!session) {
           location.replace("/login");
           return;
@@ -95,6 +96,7 @@ export default function Workspace({
           },
           body: event.data.body,
         });
+        if (controller.signal.aborted) return;
         if (response.status === 401) {
           location.replace("/login?expired=1");
           return;

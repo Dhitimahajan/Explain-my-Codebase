@@ -23,7 +23,6 @@ import {
   Clock3,
 } from "lucide-react";
 import { Brand } from "../Brand";
-import { settings } from "../auth";
 import RepositoryForm from "../RepositoryForm";
 import Workspace from "../Workspace";
 import { defaults, statistics, duration, type Row } from "./model";
@@ -58,7 +57,7 @@ const route = () =>
     0,
     links.findIndex((_, i) => hash(i) === location.hash),
   );
-export default function Desk({ user }: { user: User }) {
+export default function Desk({ user, logout }: { user: User; logout: () => void }) {
   const { rows, error, report, save, refresh, busy } = useStore(user.id);
   const resumeKey = "studio:" + user.id;
   const [previous] = useState(() => {
@@ -105,17 +104,6 @@ export default function Desk({ user }: { user: User }) {
     () => statistics(rows || [], p.zone, now),
     [rows, p.zone, now],
   );
-  async function logout() {
-    try {
-      const { client } = await settings;
-      if (!client || (await client.auth.signOut({ scope: "local" })).error)
-        throw Error();
-      sessionStorage.removeItem("pendingRepository");
-      location.replace("/");
-    } catch {
-      report("Sign-out failed. Please try again.");
-    }
-  }
   function go(n: number) {
     show(n);
     location.hash = hash(n);

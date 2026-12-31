@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import { settings } from "./auth";
@@ -18,6 +18,23 @@ function App() {
     [configured, configure] = useState(false),
     [providers, setProviders] = useState<string[]>([]),
     [error, fail] = useState("");
+  const loggingOut = useRef(false);
+  const [exit, setExit] = useState<"pending" | "failed" | null>(null);
+
+  async function logout() {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
+    setExit("pending");
+    try {
+      const { client } = await settings;
+      if (!client || (await client.auth.signOut({ scope: "local" })).error)
+        throw Error();
+      location.replace("/");
+    } catch {
+      setExit("failed");
+    }
+  }
+
   const [delayed, setDelayed] = useState(false);
   useEffect(() => {
     if (ready) return;
@@ -69,8 +86,11 @@ function App() {
             sessionStorage.removeItem("recovery");
             sessionStorage.removeItem("pendingRepository");
             localStorage.removeItem("verificationRepository");
+            // Local sign-out emits this event before the server revokes the
+            // refresh token. Navigating now would cancel that request.
+            setSession(null);
             if (path === "/workspace") {
-              location.replace("/");
+              if (!loggingOut.current) location.replace("/");
               return;
             }
           }
@@ -91,8 +111,17 @@ function App() {
     return () => unsubscribe();
   }, [path]);
   useEffect(() => {
-    if (ready && !error && path === "/workspace" && !session) location.replace("/login");
+    if (ready && !error && !loggingOut.current && path === "/workspace" && !session)
+      location.replace("/login");
   }, [ready, path, session, error]);
+  if (exit === "pending") return <p role="status">Signing out…</p>;
+  if (exit === "failed")
+    return (
+      <main><section>
+        <p role="alert">We couldn’t confirm sign-out with the server. Check your connection before using this device again.</p>
+        <a className="btn" href="/workspace">Check session</a>
+      </section></main>
+    );
   if (path === "/" || path === "/demo") return <Landing session={!!session} />;
   if (path !== "/auth/callback" && (error || (!ready && delayed)))
     return (
@@ -134,7 +163,7 @@ function App() {
     return <p role="status">Opening your session…</p>;
   if (path === "/workspace")
     return session ? (
-      <Suspense fallback={<p role="status">Opening your workspace…</p>}><Workspace key={session.user.id} user={session.user} /></Suspense>
+      <Suspense fallback={<p role="status">Opening your workspace…</p>}><Workspace key={session.user.id} user={session.user} logout={logout} /></Suspense>
     ) : null;
   if (
     ["/login", "/signup", "/forgot-password", "/reset-password"].includes(path)
