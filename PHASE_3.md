@@ -139,7 +139,7 @@ Live Google and GitHub sign-in after the refinements remain open. Earlier Phase 
 
 Do not deploy publicly until all three checks pass. Record the date, tested commit and result for each without storing credentials or identifiable screenshots.
 
-- [ ] **Independent browser-session isolation.** Use two distinct authorized Supabase accounts in separate browser profiles. Verify that each sees its own known workspace data and cannot read the other account’s rows through either the UI or the authenticated API. Test both directions. The earlier SQL check alone does not satisfy this requirement.
+- [x] **Independent browser-session isolation.** Passed 31 December 2026 on d29a471 for the read checks below. See [hosted evidence](PHASE_7.md#mandatory-live-verification). Use two distinct authorized Supabase accounts in separate browser profiles. Verify that each sees its own known workspace data and cannot read the other account’s rows through either the UI or the authenticated API. Test both directions. The earlier SQL check alone does not satisfy this requirement.
 - [ ] **Live Google authentication.** Sign in through Google on the current build, complete the callback, open the protected workspace, reload to verify session restoration, then log out and confirm the workspace redirects to login.
 - [ ] **Live GitHub authentication.** Repeat the full sign-in, callback, protected workspace, reload, logout and signed-out redirect checks using GitHub.
 

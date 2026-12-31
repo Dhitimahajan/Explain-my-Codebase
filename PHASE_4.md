@@ -23,7 +23,8 @@ The owner approved the overall visual direction. Phase 4 development is closed w
 Keep automatic production deployments disabled. A regular merge does not authorize release. Record fresh evidence before closing these checks.
 
 - [ ] Pass the [three mandatory authentication checks](PHASE_3.md#mandatory-checks-before-public-deployment) individually. Verify independent browser sessions for two authorized accounts, Google OAuth and GitHub OAuth. Database claims and simulated sign-ins cannot substitute for these.
-- [ ] Use an authenticated browser and the hosted conversation adapter to analyze the public project. Create a unique thread. Match its ID, citations and revision across refresh, logout, backend restart and re-login. Verify cross-account read and deletion denial. Delete only the test thread and confirm its absence. Preserve other workspace and conversation records.
+- [x] On 31 December 2026 the dedicated accounts passed hosted thread creation, read isolation, restoration and owner deletion. See [the authentication checkpoint](PHASE_7.md#mandatory-live-verification).
+- [ ] Cross-account deletion denial remains to be exercised live. Use an authenticated browser and the hosted conversation adapter to analyze the public project. Create a unique thread. Match its ID, citations and revision across refresh, logout, backend restart and re-login. Verify cross-account read and deletion denial. Delete only the test thread and confirm its absence. Preserve other workspace and conversation records.
 - [ ] Recheck the reported Chrome session-loading delay and document recovery behavior.
 - [ ] Keep AI local until the owner approves provider usage. Before claiming cloud support is verified, check real provider attribution, distinct questions, follow-ups, explanation modes, insufficient evidence and source ranges. Never pass off a fallback as a cloud answer.
 
