@@ -17,6 +17,8 @@ def main():
         token = ".".join((encode({"alg": "HS256", "typ": "JWT"}),
                           encode({"sub": user["id"], "exp": int(time.time()) + 3600}), "c2ln"))
 
+        logout_requests = []
+
         def fixture(route):
             path = urlsplit(route.request.url).path
             if path.endswith("/workspace_items"):
@@ -26,7 +28,8 @@ def main():
                 return route.fulfill(json={"user": user, "token_type": "bearer", "expires_in": 3600,
                                            "access_token": token, "refresh_token": "fixture"})
             if path.endswith("/logout"):
-                return route.fulfill(status=204)
+                logout_requests.append(route)
+                return
             route.fulfill(json=user)
 
         context.route("**/api/auth/config", lambda route: route.fulfill(
@@ -49,6 +52,15 @@ def main():
         assert ("workspace", 200) in monitor.events[start:]
         assert not monitor.verified(start), "Reload must not count as another manual login"
         second.get_by_role("button", name="Log out", exact=True).first.click()
+        expect(second.get_by_role("status")).to_have_text("Signing out…")
+        expect(second.locator(".gridDesk")).to_have_count(0)
+        expect(second).to_have_url(base + "/workspace")
+        for _ in range(50):
+            if logout_requests:
+                break
+            second.wait_for_timeout(100)
+        assert len(logout_requests) == 1
+        logout_requests.pop().fulfill(status=204)
         expect(second).to_have_url(base + "/")
         second.goto(base + "/workspace")
         expect(second).to_have_url(base + "/login")
