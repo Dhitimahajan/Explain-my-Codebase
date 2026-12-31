@@ -14,8 +14,8 @@
 | Education | Passed with local evaluation | Codie preferences, concept paths, hints, retries, practice, interviews, journal, mastery and reload. Public Explain-my-Codebase and Ky lessons led back to selected source. No semantic assessment. |
 | Revision review | Passed with real public GitHub and simulated identity | Commit selection, comparison against d8b08abb, path filters, PR list and direct base-to-head review. Potential impact, health, empty issue list and private download checks used fixtures. |
 | Visual and accessibility | Partial | Edge at 320, 390, 768, 1024, 1280 and 1440 px. Reviewed paired Phase 6 captures. The first download images showed stale iframe geometry. After waiting for its viewport, all buttons were reachable by scrolling and three exports passed. Keyboard navigation, reduced motion and visible controls exercised. Manual screen-reader, complete contrast and physical device acceptance remain open. |
-| Live auth | Blocked | An isolated Chrome session correctly redirected /workspace to /login. No token response or dashboard was observed before the test window closed. No test thread was created. Earlier phase results do not replace current sign-off. |
-| Storage | Partial | Read-only hosted catalog and advisor review plus local PostgreSQL policy tests. No hosted data lifecycle or live isolation pass. |
+| Live auth | Partial | Dedicated password sign-in, reload, repeated sign-in, protected APIs, logout and an explicit refresh grant passed. OAuth initiation passed. Full provider callbacks, natural expiry and email lifecycle remain open. |
+| Storage | Partial | Independent hosted workspace and repository read isolation passed. One hosted conversation survived reload, logout, server restart and re-login before verified deletion. Wider write and retention checks remain open. |
 | Infrastructure | Partial | Local readiness checks passed. Docker unavailable on this host. Image build, cold start, ingress, backups, restore and rollback rehearsal remain unverified. |
 
 The sequential Edge run passed 11 journeys (offline, online, public forms, workspace, studio, tracked source, learning, project, Ky, local review, public review). The stronger download check passed separately after the visual review. Chrome additionally passed a stalled configuration test, keyboard retry and callback error handling at 320 px. Startup now offers recovery after 12 seconds, configuration times out at 15 seconds and a workspace page read at 20 seconds. No automatic replay of one-time links. The original Chrome delay was not conclusively diagnosed.
@@ -24,9 +24,24 @@ Reproduce using [README](README.md), then run browser_smoke.py --react, phase_tw
 
 ## Mandatory live verification
 
-1. Use a dedicated account and approved callbacks. Exercise signup, email confirmation, expired link, recovery, password change, login, genuine Google and GitHub consent, refresh across token expiry, browser restart, logout and denied workspace/API access. Record outcomes without credentials, URLs containing codes or personal data.
-2. Confirm two distinct verified user IDs in independent browser profiles. Only one dedicated login was offered. Verify both directions of read, create, update, delete and export isolation across workspace, repository cache, conversations, learning and memory. Confirm logout and account switches clear stale views. Repeat with hosted policies and real bearer sessions.
-3. With specific write consent seed unique profile preferences, bookmark, history, focus session and goal. Test refresh, re-login and backend restart. For hosted conversation history enable COPILOT_HISTORY_STORE=supabase on the isolated server, use one unique thread on the same snapshot, verify it in a clean profile, delete only that thread and confirm absence after reload. Current permission covers only that dedicated conversation and incidental analysis history. Never touch personal records.
+### 31 December 2026 · Authentication checkpoint
+
+The earlier manual window logged a redirect with no successful token event. The repeat manual window reached the configured hosted project but registered no submit, invalid-form event or token request while monitored. The original observer was bound to one tab and gated on a post-onboarding dashboard. The exact original cause is unknown. [PR #56](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/56) added status-only observation across the test context. The fixture test proves second-tab detection and distinguishes reload from manual login.
+
+The owner authorized two disposable identities in the existing project. These were database-seeded, pre-confirmed email identities with unique IDs and randomly generated passwords. No dashboard settings, schemas or personal records were changed. Only password verifiers were used for seeding. No credential or account identifier is included here. These were genuine hosted sign-ins, with no email delivery step.
+
+- Two independent Chrome contexts used the app’s email form. Each received a password response and workspace read with HTTP 200. The accounts took different onboarding paths, restored their dashboards on reload and analyzed the public Explain-my-Codebase repository. Each could read its own protected tree, preferences and workspace data. Requests for the other fixture's workspace rows returned no rows in both directions. Foreign tree and thread handles returned 404. Signed-out preferences returned 401.
+- The first run showed a real logout race. The installed SDK emitted SIGNED_OUT before sending the local-scope revocation request. Immediate navigation cancelled it, leaving a hosted session. [PR #57](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/57) hides the workspace immediately, ignores stale analyzer callbacks and waits for sign-out before navigating. A delayed-response fixture passed. On build d29a471 both logout requests returned 204, hosted session counts fell by one per account, A’s logout left B working, and signed-out visits redirected to login. A separate real refresh grant returned 200, accessed protected preferences and signed out. This does not measure automatic renewal at natural expiry.
+- One unique local-analysis conversation was stored with COPILOT_HISTORY_STORE=supabase. A saw the thread, B could not read it. The same thread ID, question and citation returned on reload, and after logout, a backend restart, a fresh browser context, repeated password login and reanalysis of the same snapshot. Deleting that thread through the UI was verified through the protected API and hosted database.
+- Removed only the two created identities after verifying their IDs, synthetic emails and run markers. Matching users, identities, sessions, refresh tokens, one-time tokens, workspace rows and conversation rows all counted zero after cleanup. The test backend used isolated temporary local storage.
+- Google and GitHub initiation from Chrome used PKCE with the expected app return target and provider callback. No consent or completed OAuth sign-in was observed. The project settings endpoint reported both enabled. This does not independently confirm the dashboard redirect allowlist.
+- Targeted verification covered the production build and `python verification/auth_observer_test.py` with fixtures plus the separate live checks above. The earlier full regression results are unchanged and were not rerun for this checkpoint.
+
+### Still required before release
+
+1. Use dedicated identities for signup, confirmation, expired link, recovery, password change, natural token expiry and browser restart. For each OAuth provider use a clean profile at http://127.0.0.1:8000/login, complete consent, return through /auth/callback, verify protected access, reload and log out. No personal accounts or credential logging.
+2. Preserve the two-account read checks. Complete live create, update, delete and export denial checks including cross-owner conversation deletion and learning and memory boundaries. Recheck after any policy change.
+3. With new scoped authorization verify saved repositories, profile edits, focus sessions and learning goals through restart and deletion. The two temporary accounts have been removed. Do not reuse them.
 4. Codie memory, progress, journal and mastery still require the encrypted local SQLite store. They cannot pass hosted restoration yet. [Proposed SQL and rollback](supabase/proposals/README.md) are for review only. A server adapter, key management, quotas, migration consent and deletion tests are missing.
 
 ## Security and privacy review
@@ -83,6 +98,8 @@ Serve React and FastAPI together with one unprivileged worker and Supabase Auth/
 | 467333c | [#52](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/52) | Session recovery |
 | 25c34df | [#53](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/53) | Offline storage proposal and tests |
 | 94380b8 | [#54](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/54) | Responsive export checks |
+| 02b7f2c | [#56](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/56) | Context-wide auth observation |
+| d29a471 | [#57](https://github.com/Dhitimahajan/Explain-my-Codebase/pull/57) | Wait for server logout before navigation |
 
 ## Presentation material
 
