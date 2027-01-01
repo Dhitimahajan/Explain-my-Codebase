@@ -1,4 +1,4 @@
--- Review only. No hosted adapter exists yet. Do not auto-apply.
+-- Review only. Opt-in adapter. Do not auto-apply.
 begin;
 create table public.companion_documents (
   owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

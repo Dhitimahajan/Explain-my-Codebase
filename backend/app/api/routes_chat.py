@@ -21,18 +21,21 @@ router = APIRouter(prefix="/api/chat", tags=["Copilot & Chat"])
 
 
 @router.get("/preferences")
-def preferences(owner: str = Depends(current_user)):
-    return document(owner, "preferences", Preferences)
+def preferences(owner: str = Depends(current_user),
+                authorization: str = Header(default="")):
+    return document(owner, "preferences", Preferences, authorization=authorization)
 
 
 @router.post("/preferences")
-def save_preferences(value: Preferences, owner: str = Depends(current_user)):
-    return document(owner, "preferences", Preferences, value)
+def save_preferences(value: Preferences, owner: str = Depends(current_user),
+                     authorization: str = Header(default="")):
+    return document(owner, "preferences", Preferences, value, authorization=authorization)
 
 
 @router.post("/preferences/erase")
-def erase_preferences(owner: str = Depends(current_user)):
-    return document(owner, "preferences", Preferences, erase=True)
+def erase_preferences(owner: str = Depends(current_user),
+                      authorization: str = Header(default="")):
+    return document(owner, "preferences", Preferences, erase=True, authorization=authorization)
 
 
 class Attempt(BaseModel):
@@ -64,15 +67,17 @@ class Study(BaseModel):
 
 
 @router.get("/{repo_id}/study")
-def read_study(repo_id: str, owner: str = Depends(current_user)):
+def read_study(repo_id: str, owner: str = Depends(current_user),
+               authorization: str = Header(default="")):
     repo = owned(repo_id, owner)
     revision = repo["architecture"]["index"]["revision"]
     return document(owner, conversations.scope_for(repo), lambda: Study(revision=revision),
-                    schema=Study)
+                    schema=Study, authorization=authorization)
 
 
 @router.post("/{repo_id}/study")
-def save_study(repo_id: str, value: Study, owner: str = Depends(current_user)):
+def save_study(repo_id: str, value: Study, owner: str = Depends(current_user),
+               authorization: str = Header(default="")):
     repo = owned(repo_id, owner)
     if value.revision != repo["architecture"]["index"]["revision"]:
         raise HTTPException(409, "Reopen the current snapshot.")
@@ -82,7 +87,7 @@ def save_study(repo_id: str, value: Study, owner: str = Depends(current_user)):
         file = repo["files_by_path"].get(entry.path)
         if not file or not entry.start <= entry.end <= file["loc"]:
             raise HTTPException(422, "Invalid journal source.")
-    return document(owner, conversations.scope_for(repo), Study, value, versioned=True)
+    return document(owner, conversations.scope_for(repo), Study, value, versioned=True, authorization=authorization)
 
 
 class ChatMessage(BaseModel):
@@ -160,7 +165,7 @@ def answer(payload, owner, authorization, stream=False):
     threads = conversations.read(repo_data,authorization) if payload.thread else {}
     history = threads.get(payload.thread, [])
     query = payload.query
-    prefs = preferences(owner)
+    prefs = preferences(owner, authorization)
     if not prefs.enabled:
         prefs = Preferences()
     dialogue = conversation(query, prefs, history)

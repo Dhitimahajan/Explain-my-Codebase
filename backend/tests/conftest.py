@@ -12,6 +12,9 @@ def isolate_services(monkeypatch, tmp_path):
     from app.core import ingester
     from app.core.llm_service import llm_service
 
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("COMPANION_STORE", "local")
+    monkeypatch.setenv("COPILOT_HISTORY_STORE", "local")
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "metadata.sqlite3")
     monkeypatch.setattr(ingester, "REPOS_DIR", tmp_path)
     monkeypatch.setattr(llm_service, "anthropic_client", None)

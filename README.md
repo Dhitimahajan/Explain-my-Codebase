@@ -58,6 +58,8 @@ Use a dedicated development Supabase project. Review [the workspace and conversa
 | --- | --- |
 | SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY | Project URL and browser-safe publishable key. Never substitute the service role. |
 | SUPABASE_OAUTH_PROVIDERS | Comma-separated enabled providers, e.g. google,github |
+| COMPANION_STORE | local by default. Keep disabled for hosted use until the [migration and recovery checks](supabase/proposals/README.md) are approved and verified. |
+| COMPANION_ENCRYPTION_KEYS | Server-only, comma-separated Fernet keys, active key first. Required for the opt-in supabase companion store. Never use the publishable key here. |
 | COPILOT_HISTORY_STORE | local by default. supabase requires the reviewed conversation table. |
 | COPILOT_ALLOW_CLOUD | Keep 0. Cloud use requires separate authorization, a supported model and a server-only key. |
 | LOCAL_REPO_ROOT | Leave unset on shared hosts. |

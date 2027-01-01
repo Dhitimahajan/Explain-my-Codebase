@@ -1,5 +1,6 @@
-"""Account-bound local documents. Never use a client-supplied account identifier."""
+"""Account-bound private documents. Never use a client-supplied account identifier."""
 import json
+import os
 from contextlib import closing
 from hashlib import sha256
 from typing import Literal
@@ -10,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app import db
 from app.db.conversations import local_cipher
+from app.db.hosted_companion import hosted_document
 
 
 class Preferences(BaseModel):
@@ -36,8 +38,15 @@ class Preferences(BaseModel):
         return name
 
 
-def document(owner, section, model, value=None, *, erase=False, schema=None, versioned=False):
+def document(owner, section, model, value=None, *, authorization="", erase=False, schema=None, versioned=False):
     key = sha256(json.dumps([owner, section]).encode()).hexdigest()
+    store = os.getenv("COMPANION_STORE", "local")
+    if store == "supabase":
+        kind = "memory" if section == "preferences" else "study"
+        return hosted_document(owner, kind, key, model, value, authorization=authorization,
+                               erase=erase, schema=schema, versioned=versioned)
+    if store != "local":
+        raise HTTPException(503, "Private storage unavailable.")
     try:
         with closing(db.connect()) as conn, conn:
             conn.execute("CREATE TABLE IF NOT EXISTS companion (scope TEXT PRIMARY KEY, encrypted BLOB)")
