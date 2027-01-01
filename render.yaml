@@ -9,6 +9,8 @@ services:
     envVars:
       - key: COPILOT_ALLOW_CLOUD
         value: "0"
+      - key: REQUIRE_AUTH_CONFIG
+        value: "1"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY

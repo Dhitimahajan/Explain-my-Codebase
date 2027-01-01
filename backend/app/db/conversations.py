@@ -65,7 +65,7 @@ def storage(repo, authorization, method="GET", thread=None, payload=None):
         payload = {k:payload[k] for k in ("revision","query","answer","citations","steps","provider")}
         payload["query"] = redact(payload["query"])
         payload["answer"] = redact(payload["answer"])
-    if os.getenv("COPILOT_HISTORY_STORE") != "supabase":
+    if db.storage_backend("COPILOT_HISTORY_STORE") == "local":
         try:
             return local(method,scope,thread,payload)
         except (OSError, InvalidToken, db.sqlite3.Error, ValueError):

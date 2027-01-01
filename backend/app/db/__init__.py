@@ -2,10 +2,19 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+import os
+from fastapi import HTTPException
 from app.config import REPOS_DIR
 
 DB_PATH = REPOS_DIR.parent / 'metadata.sqlite3'
 SCHEMA = Path(__file__).with_name('schema.sql')
+
+def storage_backend(setting):
+    store = os.getenv(setting, "local")
+    if store not in ("local", "supabase"):
+        raise HTTPException(503, "Private storage unavailable.")
+    return store
+
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)

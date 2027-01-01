@@ -1,6 +1,5 @@
 """Account-bound private documents. Never use a client-supplied account identifier."""
 import json
-import os
 from contextlib import closing
 from hashlib import sha256
 from typing import Literal
@@ -40,13 +39,11 @@ class Preferences(BaseModel):
 
 def document(owner, section, model, value=None, *, authorization="", erase=False, schema=None, versioned=False):
     key = sha256(json.dumps([owner, section]).encode()).hexdigest()
-    store = os.getenv("COMPANION_STORE", "local")
+    store = db.storage_backend("COMPANION_STORE")
     if store == "supabase":
         kind = "memory" if section == "preferences" else "study"
         return hosted_document(owner, kind, key, model, value, authorization=authorization,
                                erase=erase, schema=schema, versioned=versioned)
-    if store != "local":
-        raise HTTPException(503, "Private storage unavailable.")
     try:
         with closing(db.connect()) as conn, conn:
             conn.execute("CREATE TABLE IF NOT EXISTS companion (scope TEXT PRIMARY KEY, encrypted BLOB)")
