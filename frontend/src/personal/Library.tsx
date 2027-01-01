@@ -168,6 +168,7 @@ export default function Library({
       {notice && <span role="status">{notice}</span>}
       {!filtered.length && (
         <Empty
+          heading={home || page === 9 ? "h3" : "h2"}
           kind={
             items.length
               ? "library"

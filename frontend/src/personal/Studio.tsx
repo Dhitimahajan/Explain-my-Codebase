@@ -84,10 +84,12 @@ const motifs = {
   learning: BookOpen,
 };
 export function Empty({
+  heading: Heading = "h3",
   kind,
   title,
   children,
 }: {
+  heading?: "h2" | "h3";
   kind: keyof typeof motifs;
   title: string;
   children: ReactNode;
@@ -111,7 +113,7 @@ export function Empty({
         </svg>
         <Icon />
       </div>
-      <h3>{title}</h3>
+      <Heading>{title}</Heading>
       {children}
     </div>
   );

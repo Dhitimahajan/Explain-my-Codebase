@@ -110,7 +110,7 @@ export default function Preferences({
         {first ? (
           <div className="line">
             <small>Step {step + 1} / 4</small>
-            <progress value={step + 1} max="4" />
+            <progress aria-label="Workspace setup" value={step + 1} max="4" />
           </div>
         ) : (
           <label>
