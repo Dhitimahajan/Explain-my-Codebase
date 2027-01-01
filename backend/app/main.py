@@ -18,6 +18,7 @@ from app.core.llm_service import llm_service
 from app.auth import public_config
 from app.protection import Protection
 from app.db import check_database
+from app.readiness import assets_ready, storage_ready
 import logging
 import sqlite3
 
@@ -39,8 +40,7 @@ app.include_router(chat_router)
 def get_system_status():
     """Returns the current system health and AI provider configuration."""
     try:
-        check_database()
-        database_status = "ready"
+        database_status = "ready" if check_database() else "unavailable"
     except (OSError, sqlite3.Error):
         logging.getLogger(__name__).exception("Database unavailable")
         database_status = "unavailable"
@@ -77,9 +77,9 @@ app.get("/api/auth/config")(public_config)
 @app.get("/ready", include_in_schema=False)
 def readiness():
     try:
-        if (DIST / "index.html").is_file() and any((DIST / "assets").glob("*.js")) and check_database():
+        if assets_ready(DIST, STATIC_DIR) and storage_ready() and check_database():
             return {"ready": True}
-    except (OSError, sqlite3.Error):
+    except (OSError, ValueError, sqlite3.Error, HTTPException):
         pass
     raise HTTPException(503, "Service is not ready.")
 

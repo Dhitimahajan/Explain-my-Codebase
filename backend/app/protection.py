@@ -35,7 +35,7 @@ class Protection:
                 headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
                 headers["X-Frame-Options"] = "SAMEORIGIN"
                 headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
-                if api or path in ("/workspace", "/auth/callback", "/reset-password"):
+                if api or path in ("/ready", "/workspace", "/auth/callback", "/reset-password"):
                     headers["Cache-Control"] = "no-store"
             await send(message)
 
