@@ -56,7 +56,7 @@ def document(owner, section, model, value=None, *, authorization="", erase=False
                     current = conn.execute("SELECT encrypted FROM companion WHERE scope=?", (key,)).fetchone()
                     version = 0
                     if current:
-                        saved, data = json.loads(local_cipher().decrypt(current[0]))
+                        saved, data = json.loads(local_cipher(conn).decrypt(current[0]))
                         if saved != key:
                             raise InvalidToken()
                         version = data.get("version", 0)
@@ -65,12 +65,12 @@ def document(owner, section, model, value=None, *, authorization="", erase=False
                     value = value.model_copy(update={"version": version + 1})
                 raw = json.dumps([key, value.model_dump()]).encode()
                 conn.execute("INSERT OR REPLACE INTO companion VALUES (?,?)",
-                             (key, local_cipher().encrypt(raw)))
+                             (key, local_cipher(conn, writing=True).encrypt(raw)))
                 return value
             row = conn.execute("SELECT encrypted FROM companion WHERE scope=?", (key,)).fetchone()
             if not row:
                 return model()
-            saved, data = json.loads(local_cipher().decrypt(row[0]))
+            saved, data = json.loads(local_cipher(conn).decrypt(row[0]))
             if saved != key:
                 raise InvalidToken()
             return (schema or model).model_validate(data)
