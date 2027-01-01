@@ -63,6 +63,8 @@ def main():
         page.locator("#password").fill("sample-password")
         page.get_by_role("button",name="Sign in").click()
         page.get_by_text("Student",exact=False).first.click()
+        expect(page.get_by_role("main")).to_have_count(1)
+        expect(page.get_by_role("progressbar", name="Workspace setup")).to_have_attribute("value", "1")
         shot("onboarding")
         button("Continue →")
         page.get_by_text("Beginner").click()
@@ -73,10 +75,22 @@ def main():
         expect(page.locator("h1").first).to_contain_text("Mira")
         page.reload()
         expect(page.locator("h1").first).to_contain_text("Mira")
+        expect(page.get_by_role("main")).to_have_count(1)
+        expect(page.get_by_role("progressbar", name="Weekly focus goal")).to_be_visible()
+        page.keyboard.press("Tab")
+        skip = page.get_by_role("button", name="Skip to workspace content")
+        expect(skip).to_be_focused()
+        expect(skip).to_be_in_viewport()
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_be_focused()
+        page.keyboard.press("Tab")
+        assert page.get_by_role("main").evaluate("(root)=>root.contains(document.activeElement)")
         shot("dashboard")
         for label, filename in [("My repositories","empty-library"),("Saved repositories","empty-saved"),("Architecture lab","empty-lab"),("Learning lab","empty-learning")]:
             page.locator("aside").get_by_text(label,exact=True).click()
             expect(page.locator(".blank").first).to_be_visible()
+            if filename != "empty-learning":
+                expect(page.locator(".blank").first.get_by_role("heading", level=2)).to_be_visible()
             if filename=="empty-lab":
                 assert page.locator(".repoBar").bounding_box()["height"] < 85
             shot(filename)

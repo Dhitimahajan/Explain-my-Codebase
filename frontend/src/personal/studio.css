@@ -298,7 +298,7 @@
   color: var(--muted);
   font-size: 13px;
 }
-.blank h3 {
+.blank :is(h2, h3) {
   font-size: 24px;
   margin: 0;
 }

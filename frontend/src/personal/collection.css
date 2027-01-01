@@ -32,7 +32,7 @@
   background: #fcfaf3;
   border-radius: 12px;
 }
-.collection .blank h3 {
+.collection .blank :is(h2, h3) {
   font-size: clamp(26px, 2.3vw, 40px);
 }
 .collection .blank p {

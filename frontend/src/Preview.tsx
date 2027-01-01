@@ -102,7 +102,7 @@ export default function Preview({ selected, onChoose, step = null }: Props) {
         </>
       )}
       <div className="preview">
-        <aside>
+        <aside role="presentation">
           <small>todo-lab / files</small>
           {files.map((f, i) => (
             <button

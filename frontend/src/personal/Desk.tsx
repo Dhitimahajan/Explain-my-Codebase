@@ -72,6 +72,7 @@ export default function Desk({ user, logout }: { user: User; logout: () => void 
     [mini, collapse] = useState(false),
     [menu, toggle] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const change = () => {
@@ -138,7 +139,7 @@ export default function Desk({ user, logout }: { user: User; logout: () => void 
   );
   if (!rows || !profile)
     return (
-      <div className="desk">
+      <div className="desk" role="main">
         {alert}
         {rows ? (
           <Preferences {...{ name, save, busy, logout }} />
@@ -211,7 +212,7 @@ export default function Desk({ user, logout }: { user: User; logout: () => void 
           {percent}%
         </div>
         <strong>{duration(s.weekly)}</strong> / {p.hours}h
-        <progress max={100} value={percent} />
+        <progress aria-label="Weekly focus goal" max={100} value={percent} />
         {percent === 100
           ? "Weekly goal met"
           : duration(p.hours * 3600000 - s.weekly) + " to your goal"}
@@ -258,11 +259,14 @@ export default function Desk({ user, logout }: { user: User; logout: () => void 
         "desk gridDesk" + (mini ? " mini" : "") + (p.reduced ? " still" : "")
       }
     >
+      <button className="skipRail" onClick={() => heading.current?.focus()}>
+        Skip to workspace content
+      </button>
       <aside>{sidebar}</aside>
       <dialog ref={drawer} aria-label="Navigation">
         {sidebar}
       </dialog>
-      <div className="canvas" data-page={page}>
+      <div className="canvas" role="main" data-page={page}>
         {alert}
         <div className="line top">
           <button
@@ -301,7 +305,7 @@ export default function Desk({ user, logout }: { user: User; logout: () => void 
         >
           <div>
             <i>{links[page][2]}</i>
-            <h1>
+            <h1 ref={heading} tabIndex={-1}>
               {page === 0 ? (
                 <>
                   Good{" "}
