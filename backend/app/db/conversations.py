@@ -17,16 +17,38 @@ from app.core.ingester import redact, parse_github_url
 _key_lock = Lock()
 
 
-def local_cipher():
+def verify_existing_key(conn, cipher):
+    """Check a signed token from each local store without decrypting user content."""
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for table, query in (
+        ("companion", "SELECT encrypted FROM companion LIMIT 1"),
+        ("private_turns", "SELECT payload FROM private_turns LIMIT 1"),
+    ):
+        if table not in tables:
+            continue
+        row = conn.execute(query).fetchone()
+        if row is not None:
+            if cipher is None or not isinstance(row[0], bytes):
+                raise InvalidToken()
+            # Fernet verifies the signature before returning a timestamp.
+            cipher.extract_timestamp(row[0])
+
+
+def local_cipher(conn, *, writing=False):
     # Keep the key outside the checkout and local metadata database.
     root = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "ExplainMyCodebase"
     path = root / "history.key"
     with _key_lock:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if not path.exists():
+            # First use is safe. A populated restore needs the original key.
+            verify_existing_key(conn, None)
             with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
                 out.write(Fernet.generate_key())
-        return Fernet(path.read_bytes())
+        cipher = Fernet(path.read_bytes())
+        if writing:
+            verify_existing_key(conn, cipher)
+        return cipher
 
 
 def scope_for(repo):
@@ -38,10 +60,10 @@ def scope_for(repo):
 
 
 def local(method, scope, thread, payload):
-    cipher = local_cipher()
     with closing(db.connect()) as conn, conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS private_turns (
             id INTEGER PRIMARY KEY, scope TEXT, thread TEXT, payload BLOB)""")
+        cipher = local_cipher(conn, writing=method == "POST")
         if method == "POST":
             raw = json.dumps([scope,thread,payload]).encode()
             conn.execute("INSERT INTO private_turns(scope,thread,payload) VALUES(?,?,?)",
