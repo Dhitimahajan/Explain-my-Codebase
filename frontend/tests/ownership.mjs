@@ -61,11 +61,24 @@ for (const op of ['select * from', 'update', 'delete from']) {
   const suffix = op === 'update' ? ' set revision=3 returning *' : op === 'delete from' ? ' returning *' : ''
   assert.equal((await db.query(op+' '+docs+suffix)).rows.length,0)
 }
+await assert.rejects(db.exec(`insert into ${docs}(owner_id,kind,scope,ciphertext)
+  values ('${a}', 'memory', repeat('a',64), 'abc')`), /permission denied/)
 await store()
 assert.equal((await db.query('delete from '+docs+' returning *')).rows.length,1)
 await asUser(a)
 assert.equal((await db.query('select * from '+docs)).rows[0].revision,2)
 await db.exec('set role anon')
 await assert.rejects(db.query('select * from '+docs),/permission denied/)
+await db.exec('reset role')
+await db.exec(await readFile(new URL('../../supabase/proposals/companion_pause.sql',import.meta.url),'utf8'))
+await asUser(a)
+for (const operation of ['select * from '+docs, 'delete from '+docs, 'update '+docs+' set revision=3']) {
+  await assert.rejects(db.exec(operation), /permission denied/)
+}
+await assert.rejects(store(), /permission denied/)
+await db.exec('reset role')
+assert.equal((await db.query('select count(*)::int as n from '+docs)).rows[0].n,1)
+await db.exec(`delete from auth.users where id='${a}'`)
+assert.equal((await db.query('select * from '+docs)).rows.length,0)
 await db.close()
 console.log('Postgres policies passed: anonymous denial, two isolated owners, validation, timer uniqueness and stale updates')
